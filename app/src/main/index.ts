@@ -92,7 +92,7 @@ function criarJanela(): BrowserWindow {
     minHeight: 700,
     show: false,
     backgroundColor: '#EFEAE3',
-    title: 'AdscaleAI',
+    title: 'Elite Ecosystem',
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

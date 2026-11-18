@@ -1,8 +1,8 @@
 {
-  "name": "adscaleai",
+  "name": "elite-ecosystem",
   "version": "0.1.0",
   "private": true,
-  "description": "AdscaleAI - local desktop app (Phase 0 foundation)",
+  "description": "Elite Ecosystem - anúncios Meta, tendências, guiões virais, CRM e Agent Floor",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -35,11 +35,11 @@
     "vite": "^8.3.8",
     "vitest": "^5.1.0"
   },
-  "productName": "AdscaleAI",
+  "productName": "Elite Ecosystem",
   "author": "Espaço Exemplo",
   "build": {
-    "appId": "pt.exemplo.adscaleai",
-    "productName": "AdscaleAI",
+    "appId": "pt.eliteagency.ecosystem",
+    "productName": "Elite Ecosystem",
     "copyright": "Developed by Espaço Exemplo",
     "directories": {
       "output": "release",
@@ -106,9 +106,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "AdscaleAI",
+      "shortcutName": "Elite Ecosystem",
       "runAfterFinish": false,
-      "artifactName": "AdscaleAI-Setup-${version}.exe"
+      "artifactName": "Elite-Ecosystem-Setup-${version}.exe"
     }
   }
 }

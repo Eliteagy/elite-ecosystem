@@ -15,13 +15,13 @@ export interface OpcoesLoopback {
 }
 
 const TEXTOS = {
-  pt: { ok: 'Ligado — podes fechar este separador.', okSub: 'Volta à AdscaleAI.', no: 'Não foi possível ligar.', noSub: 'Volta à AdscaleAI e tenta de novo.' },
-  en: { ok: 'Connected — you can close this tab.', okSub: 'Go back to AdscaleAI.', no: 'Could not connect.', noSub: 'Go back to AdscaleAI and try again.' },
+  pt: { ok: 'Ligado — podes fechar este separador.', okSub: 'Volta ao Elite Ecosystem.', no: 'Não foi possível ligar.', noSub: 'Volta ao Elite Ecosystem e tenta de novo.' },
+  en: { ok: 'Connected — you can close this tab.', okSub: 'Go back to Elite Ecosystem.', no: 'Could not connect.', noSub: 'Go back to Elite Ecosystem and try again.' },
 }
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 const pagina = (ok: boolean, lang: 'pt' | 'en'): string => {
   const t = TEXTOS[lang]
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AdscaleAI</title><style>html,body{height:100%;margin:0;background:#0b0b0c;color:#ececec;font:16px system-ui,sans-serif}main{height:100%;display:grid;place-content:center;text-align:center;gap:8px}h1{margin:0;font-size:22px;font-weight:600}p{margin:0;color:#8a8a8f}i{display:block;width:10px;height:10px;border-radius:50%;margin:0 auto 12px;background:${ok ? '#C8F03C' : '#e5484d'}}</style></head><body><main><i></i><h1>${esc(ok ? t.ok : t.no)}</h1><p>${esc(ok ? t.okSub : t.noSub)}</p></main></body></html>`
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Elite Ecosystem</title><style>html,body{height:100%;margin:0;background:#0b0b0c;color:#ececec;font:16px system-ui,sans-serif}main{height:100%;display:grid;place-content:center;text-align:center;gap:8px}h1{margin:0;font-size:22px;font-weight:600}p{margin:0;color:#8a8a8f}i{display:block;width:10px;height:10px;border-radius:50%;margin:0 auto 12px;background:${ok ? '#C8F03C' : '#e5484d'}}</style></head><body><main><i></i><h1>${esc(ok ? t.ok : t.no)}</h1><p>${esc(ok ? t.okSub : t.noSub)}</p></main></body></html>`
 }
 
 function escutar(s: Server, portas: number[], aoEscutar?: (a: AddressInfo) => void): Promise<number> {

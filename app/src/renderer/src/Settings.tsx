@@ -190,7 +190,7 @@ export function Settings() {
         <div className="card about">
           <img src={logo} alt="" />
           <div>
-            <div style={{ fontWeight: 600 }}>AdscaleAI</div>
+            <div style={{ fontWeight: 600 }}>Elite Ecosystem</div>
             <div className="num" style={{ color: 'var(--muted)' }}>Version {version}</div>
             <div style={{ color: 'var(--muted)' }}>Developed by Espaço Exemplo</div>
           </div>

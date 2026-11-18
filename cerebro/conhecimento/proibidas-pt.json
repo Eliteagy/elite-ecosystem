@@ -1,0 +1,30 @@
+{
+  "_o_que_e": "Filtro deterministico da AdscaleAI (passo 4 do pipeline). Fonte unica: o codigo le ESTE ficheiro. 'bloqueia' = a variante nao passa; 'aviso' = passa marcada para o critico/o dono. Regex JavaScript, flag 'iu'. Base: estrutura de hardikpandya/stop-slop (MIT) adaptada a anuncios em PT-PT; listas PT escritas pela a equipa a 2026-11-15. A lista cresce com a extraccao automatica (slop-forensics) na Fase 1.",
+  "versao": 1,
+  "leitura": "Cada \\b nos padroes e uma fronteira de palavra UNICODE: o leitor troca \\b por (?:(?<=[\\p{L}\\p{N}_])(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?=[\\p{L}\\p{N}_])) e compila com flags 'iu'. Sem isto, 'voce' com acento nunca casa (medido 15-11). Implementacao de referencia: compilar() em verificar-filtro.cjs.",
+  "regras": [
+    { "id": "ptbr-voce", "categoria": "pt-br", "nivel": "bloqueia", "padrao": "\\bvoc[êe]s?\\b", "porque": "PT-PT nos anuncios usa 'tu' (ou omite o sujeito).", "trocar": "tu / omitir" },
+    { "id": "ptbr-gerundio", "categoria": "pt-br", "nivel": "bloqueia", "padrao": "\\b(estou|est[aá]s?|estamos|est[aã]o|estava[ms]?)\\s+\\p{L}+ndo\\b", "porque": "Gerundio progressivo e brasileiro. PT-PT: 'estou a fazer'. (So formas de 'estar': 'vai mudando' e PT-PT valido.)", "trocar": "estar a + infinitivo" },
+    { "id": "tom-imperativo-formal", "categoria": "tom", "nivel": "bloqueia", "padrao": "\\b(descubra|garanta|aproveite|clique|saiba|transforme|conhe[çc]a|confira|fale|pe[çc]a|agende|experimente|comece|preencha|marque|deixe|venha|imagine|sonhe)\\b", "porque": "Imperativo formal. E PT-PT valido em registo formal (um dos vencedores do o dono usa 'Marque'), mas a voz das marcas e 'tu' — por isso e regra de TOM, nao de PT-BR. Com 'tu': descobre, garante, aproveita, clica, sabe, transforma, conhece, confere, fala, pede, agenda, experimenta, comeca, preenche, marca, deixa, vem, imagina, sonha.", "trocar": "imperativo de tu" },
+    { "id": "ptbr-vocabulario", "categoria": "pt-br", "nivel": "bloqueia", "padrao": "\\b(equipe|usu[aá]rios?|cadastr\\p{L}*|acess(ar|e|ou)|baixe|contato|registro|planej\\p{L}*|gerenci\\p{L}*|aplicativos?|celular|[ôo]nibus|bacana|grana|a gente)\\b", "porque": "Vocabulario brasileiro. Fora da lista por serem PT-PT validos noutro sentido: 'fato' (roupa), 'arquivo', 'tela', 'acesso'.", "trocar": "equipa, utilizador, registo/registar, aceder, descarrega, contacto, registo, planear, gerir, aplicacao/app, telemovel, autocarro, fixe, dinheiro, nos" },
+    { "id": "ptbr-grafia", "categoria": "pt-br", "nivel": "bloqueia", "padrao": "\\b\\p{L}*(ôm|ên|ôn|êm)ic\\p{L}*\\b|\\bpr[êe]mio\\b|\\bg[êe]nero\\b", "porque": "Acentuacao brasileira (economico, academico, premio).", "trocar": "economico/academico/premio com acento agudo" },
+    { "id": "tom-seu-sua", "categoria": "tom", "nivel": "aviso", "padrao": "\\b(seu|sua|seus|suas)\\b", "porque": "Tratamento formal. A voz da marca e 'tu' (teu/tua). Aviso porque 'a empresa e a sua equipa' (3.a pessoa) esta certo.", "trocar": "teu / tua" },
+    { "id": "ia-potencial", "categoria": "vicio-ia", "nivel": "bloqueia", "padrao": "\\b(desbloque\\p{L}*|potencial m[aá]ximo|todo o (teu )?potencial|pr[oó]ximo n[ií]vel|elev[ae] o teu neg[oó]cio)\\b", "porque": "Frases-feitas de IA.", "trocar": "dizer o resultado concreto" },
+    { "id": "ia-mundo-de-hoje", "categoria": "vicio-ia", "nivel": "bloqueia", "padrao": "\\b(no mundo de hoje|nos dias de hoje|no cen[aá]rio atual|num mundo (onde|em que)|na era digital|hoje em dia)\\b", "porque": "Abertura vazia.", "trocar": "cortar" },
+    { "id": "ia-revolucao", "categoria": "vicio-ia", "nivel": "bloqueia", "padrao": "\\b(revolucion\\p{L}*|inovador(a|es|as)?|solu[çc][õo]es? inovadoras?|de ponta|sem igual|game.?changer|sinergia|hol[ií]stic\\p{L}*|robust[oa]s?|alavanc\\p{L}*|potenciar)\\b", "porque": "Adjectivos de folheto. Nenhum cliente local fala assim.", "trocar": "o que muda, com numero ou exemplo" },
+    { "id": "ia-jornada", "categoria": "vicio-ia", "nivel": "bloqueia", "padrao": "\\b(jornada|tudo o que precisas|parceiro ideal|[aà] dist[aâ]ncia de um clique|à medida das tuas necessidades|diz(e)? adeus a|chegou a hora)\\b", "porque": "Cliches de IA/marketing.", "trocar": "frase concreta" },
+    { "id": "ia-advérbios", "categoria": "vicio-ia", "nivel": "aviso", "padrao": "\\b(facilmente|simplesmente|verdadeiramente|realmente|literalmente|basicamente|incrivelmente|totalmente|absolutamente)\\b", "porque": "Adverbios de enchimento.", "trocar": "cortar" },
+    { "id": "ia-mergulhar", "categoria": "vicio-ia", "nivel": "aviso", "padrao": "\\bmergulh\\p{L}*\\b", "porque": "Tique de IA ('mergulhar em'). Aviso e nao bloqueio: num anuncio de piscinas pode ser literal.", "trocar": "verbo concreto" },
+    { "id": "ia-imagina", "categoria": "vicio-ia", "nivel": "aviso", "padrao": "^\\s*(imagina|e se eu te dissesse|j[aá] pensaste)\\b", "porque": "Abertura de IA. O dono de negocio quer a dor dele, nao um sonho.", "trocar": "comecar pelo 'quem' ou pela dor (espinha 1-2)" },
+    { "id": "ia-nao-e-x-e-y", "categoria": "estrutura", "nivel": "aviso", "padrao": "\\bn[aã]o [eé] (s[oó] |apenas |sobre )?[^.!?]{1,40}[,.;—-]\\s*[eé] ", "porque": "Contraste formulaico 'nao e X, e Y'.", "trocar": "dizer Y directamente" },
+    { "id": "ia-travessao", "categoria": "estrutura", "nivel": "aviso", "padrao": "—", "porque": "Travessao e marca de texto de IA em anuncios.", "trocar": "ponto ou virgula" },
+    { "id": "promessa-garantida", "categoria": "promessa", "nivel": "bloqueia", "padrao": "\\b(garantid\\p{L}*|100% (de )?resultados|sem riscos?|lucro certo|resultados? (r[aá]pidos|imediatos))\\b", "porque": "Promessa que a a equipa nao vende (brief §2) e que a Meta pode reprovar.", "trocar": "prova do cofre ou mecanismo" }
+  ],
+  "limites": {
+    "_nota": "Recomendacoes da Meta para texto visivel sem 'ver mais' [S - confirmar na doc da Meta antes da Fase 2].",
+    "texto_principal_visivel": 125,
+    "titulo": 40,
+    "descricao": 30,
+    "exclamacoes_max": 1
+  }
+}

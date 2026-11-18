@@ -1,0 +1,162 @@
+{
+ "oficinas": {
+  "nome": "Nicho A",
+  "sigla": "OFICINAS",
+  "limiar": "mais de 300 mil",
+  "estaticos": {
+   "A": {
+    "t": "Tudo fica registado num só sítio, de forma simples?\n\nO negócio exemplo trata de cada pedido com cuidado.\n**Isto é para ti.**"
+   },
+   "B": {
+    "a": "Resposta rápida",
+    "b1": "Mostramos como organizar o dia sem perder pedidos?",
+    "b2": "Os clientes sabem sempre o próximo passo e a data combinada.",
+    "c": "Mostramos!"
+   },
+   "C": {
+    "h": "Clientes bem acompanhados",
+    "s1": "Isto é para ti. Sem filas de espera. **Marcação simples.**",
+    "s2": "**Tudo** Resposta rápida.",
+    "s3": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas.",
+    "cta": "Fala connosco hoje"
+   },
+   "D": {
+    "t": "Mostramos como organizar o dia sem perder pedidos **Fala connosco hoje?**",
+    "itens": [
+     "Clientes bem acompanhados",
+     "Atendimento perto de ti",
+     "Isto é para ti. Sem filas de espera"
+    ],
+    "btn": "Resposta rápida"
+   }
+  }
+ },
+ "oticas": {
+  "nome": "Nicho B",
+  "sigla": "OTICAS",
+  "limiar": "mais de 400 mil",
+  "estaticos": {
+   "A": {
+    "t": "O negócio exemplo trata de cada pedido com cuidado?\n\nUm serviço local pensado para quem não tem tempo a perder.\n**Resposta rápida.**"
+   },
+   "B": {
+    "a": "Isto é para ti",
+    "b1": "Há uma conversa curta no início para perceber o que precisas?",
+    "b2": "O negócio exemplo trata de cada pedido com cuidado.",
+    "c": "Atendimento!"
+   },
+   "C": {
+    "h": "Clientes bem acompanhados",
+    "s1": "Atendimento perto de ti. **Agenda sempre organizada.**",
+    "s2": "**Agenda** Sem filas de espera.",
+    "s3": "Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+    "cta": "Sem filas de espera"
+   },
+   "D": {
+    "t": "Marcação simples. Atendimento perto de ti **Isto é para ti. Sem filas de espera?**",
+    "itens": [
+     "Isto é para ti. Sem filas de espera",
+     "A equipa responde às dúvidas e deixa tudo marcado",
+     "Agenda sempre organizada"
+    ],
+    "btn": "Isto é para ti"
+   }
+  }
+ },
+ "fisio": {
+  "nome": "Nicho C",
+  "sigla": "FISIO",
+  "limiar": "mais de 150 mil",
+  "estaticos": {
+   "A": {
+    "t": "Há uma conversa curta no início para perceber o que precisas?\n\nA equipa responde às dúvidas e deixa tudo marcado.\n**Isto é para ti.**"
+   },
+   "B": {
+    "a": "Resposta rápida. Fala connosco hoje",
+    "b1": "Cada cliente recebe uma resposta clara e a tempo?",
+    "b2": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+    "c": "Cada!"
+   },
+   "C": {
+    "h": "Atendimento perto de ti. Fala",
+    "s1": "Isto é para ti. Sem filas de espera. **Fala connosco hoje.**",
+    "s2": "Isto é para ti **Marcação simples.**",
+    "s3": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas.",
+    "cta": "Fala connosco hoje"
+   },
+   "D": {
+    "t": "O negócio exemplo trata de cada pedido com cuidado **Agenda sempre organizada?**",
+    "itens": [
+     "Isto é para ti. Sem filas de espera",
+     "Isto é para ti. Sem filas de espera",
+     "Agenda sempre organizada"
+    ],
+    "btn": "Resposta rápida"
+   }
+  }
+ },
+ "ginasios": {
+  "nome": "Nicho D",
+  "sigla": "GINASIOS",
+  "limiar": "mais de 300 mil",
+  "estaticos": {
+   "A": {
+    "t": "A equipa responde às dúvidas e deixa tudo marcado?\n\nMostramos como organizar o dia e responder a cada pedido recebido.\n**Resposta rápida.**"
+   },
+   "B": {
+    "a": "Isto é para ti",
+    "b1": "Cada cliente recebe uma resposta clara e a tempo?",
+    "b2": "Há uma conversa curta no início para perceber o que precisas.",
+    "c": "O pedido!"
+   },
+   "C": {
+    "h": "Clientes bem acompanhados",
+    "s1": "Isto é para ti. Sem filas de espera. **Mostramos como organizar o dia.**",
+    "s2": "**Explicamos** Isto é para ti.",
+    "s3": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas.",
+    "cta": "Sem filas de espera"
+   },
+   "D": {
+    "t": "Cada cliente recebe uma resposta clara e a tempo **Resposta rápida. Fala connosco hoje?**",
+    "itens": [
+     "Mostramos como organizar o dia sem perder pedidos",
+     "Isto é para ti. Sem filas de espera",
+     "Agenda sempre organizada"
+    ],
+    "btn": "Isto é para ti"
+   }
+  }
+ },
+ "seguros": {
+  "nome": "Nicho E",
+  "sigla": "SEGUROS",
+  "limiar": "mais de 150 mil",
+  "estaticos": {
+   "A": {
+    "t": "Mostramos como organizar o dia sem perder pedidos?\n\nTudo fica registado num só sítio, de forma simples.\n**Isto é para ti.**"
+   },
+   "B": {
+    "a": "Agenda sempre organizada",
+    "b1": "Tudo fica registado num só sítio, de forma simples?",
+    "b2": "Os clientes sabem sempre o próximo passo e a data combinada.",
+    "c": "Cada!"
+   },
+   "C": {
+    "h": "Clientes bem acompanhados",
+    "s1": "Marcação simples. Atendimento perto de ti. **Agenda sempre organizada.**",
+    "s2": "**Mostram** Atendimento perto de ti.",
+    "s3": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+    "cta": "Fala connosco hoje"
+   },
+   "D": {
+    "t": "Cada cliente recebe uma resposta clara e a tempo **Agenda sempre organizada?**",
+    "itens": [
+     "Clientes bem acompanhados",
+     "Isto é para ti. Sem filas de espera",
+     "Isto é para ti. Sem filas de espera"
+    ],
+    "btn": "Resposta rápida"
+   }
+  }
+ }
+}

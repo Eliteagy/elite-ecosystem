@@ -1,0 +1,51 @@
+{
+  "_o_que_e": "Regras de marca de EXEMPLO lidas pelo filtro e pelo crítico. Uma entrada por marca (chave = nome do espaço em minúsculas, com hífens). Troca pelas tuas.",
+  "marcas": {
+    "espaco-exemplo": {
+      "lingua": "pt-PT",
+      "tratamento": "tu",
+      "publico": "Donos de pequenos negócios de serviços em Portugal.",
+      "ideia_central": "Exemplo: anúncios e sistemas de captação no mesmo plano.",
+      "proibido": [
+        {
+          "padrao": "\\b(os |as )?nossos? clientes\\b",
+          "porque": "Regra de exemplo: afirmação que esta marca não pode fazer."
+        },
+        {
+          "padrao": "\\b(clientes com quem trabalh\\p{L}*|ajud[aá]mos (empresas|neg[oó]cios) como)\\b",
+          "porque": "Regra de exemplo: afirmação que esta marca não pode fazer."
+        },
+        {
+          "padrao": "\\b(programadores internos|equipa interna de (desenvolvimento|engenharia)|departamento de engenharia)\\b",
+          "porque": "Regra de exemplo: afirmação que esta marca não pode fazer."
+        },
+        {
+          "padrao": "\\b(\\d+\\s*anos de experi[eê]ncia|projetos entregues|projectos entregues)\\b",
+          "porque": "Regra de exemplo: afirmação que esta marca não pode fazer."
+        },
+        {
+          "padrao": "\\bROI garantido\\b",
+          "porque": "Regra de exemplo: afirmação que esta marca não pode fazer."
+        }
+      ],
+      "provas_aprovadas": []
+    },
+    "academica": {
+      "lingua": "pt-PT",
+      "tratamento": "tu",
+      "publico": "Exemplo: investigadores e laboratórios com projectos de software.",
+      "ideia_central": "Exemplo: levar a investigação do protótipo ao software.",
+      "proibido": [
+        {
+          "padrao": "\\b(fazemos|faz[e]?mos|escrevemos|entregamos) (a |o )?(tua |teu )?(tese|disserta[çc][aã]o|trabalho (final|de grupo|acad[eé]mico)|projeto final|projecto final|relat[oó]rio de est[aá]gio)\\b",
+          "porque": "Regra de exemplo: afirmação que esta marca não pode fazer."
+        },
+        {
+          "padrao": "\\b(nota garantida|passa (à|a) cadeira|aprova[çc][aã]o garantida)\\b",
+          "porque": "Regra de exemplo: afirmação que esta marca não pode fazer."
+        }
+      ],
+      "provas_aprovadas": []
+    }
+  }
+}

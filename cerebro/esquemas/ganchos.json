@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ganchos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "texto": { "type": "string" },
+          "angulo": { "type": "string" }
+        },
+        "required": ["texto", "angulo"]
+      }
+    }
+  },
+  "required": ["ganchos"]
+}

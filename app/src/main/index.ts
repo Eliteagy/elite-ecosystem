@@ -1,0 +1,488 @@
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, session, shell, webContents } from 'electron'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import type { CamposCriativo, CriativoEntrada, EntradaMeuTemplate, EstadoCriativo, FicheiroUpload, EventoOperario, FiltroFila, NomeMotor, PedidoGanchos, ResultadoMotor, ScriptEntrada } from '../shared/tipos'
+import { SqliteRepo } from './db/sqlite'
+import { estadoMotores } from './motor/estado'
+import { correr } from './motor/motor'
+import { carregarPapel, PROMPT_SONDA } from './motor/papeis'
+import { resolverReal } from './motor/resolver'
+import { spawnerReal } from './motor/spawner'
+import { Operario } from './operario/operario'
+import { carregarFiltro, slugMarca, type Filtro } from './filtro'
+import { fotosDataUri, htmlDe, listarFotos, renderizarPng } from './criativos/exportar'
+import { criarHandlerExportar } from './criativos/exportar-handler'
+import { criarHandlerLote } from './criativos/exportar-lote'
+import { lerBiblioteca, lerImagem, lerLogo, lerRefs, pastaVencedorExiste, raizAds } from './biblioteca'
+import { ehDimensao } from '../shared/validacao'
+import { verificarCriativo } from './criativos/verificar'
+import { ehVideo, extrairFrames, guardarImagem } from './criativos/upload'
+import { frasesDono } from '../shared/criativos/editor'
+import { NucleoCopiloto } from './copiloto/nucleo'
+import { executorReal, ServicoCopiloto } from './copiloto/servico'
+import { ehModo, type ContextoCopiloto } from '../shared/copiloto'
+import { ServicoMeta } from './meta/servico'
+import { ClienteGraph, fetcherReal } from './meta/graph'
+import { executarLogin } from './meta/login'
+import { abrirJanelaSilenciosa } from './meta/login-janela'
+import { criarAbrirLoopback } from './meta/login-loopback'
+import type { ResultadoLogin } from '../shared/meta'
+import { fetcherFixture } from './meta/fixtures'
+import { ServicoSpy } from './spy/servico'
+import { fichaParaTexto } from '../shared/ficha'
+import { criarHandlerGanchos, gerarViaFila, N_MAX, TIPO_TAREFA_GANCHOS } from './ganchos'
+
+const dev = !app.isPackaged
+
+// Pre-visualizacao do video ligado: o renderer pede adscale-video://script/<id> e o main serve o ficheiro desse script (nunca um caminho arbitrario).
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'adscale-video', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  { scheme: 'adscale-rec', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+])
+let janela: BrowserWindow | null = null
+
+function cerebroDir(): string {
+  const cfg = process.env.CEREBRO_DIR
+  if (cfg && existsSync(cfg)) return cfg
+  return resolve(app.getAppPath(), '..', 'cerebro')
+}
+
+function imgsDir(): string {
+  return app.isPackaged ? join(process.resourcesPath, 'criativos', 'imgs') : resolve(app.getAppPath(), '..', 'imgs')
+}
+
+const ESTADOS_CRIATIVO: EstadoCriativo[] = ['draft', 'ready', 'live', 'paused']
+const seguro = (t: string): string => t.replace(/[^A-Za-z0-9_-]/g, '_')
+
+const PARTICAO_SPY = 'persist:spy'
+
+/** O <webview> da Biblioteca de Anuncios e conteudo NAO CONFIAVEL: sem node, sem preload, sandbox, particao propria, zero permissoes. */
+function endurecerSpy(win: BrowserWindow): void {
+  const ses = session.fromPartition(PARTICAO_SPY)
+  ses.setUserAgent(ses.getUserAgent().replace(/\s?Electron\/\S+/, '').replace(/\s?adscaleai\/\S+/i, ''))
+  ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))
+  win.webContents.on('will-attach-webview', (e, prefs, params) => {
+    delete prefs.preload
+    prefs.nodeIntegration = false
+    prefs.contextIsolation = true
+    prefs.sandbox = true
+    prefs.webSecurity = true
+    if (params.partition !== PARTICAO_SPY || !/^https:\/\//i.test(params.src ?? '')) e.preventDefault()
+  })
+  win.webContents.on('did-attach-webview', (_e, wc) => {
+    // zoom 70%: a Biblioteca ve uma janela mais larga (layout de computador, cabecalho curto) e o anuncio inteiro cabe na vista para a captura
+    wc.on('dom-ready', () => wc.setZoomFactor(0.7))
+    // janelas novas abrem na MESMA vista (nunca uma janela solta); so http(s)
+    wc.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) void wc.loadURL(url)
+      return { action: 'deny' }
+    })
+    wc.on('will-navigate', (ev, url) => {
+      if (!/^https?:\/\//i.test(url)) ev.preventDefault()
+    })
+  })
+}
+
+function criarJanela(): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1100,
+    minHeight: 700,
+    show: false,
+    backgroundColor: '#EFEAE3',
+    title: 'AdscaleAI',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      // so para o ecra Spy: o <webview> da Biblioteca de Anuncios. Cada webview e forcado a sandbox + particao propria em endurecerSpy().
+      webviewTag: true,
+    },
+  })
+  endurecerSpy(win)
+  win.once('ready-to-show', () => win.show())
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('file://') && !(dev && url.startsWith('http://localhost'))) e.preventDefault()
+  })
+  if (!dev) {
+    win.webContents.session.webRequest.onHeadersReceived((d, cb) =>
+      cb({
+        responseHeaders: {
+          ...d.responseHeaders,
+          'Content-Security-Policy': ["default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: adscale-rec:; media-src 'self' adscale-video:; frame-src 'self' about:"],
+        },
+      }),
+    )
+  }
+  const url = process.env.ELECTRON_RENDERER_URL
+  if (dev && url) void win.loadURL(url)
+  else void win.loadFile(join(__dirname, '../renderer/index.html'))
+  return win
+}
+
+void app.whenReady().then(() => {
+  const dados = app.getPath('userData')
+  mkdirSync(dados, { recursive: true })
+  const repo = new SqliteRepo(join(dados, 'adscaleai.db'))
+  repo.migrar()
+  repo.semear()
+
+  const cerebro = cerebroDir()
+  const deps = { spawner: spawnerReal, resolver: resolverReal, cerebro, registar: (r: Parameters<typeof repo.registarMotor>[0]) => void repo.registarMotor(r) }
+
+  const emitir = (e: EventoOperario): void => {
+    janela?.webContents.send('operario:evento', e)
+  }
+  const operario = new Operario(
+    repo,
+    {
+      testar_motor: async (payload): Promise<ResultadoMotor> => {
+        const motor = (payload as { motor: NomeMotor }).motor
+        const papel = carregarPapel(cerebro, 'sonda')
+        return correr({ motor, papel: 'sonda', prompt: PROMPT_SONDA, esquema: papel.esquema, systemPrompt: papel.systemPrompt }, deps)
+      },
+    },
+    emitir,
+  )
+
+  protocol.handle('adscale-video', (req) => {
+    const id = Number(new URL(req.url).pathname.replace(/^\//, ''))
+    const caminho = Number.isInteger(id) ? repo.obterScript(id)?.videoPath : null
+    if (!caminho || !existsSync(caminho)) return new Response('not found', { status: 404 })
+    return net.fetch(pathToFileURL(caminho).toString(), { headers: req.headers })
+  })
+  ipcMain.handle('scripts:list', (_e, espacoId: unknown) => (typeof espacoId === 'number' ? repo.listarScripts(espacoId) : []))
+  ipcMain.handle('scripts:get', (_e, id: unknown) => (typeof id === 'number' ? repo.obterScript(id) : null))
+  ipcMain.handle('scripts:save', (_e, s: ScriptEntrada) => {
+    if (!s || typeof s.espacoId !== 'number' || typeof s.titulo !== 'string' || !s.titulo.trim()) throw new Error('invalid script')
+    // a normalizacao fina de ganchos/corpos/ctas/variantes vive no repo (guardarScript)
+    const limpo: ScriptEntrada = { ...s, ...(typeof s.id === 'number' ? { id: s.id } : { id: undefined }), titulo: s.titulo.trim(), formato: String(s.formato ?? 'video-split') }
+    return repo.guardarScript(limpo)
+  })
+  ipcMain.handle('scripts:linkVideo', async (_e, id: unknown) => {
+    if (typeof id !== 'number') return null
+    const r = await dialog.showOpenDialog(janela ?? undefined!, {
+      title: 'Link video',
+      properties: ['openFile'],
+      filters: [{ name: 'Video', extensions: ['mp4', 'mov'] }],
+    })
+    const f = r.filePaths[0]
+    return r.canceled || !f ? null : repo.ligarVideo(id, f)
+  })
+  ipcMain.handle('scripts:linkVariantVideo', async (_e, id: unknown, codigo: unknown) => {
+    if (typeof id !== 'number' || typeof codigo !== 'string') return null
+    const r = await dialog.showOpenDialog(janela ?? undefined!, {
+      title: `Link video for ${codigo}`,
+      properties: ['openFile'],
+      filters: [{ name: 'Video', extensions: ['mp4', 'mov'] }],
+    })
+    const f = r.filePaths[0]
+    return r.canceled || !f ? null : repo.ligarVideoVariante(id, codigo, f)
+  })
+  ipcMain.handle('scripts:unlinkVariantVideo', (_e, id: unknown, codigo: unknown) =>
+    typeof id === 'number' && typeof codigo === 'string' ? repo.ligarVideoVariante(id, codigo, null) : null,
+  )
+  ipcMain.handle('scripts:unlinkVideo', (_e, id: unknown) => (typeof id === 'number' ? repo.ligarVideo(id, null) : null))
+  ipcMain.handle('espacos', () => repo.listarEspacos().map((e) => ({ ...e, marcas: repo.listarMarcas(e.id) })))
+  ipcMain.handle('provas', (_e, marcaId: unknown) => (typeof marcaId === 'number' ? repo.listarProvas(marcaId) : []))
+  ipcMain.handle('motores:estado', () => estadoMotores(resolverReal, spawnerReal, cerebro))
+  ipcMain.handle('motores:registo', () => repo.ultimosRegistos(20))
+  ipcMain.handle('motores:testar', async (_e, motor: unknown): Promise<ResultadoMotor> => {
+    if (motor !== 'claude' && motor !== 'codex') throw new Error('unknown engine')
+    const t = await operario.submeter('testar_motor', { motor })
+    if (!t.resultado) throw new Error(t.erro ?? 'task produced no result')
+    return JSON.parse(t.resultado) as ResultadoMotor
+  })
+
+  // ---- criativos ----
+  let filtroCache: Filtro | null = null
+  const filtro = (): Filtro => (filtroCache ??= carregarFiltro(cerebro))
+  const marcaDe = (espacoId: number): string | undefined => {
+    const nome = repo.listarEspacos().find((e) => e.id === espacoId)?.nome
+    const slug = nome ? slugMarca(nome) : undefined
+    return slug && filtro().temMarca(slug) ? slug : undefined
+  }
+  const valido = (c: CriativoEntrada): boolean =>
+    !!c && typeof c.espacoId === 'number' && typeof c.codigo === 'string' && !!c.codigo.trim() && typeof c.nicho === 'string' && typeof c.modelo === 'string' &&
+    (c.formato === 'feed' || c.formato === 'story') && ESTADOS_CRIATIVO.includes(c.estado) && typeof c.campos === 'object' && c.campos !== null
+  ipcMain.handle('criativos:list', (_e, espacoId: unknown) => (typeof espacoId === 'number' ? repo.listarCriativos(espacoId) : []))
+  ipcMain.handle('criativos:get', (_e, id: unknown) => (typeof id === 'number' ? repo.obterCriativo(id) : null))
+  ipcMain.handle('criativos:save', (_e, c: CriativoEntrada) => {
+    if (!valido(c)) throw new Error('invalid creative')
+    const r = repo.guardarCriativo({ ...c, id: typeof c.id === 'number' ? c.id : undefined, codigo: c.codigo.trim(), notas: String(c.notas ?? '') })
+    repo.guardarVersao(r.id)
+    return r
+  })
+  ipcMain.handle('criativos:versoes', (_e, id: unknown) => (typeof id === 'number' ? repo.listarVersoes(id) : []))
+  ipcMain.handle('criativos:meusTemplates', (_e, espacoId: unknown) => (typeof espacoId === 'number' ? repo.listarMeusTemplates(espacoId) : []))
+  ipcMain.handle('criativos:guardarMeuTemplate', (_e, t: EntradaMeuTemplate) => {
+    if (!t || typeof t.espacoId !== 'number' || typeof t.nome !== 'string' || !t.nome.trim() || typeof t.modelo !== 'string' || (t.formato !== 'feed' && t.formato !== 'story') || typeof t.campos !== 'object' || t.campos === null) throw new Error('invalid template')
+    return repo.guardarMeuTemplate({ ...t, nome: t.nome.trim().slice(0, 80) })
+  })
+  ipcMain.handle('criativos:frases', () => {
+    try {
+      return frasesDono(readFileSync(join(cerebro, 'conhecimento', 'copy-dono.md'), 'utf8'))
+    } catch {
+      return []
+    }
+  })
+  ipcMain.handle('criativos:upload', async (_e, espacoNome: unknown, ficheiros: unknown) => {
+    if (typeof espacoNome !== 'string' || !Array.isArray(ficheiros)) throw new Error('invalid upload')
+    const guardadas: string[] = []
+    let precisaFrame = false
+    for (const f of (ficheiros as FicheiroUpload[]).slice(0, 12)) {
+      if (!f || typeof f.nome !== 'string' || !(f.dados instanceof Uint8Array) || f.dados.byteLength > 400 * 1024 * 1024) continue
+      if (ehVideo(f.nome)) {
+        const r = await extrairFrames(imgsDir(), espacoNome, f.nome, f.dados)
+        guardadas.push(...r.guardadas)
+        if (r.precisaFrame) precisaFrame = true
+      } else guardadas.push(guardarImagem(imgsDir(), espacoNome, f.nome, f.dados))
+    }
+    return { guardadas, ...(precisaFrame ? { precisaFrame } : {}) }
+  })
+  ipcMain.handle('criativos:duplicate', (_e, id: unknown) => (typeof id === 'number' ? repo.duplicarCriativo(id) : null))
+  ipcMain.handle('criativos:estado', (_e, id: unknown, estado: unknown) => {
+    if (typeof id !== 'number' || !ESTADOS_CRIATIVO.includes(estado as EstadoCriativo)) return null
+    // So se chega a ready pela validacao (VALIDACAO.md §6); live/paused/draft sao livres.
+    if (estado === 'ready' && repo.estadoValidacao(id) !== 'aprovado') throw new Error('only an approved (validated) creative can be marked ready')
+    return repo.definirEstadoCriativo(id, estado as EstadoCriativo)
+  })
+  ipcMain.handle('criativos:filtrar', (_e, espacoId: unknown, modelo: unknown, campos: unknown) => {
+    if (typeof espacoId !== 'number' || typeof modelo !== 'string' || typeof campos !== 'object' || campos === null) throw new Error('invalid request')
+    return verificarCriativo(filtro(), modelo, campos as CamposCriativo, marcaDe(espacoId))
+  })
+  ipcMain.handle('criativos:fotos', (_e, nomes: unknown, largura: unknown) =>
+    Array.isArray(nomes) && typeof largura === 'number' ? fotosDataUri(imgsDir(), nomes.filter((n): n is string => typeof n === 'string').slice(0, 40), Math.min(Math.max(largura, 100), 1200)) : {},
+  )
+  ipcMain.handle('criativos:listarFotos', () => listarFotos(imgsDir()))
+  ipcMain.handle(
+    'criativos:exportar',
+    criarHandlerExportar({
+      repo,
+      filtrar: (c) => verificarCriativo(filtro(), c.modelo, c.campos, marcaDe(c.espacoId)),
+      render: (c) => renderizarPng(htmlDe(c, imgsDir()), c.formato),
+      dados,
+      seguro,
+    }),
+  )
+  ipcMain.handle('criativos:exportarLote', async (_e, ids: unknown) => {
+    const r = await criarHandlerLote({
+      repo,
+      filtrar: (c) => verificarCriativo(filtro(), c.modelo, c.campos, marcaDe(c.espacoId)),
+      render: (c) => renderizarPng(htmlDe(c, imgsDir()), c.formato),
+      dados,
+      seguro,
+    })(ids)
+    if (r.pasta) void shell.openPath(r.pasta)
+    return r
+  })
+  const raiz = raizAds(app.getAppPath())
+  ipcMain.handle('biblioteca:dados', () => lerBiblioteca(raiz, cerebro))
+  ipcMain.handle('biblioteca:refs', (_e, l: unknown) => lerRefs(raiz, typeof l === 'number' ? l : 160))
+  ipcMain.handle('biblioteca:imagem', (_e, nn: unknown, l: unknown) => (typeof nn === 'string' ? lerImagem(raiz, nn, typeof l === 'number' ? l : 1200) : null))
+  ipcMain.handle('biblioteca:veredictos', () => repo.lerVeredictos())
+  ipcMain.handle('biblioteca:veredicto', (_e, pasta: unknown, veredicto: unknown, nota: unknown) => {
+    if (typeof pasta !== 'string' || !pastaVencedorExiste(raiz, pasta)) throw new Error('pasta invalida')
+    return repo.guardarVeredicto(pasta, veredicto, nota)
+  })
+  ipcMain.handle('biblioteca:logo', (_e, nome: unknown) => (typeof nome === 'string' ? lerLogo(raiz, nome) : null))
+  ipcMain.handle('criativos:pasta', async (_e, id: unknown) => {
+    const c = typeof id === 'number' ? repo.obterCriativo(id) : null
+    const pasta = join(dados, 'criativos', c ? seguro(c.nicho) : '')
+    mkdirSync(pasta, { recursive: true })
+    return (await shell.openPath(pasta)) === ''
+  })
+
+  // ---- validacao do dono ----
+  ipcMain.handle('validacao:validar', (_e, criativoId: unknown, dimensao: unknown, veredicto: unknown, motivo: unknown, texto: unknown) => {
+    if (typeof criativoId !== 'number' || !ehDimensao(dimensao) || (veredicto !== 'ok' && veredicto !== 'nao')) throw new Error('invalid request')
+    const r = repo.registarVeredicto({ criativoId, dimensao, veredicto, motivo: typeof motivo === 'string' ? motivo : null, texto: typeof texto === 'string' ? texto : null, origem: 'app' })
+    return { ...r, criativo: repo.obterCriativo(criativoId) }
+  })
+  ipcMain.handle('validacao:historico', (_e, criativoId: unknown) => (typeof criativoId === 'number' ? repo.historicoValidacao(criativoId) : []))
+  ipcMain.handle('validacao:fila', (_e, f: unknown) => {
+    const x = f as Partial<FiltroFila> | null
+    if (!x || typeof x.espacoId !== 'number') return []
+    const s = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
+    return repo.filaValidacao({ espacoId: x.espacoId, nicho: s(x.nicho), modelo: s(x.modelo), autor: s(x.autor) as FiltroFila['autor'] })
+  })
+  ipcMain.handle('validacao:placar', (_e, espacoId: unknown) => (typeof espacoId === 'number' ? repo.placarValidacao(espacoId) : []))
+  ipcMain.handle('validacao:estados', (_e, espacoId: unknown) => (typeof espacoId === 'number' ? repo.estadosValidacao(espacoId) : {}))
+
+  // ---- Copiloto + custos (C3) ----
+  const scriptMcp = app.isPackaged ? join(process.resourcesPath, 'copiloto', 'mcp-servidor.cjs') : resolve(app.getAppPath(), 'src', 'main', 'copiloto', 'mcp-servidor.cjs')
+  const lerOpc = (...p: string[]): string => {
+    try {
+      return readFileSync(join(...p), 'utf8')
+    } catch {
+      return ''
+    }
+  }
+  // ---- Spy (Fase E): recomendacoes por espaco; a pasta pode ser desviada por ADSCALE_REC_DIR (capturas de teste) ----
+  const pastaRec = process.env.ADSCALE_REC_DIR && !app.isPackaged ? process.env.ADSCALE_REC_DIR : join(raiz, 'referencias', 'recomendacoes')
+  const spy = new ServicoSpy({ repo, pasta: pastaRec, pastaTelegram: join(raiz, 'referencias', 'telegram') })
+  spy.semear()
+  protocol.handle('adscale-rec', (req) => {
+    const id = decodeURIComponent(new URL(req.url).hostname)
+    const caminho = spy.caminhoImagem(id)
+    return caminho ? net.fetch(pathToFileURL(caminho).toString()) : new Response('not found', { status: 404 })
+  })
+  const capturas = new Map<string, Buffer>()
+  let ctxCopiloto: ContextoCopiloto | null = null
+  const nucleo = new NucleoCopiloto({
+    repo,
+    modo: () => servico.modo(),
+    contexto: () => ctxCopiloto,
+    lerRegras: () => `# copy-dono.md
+${lerOpc(cerebro, 'conhecimento', 'copy-dono.md') || '(not found)'}
+
+# VALIDACAO.md
+${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
+    listarFotos: () => listarFotos(imgsDir()),
+    exportarLote: (ids) => criarHandlerLote({ repo, filtrar: (c) => verificarCriativo(filtro(), c.modelo, c.campos, marcaDe(c.espacoId)), render: (c) => renderizarPng(htmlDe(c, imgsDir()), c.formato), dados, seguro })(ids),
+    spy: { listar: (e) => spy.listar(e), mudarEstado: (e, id, st) => spy.mudarEstado(e, id, st) },
+    gravarRecomendacao: (r) => {
+      const pasta = join(raiz, 'referencias', 'recomendacoes')
+      mkdirSync(pasta, { recursive: true })
+      const f = join(pasta, `rec-${Date.now()}.json`)
+      writeFileSync(f, JSON.stringify(r, null, 2))
+      return f
+    },
+    avisos: (c) => {
+      const f = verificarCriativo(filtro(), c.modelo, c.campos, marcaDe(c.espacoId))
+      return Object.values(f.campos).flatMap((x) => [...x.bloqueios, ...x.avisos].map((i) => `${x.rotulo}: ${i.porque}`))
+    },
+    emitir: (e) => janela?.webContents.send('copiloto:evento', e),
+  })
+  const servico = new ServicoCopiloto({
+    repo,
+    nucleo,
+    resolver: resolverReal,
+    executor: executorReal,
+    pasta: join(dados, 'copiloto'),
+    scriptMcp,
+    node: process.execPath,
+    emitir: (e) => janela?.webContents.send('copiloto:evento', e),
+    definirContexto: (c) => {
+      ctxCopiloto = c
+    },
+    fichaTexto: (espacoId) => fichaParaTexto(repo.lerFicha(espacoId)),
+  })
+  ipcMain.handle('copiloto:modo', () => servico.modo())
+  ipcMain.handle('copiloto:definirModo', (_e, m: unknown) => {
+    if (!ehModo(m)) throw new Error('invalid mode')
+    return servico.definirModo(m)
+  })
+  ipcMain.handle('copiloto:mensagens', (_e, espacoId: unknown) => (typeof espacoId === 'number' ? repo.listarMensagensCopiloto(espacoId) : []))
+  ipcMain.handle('copiloto:enviar', (_e, texto: unknown, cx: unknown, aprovarLimite: unknown) => {
+    const c = cx as Partial<ContextoCopiloto> | null
+    if (typeof texto !== 'string' || !texto.trim() || !c || typeof c.espacoId !== 'number') throw new Error('invalid request')
+    const ctx: ContextoCopiloto = { espacoId: c.espacoId, espaco: String(c.espaco ?? ''), tela: String(c.tela ?? ''), criativoId: typeof c.criativoId === 'number' ? c.criativoId : null, criativoCodigo: typeof c.criativoCodigo === 'string' ? c.criativoCodigo : null, modelo: typeof c.modelo === 'string' ? c.modelo : null }
+    return servico.enviar(texto.trim().slice(0, 4000), ctx, aprovarLimite === true)
+  })
+  ipcMain.handle('copiloto:confirmar', (_e, id: unknown, aprovar: unknown) => (typeof id === 'string' ? servico.confirmar(id, aprovar === true) : { ok: false, erro: 'invalid request' }))
+  ipcMain.handle('copiloto:parar', () => servico.parar())
+  ipcMain.handle('custos:resumo', () => repo.resumoCustos())
+  ipcMain.handle('custos:definirLimite', (_e, usd: unknown) => {
+    repo.gravarConfig('limite_diario_usd', typeof usd === 'number' && usd > 0 ? String(usd) : '0')
+    return repo.resumoCustos()
+  })
+  // ---- Spy: IPC (so entrada validada; o que vem da pagina nunca e executado) ----
+  const idRec = (v: unknown): string => {
+    if (typeof v !== 'string') throw new Error('invalid request')
+    return v
+  }
+  const unPx = (v: unknown, max: number): number => {
+    if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error('invalid rect')
+    return Math.min(Math.max(Math.round(v), 0), max)
+  }
+  ipcMain.handle('spy:estilos', () => spy.estilos())
+  ipcMain.handle('spy:guardarEstilos', (_e, l: unknown) => spy.guardarEstilos(l))
+  ipcMain.handle('spy:listar', (_e, e: unknown) => spy.listar(idEspaco(e)))
+  ipcMain.handle('spy:contarNovos', (_e, e: unknown) => spy.contarNovos(idEspaco(e)))
+  ipcMain.handle('spy:importarTelegram', (_e, e: unknown) => spy.importarTelegram(idEspaco(e)))
+  ipcMain.handle('spy:capturar', async (_e, wcId: unknown, rect: unknown) => {
+    const wc = typeof wcId === 'number' ? webContents.fromId(wcId) : undefined
+    // so a vista do Spy (a particao persist:spy) pode ser capturada
+    if (!wc || wc.session !== session.fromPartition(PARTICAO_SPY)) throw new Error('invalid view')
+    const r = (rect ?? {}) as Record<string, unknown>
+    const z = wc.getZoomFactor() || 1 // o rect vem em px CSS da pagina; capturePage quer px da vista (com zoom)
+    const img = await wc.capturePage({ x: Math.round(unPx(r.x, 8000) * z), y: Math.round(unPx(r.y, 8000) * z), width: Math.max(Math.round(unPx(r.width, 4000) * z), 1), height: Math.max(Math.round(unPx(r.height, 4000) * z), 1) })
+    if (img.isEmpty()) throw new Error('empty capture')
+    const capturaId = `cap-${Date.now().toString(36)}`
+    capturas.set(capturaId, img.toPNG())
+    while (capturas.size > 8) capturas.delete(capturas.keys().next().value as string)
+    return { capturaId, preview: img.resize({ width: Math.min(img.getSize().width, 420) }).toDataURL() }
+  })
+  ipcMain.handle('spy:guardar', (_e, entrada: unknown, anexo: unknown) => {
+    const a = (anexo ?? {}) as { capturaId?: unknown; dataUrl?: unknown; caminho?: unknown }
+    let png: Buffer | null = null
+    if (typeof a.capturaId === 'string') png = capturas.get(a.capturaId) ?? null
+    else if (typeof a.dataUrl === 'string') {
+      const m = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(a.dataUrl)
+      if (!m || (m[1] as string).length > 16_000_000) throw new Error('invalid image')
+      png = Buffer.from(m[1] as string, 'base64')
+    }
+    const r = spy.guardar(entrada as Parameters<typeof spy.guardar>[0], png, typeof a.caminho === 'string' ? a.caminho : null)
+    if (typeof a.capturaId === 'string') capturas.delete(a.capturaId)
+    return r
+  })
+  ipcMain.handle('spy:estado', (_e, esp: unknown, id: unknown, est: unknown) => spy.mudarEstado(idEspaco(esp), idRec(id), est))
+  ipcMain.handle('spy:seguidos', (_e, e: unknown) => spy.seguidos(idEspaco(e)))
+  ipcMain.handle('spy:seguir', (_e, e: unknown, nome: unknown) => spy.seguir(idEspaco(e), nome))
+  ipcMain.handle('spy:arquivarSeguido', (_e, e: unknown, id: unknown) => spy.arquivarSeguido(idEspaco(e), idEspaco(id)))
+  ipcMain.handle('spy:visitar', (_e, e: unknown, id: unknown, n: unknown) => spy.visitar(idEspaco(e), idEspaco(id), typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null))
+  // ---- Ligacoes a Meta (Fase F): so leitura; a chave nunca sai deste processo ----
+  const modoFixture = !app.isPackaged && process.env.ADSCALE_META_FIXTURE === '1'
+  const meta = new ServicoMeta({
+    repo,
+    cofre: {
+      disponivel: () => safeStorage.isAsyncEncryptionAvailable(),
+      cifrar: (t) => safeStorage.encryptStringAsync(t),
+      decifrar: async (b) => { const r = await safeStorage.decryptStringAsync(b); return { texto: r.result, recifrar: r.shouldReEncrypt } },
+    },
+    fetcher: modoFixture ? fetcherFixture() : fetcherReal,
+  })
+  const idEspaco = (v: unknown): number => {
+    if (typeof v !== 'number' || !Number.isInteger(v)) throw new Error('invalid request')
+    return v
+  }
+  ipcMain.handle('ficha:ler', (_e, espacoId: unknown) => repo.lerFicha(idEspaco(espacoId)))
+  ipcMain.handle('ficha:guardar', (_e, espacoId: unknown, ficha: unknown) => repo.guardarFicha(idEspaco(espacoId), ficha))
+  ipcMain.handle('meta:modo', () => (modoFixture ? 'fixture' : 'real'))
+  ipcMain.handle('meta:ligacoes', () => meta.ligacoes())
+  ipcMain.handle('meta:guardarIds', (_e, espacoId: unknown, ids: unknown) => meta.guardarIds(idEspaco(espacoId), (ids ?? {}) as Record<string, unknown>))
+  ipcMain.handle('meta:guardarToken', (_e, espacoId: unknown, token: unknown) => meta.guardarToken(idEspaco(espacoId), token))
+  ipcMain.handle('meta:removerToken', (_e, espacoId: unknown) => meta.removerToken(idEspaco(espacoId)))
+  ipcMain.handle('meta:testar', (_e, espacoId: unknown) => meta.testar(idEspaco(espacoId)))
+  ipcMain.handle('meta:lerAgora', (_e, espacoId: unknown) => meta.lerAgora(idEspaco(espacoId)))
+  ipcMain.handle('meta:metricas', (_e, espacoId: unknown) => meta.metricas(idEspaco(espacoId)))
+  ipcMain.handle('meta:painel', (_e, espacoId: unknown) => meta.painel(idEspaco(espacoId)))
+  // "Ligar com Facebook" (PKCE, sem segredo): a chave vai da troca directa para o cofre; o renderer so recebe estados.
+  const loginFb = (silencioso: boolean): Promise<ResultadoLogin> => {
+    if (modoFixture) return Promise.resolve({ ok: false, erro: 'demo mode: Facebook login is disabled', espacos: [] })
+    return executarLogin({ servico: meta, graph: new ClienteGraph(fetcherReal, (e) => repo.registarMeta(e)), fetcher: fetcherReal, ...(silencioso ? { abrirJanela: abrirJanelaSilenciosa } : { abrirLoopback: criarAbrirLoopback({ abrir: (u) => shell.openExternal(u), lang: app.getLocale().toLowerCase().startsWith('pt') ? 'pt' : 'en' }) }) })
+  }
+  ipcMain.handle('meta:entrarComFacebook', () => loginFb(false))
+  ipcMain.handle('meta:renovar', () => loginFb(true))
+  app.on('before-quit', () => void servico.fechar())
+
+  operario.arrancar()
+  janela = criarJanela()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) janela = criarJanela()
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})

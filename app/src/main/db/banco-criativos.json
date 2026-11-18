@@ -1,0 +1,759 @@
+{
+  "_meta": {
+    "gerado": "2026-11-16",
+    "nota": "Marcador **x** = destaque visual. Limiares marcados \"palpite\" salvo fonte. Conteúdo de exemplo genérico.",
+    "troca_de_nicho": "Nenhuma. Texto de exemplo para um negócio local fictício."
+  },
+  "nichos": {
+    "oficinas": {
+      "nome": "Nicho A",
+      "sigla": "OFICINAS",
+      "limiar": "mais de 300 mil",
+      "limiar_estado": "palpite",
+      "solucao": "Falamos contigo, percebemos o teu caso e propomos um caminho curto, claro e fácil de seguir.",
+      "mercado": [
+        {
+          "facto": "Os clientes sabem sempre o próximo passo e a data combinada. Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "url": "https://exemplo.pt/fonte-a1",
+          "estado": "a confirmar"
+        },
+        {
+          "facto": "Os clientes sabem sempre o próximo passo e a data combinada. Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "url": "https://exemplo.pt/fonte-a2",
+          "estado": "a confirmar"
+        }
+      ],
+      "estaticos": {
+        "A": {
+          "t": "Tudo fica registado num só sítio, de forma simples?\n\nO negócio exemplo trata de cada pedido com cuidado.\n**Isto é para ti.**"
+        },
+        "B": {
+          "a": "Resposta rápida",
+          "b1": "Mostramos como organizar o dia sem perder pedidos?",
+          "b2": "Os clientes sabem sempre o próximo passo e a data combinada.",
+          "c": "Mostramos!"
+        },
+        "C": {
+          "h": "Clientes bem acompanhados",
+          "s1": "Isto é para ti. Sem filas de espera. **Marcação simples.**",
+          "s2": "**Tudo** Resposta rápida.",
+          "s3": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas.",
+          "cta": "Fala connosco hoje"
+        },
+        "D": {
+          "t": "Mostramos como organizar o dia sem perder pedidos **Fala connosco hoje?**",
+          "itens": [
+            "Clientes bem acompanhados",
+            "Atendimento perto de ti",
+            "Isto é para ti. Sem filas de espera"
+          ],
+          "btn": "Resposta rápida"
+        }
+      },
+      "primario": "O pedido chega, é visto no mesmo dia e fica tratado até ao fim. Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa. Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo. Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias.",
+      "ganchos": [
+        {
+          "id": "G1",
+          "angulo": "Fala connosco hoje",
+          "fala": "Tudo fica registado num só sítio, de forma simples.",
+          "motion": "Os clientes sabem sempre o próximo passo e a data combinada."
+        },
+        {
+          "id": "G2",
+          "angulo": "Isto é para ti",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa?",
+          "motion": "Há uma conversa curta no início para perceber o que precisas."
+        },
+        {
+          "id": "G3",
+          "angulo": "Fala connosco hoje",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa.",
+          "motion": "Um serviço local pensado para quem não tem tempo a perder."
+        }
+      ],
+      "corpos": [
+        {
+          "id": "B1",
+          "blocos": [
+            {
+              "tempo": "0:04-0:14",
+              "fala": "Há uma conversa curta no início para perceber o que precisas.",
+              "motion": "O negócio exemplo trata de cada pedido com cuidado."
+            },
+            {
+              "tempo": "0:14-0:22",
+              "fala": "Tudo fica registado num só sítio, de forma simples.",
+              "motion": "Marcação simples. Atendimento perto de ti."
+            },
+            {
+              "tempo": "0:22-0:38",
+              "fala": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias. Resposta rápida.",
+              "motion": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias."
+            },
+            {
+              "tempo": "0:38-0:44",
+              "fala": "Tudo fica registado num só sítio, de forma simples.",
+              "motion": "Cada cliente recebe uma resposta clara e a tempo."
+            }
+          ]
+        }
+      ],
+      "ctas": [
+        {
+          "id": "C1",
+          "fala": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "motion": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas."
+        },
+        {
+          "id": "C2",
+          "fala": "Há uma conversa curta no início para perceber o que precisas.",
+          "motion": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias."
+        }
+      ],
+      "form": [
+        {
+          "pergunta": "Isto é para ti. Sem filas de espera?",
+          "tipo": "faturacao",
+          "opcoes": [
+            "Menos de 150 mil",
+            "150 a 300 mil",
+            "300 a 600 mil",
+            "Mais de 600 mil"
+          ]
+        },
+        {
+          "pergunta": "Isto é para ti. Sem filas de espera?",
+          "tipo": "volume",
+          "opcoes": [
+            "Menos de 500",
+            "500 a 1.500",
+            "1.500 a 5.000",
+            "Mais de 5.000"
+          ]
+        },
+        {
+          "pergunta": "Mostramos como organizar o dia sem perder pedidos?",
+          "tipo": "situacao",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        },
+        {
+          "pergunta": "Isto é para ti. Sem filas de espera?",
+          "tipo": "ferramenta",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        }
+      ],
+      "melhor_estatico": "Os clientes sabem sempre o próximo passo e a data combinada. Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+      "melhor_video": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias."
+    },
+    "oticas": {
+      "nome": "Nicho B",
+      "sigla": "OTICAS",
+      "limiar": "mais de 400 mil",
+      "limiar_estado": "palpite",
+      "solucao": "Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+      "mercado": [
+        {
+          "facto": "Cada pedido tem um responsável, uma data e uma resposta, para que ninguém fique à espera sem saber porquê.",
+          "url": "https://exemplo.pt/fonte-b1",
+          "estado": "a confirmar"
+        },
+        {
+          "facto": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança. O objetivo é simples: menos tempo a correr atrás de pedidos e mais tempo a servir quem chega.",
+          "url": "https://exemplo.pt/fonte-b2",
+          "estado": "a confirmar"
+        }
+      ],
+      "estaticos": {
+        "A": {
+          "t": "O negócio exemplo trata de cada pedido com cuidado?\n\nUm serviço local pensado para quem não tem tempo a perder.\n**Resposta rápida.**"
+        },
+        "B": {
+          "a": "Isto é para ti",
+          "b1": "Há uma conversa curta no início para perceber o que precisas?",
+          "b2": "O negócio exemplo trata de cada pedido com cuidado.",
+          "c": "Atendimento!"
+        },
+        "C": {
+          "h": "Clientes bem acompanhados",
+          "s1": "Atendimento perto de ti. **Agenda sempre organizada.**",
+          "s2": "**Agenda** Sem filas de espera.",
+          "s3": "Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+          "cta": "Sem filas de espera"
+        },
+        "D": {
+          "t": "Marcação simples. Atendimento perto de ti **Isto é para ti. Sem filas de espera?**",
+          "itens": [
+            "Isto é para ti. Sem filas de espera",
+            "A equipa responde às dúvidas e deixa tudo marcado",
+            "Agenda sempre organizada"
+          ],
+          "btn": "Isto é para ti"
+        }
+      },
+      "primario": "Tudo fica registado num só sítio, de forma simples. O pedido chega, é visto no mesmo dia e fica tratado até ao fim. Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa. Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+      "ganchos": [
+        {
+          "id": "G1",
+          "angulo": "Marcação simples",
+          "fala": "O negócio exemplo trata de cada pedido com cuidado.",
+          "motion": "Mostramos como organizar o dia e responder a cada pedido recebido."
+        },
+        {
+          "id": "G2",
+          "angulo": "Resposta rápida",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa?",
+          "motion": "Cada cliente recebe uma resposta clara e a tempo."
+        },
+        {
+          "id": "G3",
+          "angulo": "Falamos",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa?",
+          "motion": "Isto é para ti. Sem filas de espera."
+        }
+      ],
+      "corpos": [
+        {
+          "id": "B1",
+          "blocos": [
+            {
+              "tempo": "0:04-0:14",
+              "fala": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas.",
+              "motion": "Cada cliente recebe uma resposta clara e a tempo."
+            },
+            {
+              "tempo": "0:14-0:22",
+              "fala": "O pedido chega, é visto no mesmo dia e fica tratado até ao fim.",
+              "motion": "Cada cliente recebe uma resposta clara e a tempo."
+            },
+            {
+              "tempo": "0:22-0:38",
+              "fala": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias.",
+              "motion": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias. Resposta rápida."
+            },
+            {
+              "tempo": "0:38-0:44",
+              "fala": "Cada cliente recebe uma resposta clara e a tempo.",
+              "motion": "Cada cliente recebe uma resposta clara e a tempo."
+            }
+          ]
+        }
+      ],
+      "ctas": [
+        {
+          "id": "C1",
+          "fala": "Se o serviço faz sentido para o teu negócio, avançamos juntos; se não fizer, dizemos isso com franqueza.",
+          "motion": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas."
+        },
+        {
+          "id": "C2",
+          "fala": "O pedido chega, é visto no mesmo dia e fica tratado até ao fim.",
+          "motion": "O objetivo é simples: menos tempo a correr atrás de pedidos e mais tempo a servir quem chega."
+        }
+      ],
+      "form": [
+        {
+          "pergunta": "Isto é para ti. Sem filas de espera?",
+          "tipo": "faturacao",
+          "opcoes": [
+            "Menos de 200 mil",
+            "200 a 400 mil",
+            "400 a 800 mil",
+            "Mais de 800 mil"
+          ]
+        },
+        {
+          "pergunta": "Isto é para ti. Sem filas de espera?",
+          "tipo": "volume",
+          "opcoes": [
+            "Menos de 1.000",
+            "1.000 a 3.000",
+            "3.000 a 8.000",
+            "Mais de 8.000"
+          ]
+        },
+        {
+          "pergunta": "Há uma conversa curta no início para perceber o que precisas?",
+          "tipo": "situacao",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        },
+        {
+          "pergunta": "O negócio exemplo trata de cada pedido com cuidado?",
+          "tipo": "servico",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        }
+      ],
+      "melhor_estatico": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa.",
+      "melhor_video": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança."
+    },
+    "fisio": {
+      "nome": "Nicho C",
+      "sigla": "FISIO",
+      "limiar": "mais de 150 mil",
+      "limiar_estado": "palpite",
+      "solucao": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias.",
+      "mercado": [
+        {
+          "facto": "Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+          "url": "https://exemplo.pt/fonte-c1",
+          "estado": "a confirmar"
+        },
+        {
+          "facto": "Os clientes sabem sempre o próximo passo e a data combinada. Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "url": "https://exemplo.pt/fonte-c2",
+          "estado": "a confirmar"
+        }
+      ],
+      "estaticos": {
+        "A": {
+          "t": "Há uma conversa curta no início para perceber o que precisas?\n\nA equipa responde às dúvidas e deixa tudo marcado.\n**Isto é para ti.**"
+        },
+        "B": {
+          "a": "Resposta rápida. Fala connosco hoje",
+          "b1": "Cada cliente recebe uma resposta clara e a tempo?",
+          "b2": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "c": "Cada!"
+        },
+        "C": {
+          "h": "Atendimento perto de ti. Fala",
+          "s1": "Isto é para ti. Sem filas de espera. **Fala connosco hoje.**",
+          "s2": "Isto é para ti **Marcação simples.**",
+          "s3": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas.",
+          "cta": "Fala connosco hoje"
+        },
+        "D": {
+          "t": "O negócio exemplo trata de cada pedido com cuidado **Agenda sempre organizada?**",
+          "itens": [
+            "Isto é para ti. Sem filas de espera",
+            "Isto é para ti. Sem filas de espera",
+            "Agenda sempre organizada"
+          ],
+          "btn": "Resposta rápida"
+        }
+      },
+      "primario": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa. Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo. Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias. Resposta rápida.",
+      "ganchos": [
+        {
+          "id": "G1",
+          "angulo": "Fala connosco hoje",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa.",
+          "motion": "Há uma conversa curta no início para perceber o que precisas."
+        },
+        {
+          "id": "G2",
+          "angulo": "Isto é para ti",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa?",
+          "motion": "A equipa responde às dúvidas e deixa tudo marcado."
+        },
+        {
+          "id": "G3",
+          "angulo": "Os",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa?",
+          "motion": "O negócio exemplo trata de cada pedido com cuidado."
+        }
+      ],
+      "corpos": [
+        {
+          "id": "B1",
+          "blocos": [
+            {
+              "tempo": "0:04-0:14",
+              "fala": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas.",
+              "motion": "Marcação simples. Atendimento perto de ti."
+            },
+            {
+              "tempo": "0:14-0:22",
+              "fala": "O negócio exemplo trata de cada pedido com cuidado.",
+              "motion": "Tudo fica registado num só sítio, de forma simples."
+            },
+            {
+              "tempo": "0:22-0:38",
+              "fala": "Cada pedido tem um responsável, uma data e uma resposta, para que ninguém fique à espera sem saber porquê.",
+              "motion": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias."
+            },
+            {
+              "tempo": "0:38-0:44",
+              "fala": "Há uma conversa curta no início para perceber o que precisas.",
+              "motion": "Mostramos como organizar o dia e responder a cada pedido recebido."
+            }
+          ]
+        }
+      ],
+      "ctas": [
+        {
+          "id": "C1",
+          "fala": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "motion": "O objetivo é simples: menos tempo a correr atrás de pedidos e mais tempo a servir quem chega."
+        },
+        {
+          "id": "C2",
+          "fala": "Há uma conversa curta no início para perceber o que precisas.",
+          "motion": "Falamos contigo, percebemos o teu caso e propomos um caminho curto, claro e fácil de seguir."
+        }
+      ],
+      "form": [
+        {
+          "pergunta": "Isto é para ti. Sem filas de espera?",
+          "tipo": "faturacao",
+          "opcoes": [
+            "Menos de 80 mil",
+            "80 a 150 mil",
+            "150 a 300 mil",
+            "Mais de 300 mil"
+          ]
+        },
+        {
+          "pergunta": "Isto é para ti. Sem filas de espera?",
+          "tipo": "volume",
+          "opcoes": [
+            "Menos de 200",
+            "200 a 600",
+            "600 a 2.000",
+            "Mais de 2.000"
+          ]
+        },
+        {
+          "pergunta": "O negócio exemplo trata de cada pedido com cuidado?",
+          "tipo": "situacao",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        },
+        {
+          "pergunta": "Mostramos como organizar o dia sem perder pedidos?",
+          "tipo": "modelo",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        }
+      ],
+      "melhor_estatico": "Falamos contigo, percebemos o teu caso e propomos um caminho curto, claro e fácil de seguir.",
+      "melhor_video": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança."
+    },
+    "ginasios": {
+      "nome": "Nicho D",
+      "sigla": "GINASIOS",
+      "limiar": "mais de 300 mil",
+      "limiar_estado": "palpite",
+      "solucao": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança. O objetivo é simples: menos tempo a correr atrás de pedidos e mais tempo a servir quem chega.",
+      "mercado": [
+        {
+          "facto": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias.",
+          "url": "https://exemplo.pt/fonte-d1",
+          "estado": "a confirmar"
+        },
+        {
+          "facto": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa. Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+          "url": "https://exemplo.pt/fonte-d2",
+          "estado": "a confirmar"
+        }
+      ],
+      "estaticos": {
+        "A": {
+          "t": "A equipa responde às dúvidas e deixa tudo marcado?\n\nMostramos como organizar o dia e responder a cada pedido recebido.\n**Resposta rápida.**"
+        },
+        "B": {
+          "a": "Isto é para ti",
+          "b1": "Cada cliente recebe uma resposta clara e a tempo?",
+          "b2": "Há uma conversa curta no início para perceber o que precisas.",
+          "c": "O pedido!"
+        },
+        "C": {
+          "h": "Clientes bem acompanhados",
+          "s1": "Isto é para ti. Sem filas de espera. **Mostramos como organizar o dia.**",
+          "s2": "**Explicamos** Isto é para ti.",
+          "s3": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas.",
+          "cta": "Sem filas de espera"
+        },
+        "D": {
+          "t": "Cada cliente recebe uma resposta clara e a tempo **Resposta rápida. Fala connosco hoje?**",
+          "itens": [
+            "Mostramos como organizar o dia sem perder pedidos",
+            "Isto é para ti. Sem filas de espera",
+            "Agenda sempre organizada"
+          ],
+          "btn": "Isto é para ti"
+        }
+      },
+      "primario": "Tudo fica registado num só sítio, de forma simples. O pedido chega, é visto no mesmo dia e fica tratado até ao fim. Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa. Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+      "ganchos": [
+        {
+          "id": "G1",
+          "angulo": "Sem filas de espera",
+          "fala": "O pedido chega, é visto no mesmo dia e fica tratado até ao fim.",
+          "motion": "O negócio exemplo trata de cada pedido com cuidado."
+        },
+        {
+          "id": "G2",
+          "angulo": "Resposta rápida",
+          "fala": "A equipa responde às dúvidas e deixa tudo marcado?",
+          "motion": "Os clientes sabem sempre o próximo passo e a data combinada."
+        },
+        {
+          "id": "G3",
+          "angulo": "Isto é para ti",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa?",
+          "motion": "O negócio exemplo trata de cada pedido com cuidado."
+        }
+      ],
+      "corpos": [
+        {
+          "id": "B1",
+          "blocos": [
+            {
+              "tempo": "0:04-0:14",
+              "fala": "Falamos contigo, percebemos o teu caso e propomos um caminho curto, claro e fácil de seguir.",
+              "motion": "Isto é para ti. Sem filas de espera."
+            },
+            {
+              "tempo": "0:14-0:22",
+              "fala": "Tudo fica registado num só sítio, de forma simples.",
+              "motion": "Marcação simples. Atendimento perto de ti."
+            },
+            {
+              "tempo": "0:22-0:38",
+              "fala": "Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+              "motion": "Os clientes sabem sempre o próximo passo e a data combinada. Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança."
+            },
+            {
+              "tempo": "0:38-0:44",
+              "fala": "Mostramos como organizar o dia e responder a cada pedido recebido.",
+              "motion": "Tudo fica registado num só sítio, de forma simples."
+            }
+          ]
+        }
+      ],
+      "ctas": [
+        {
+          "id": "C1",
+          "fala": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "motion": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas."
+        },
+        {
+          "id": "C2",
+          "fala": "Os clientes sabem sempre o próximo passo e a data combinada.",
+          "motion": "Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo."
+        }
+      ],
+      "form": [
+        {
+          "pergunta": "Tudo fica registado num só sítio, de forma simples?",
+          "tipo": "faturacao",
+          "opcoes": [
+            "Menos de 150 mil",
+            "150 a 300 mil",
+            "300 a 600 mil",
+            "Mais de 600 mil"
+          ]
+        },
+        {
+          "pergunta": "O negócio exemplo trata de cada pedido com cuidado?",
+          "tipo": "volume",
+          "opcoes": [
+            "Menos de 300",
+            "300 a 1.000",
+            "1.000 a 3.000",
+            "Mais de 3.000"
+          ]
+        },
+        {
+          "pergunta": "Cada cliente recebe uma resposta clara e a tempo?",
+          "tipo": "situacao",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        },
+        {
+          "pergunta": "Agenda sempre organizada?",
+          "tipo": "modelo",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        }
+      ],
+      "melhor_estatico": "O objetivo é simples: menos tempo a correr atrás de pedidos e mais tempo a servir quem chega.",
+      "melhor_video": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias."
+    },
+    "seguros": {
+      "nome": "Nicho E",
+      "sigla": "SEGUROS",
+      "limiar": "mais de 150 mil",
+      "limiar_estado": "palpite",
+      "solucao": "Se o serviço faz sentido para o teu negócio, avançamos juntos; se não fizer, dizemos isso com franqueza. Marcação simples.",
+      "mercado": [
+        {
+          "facto": "Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+          "url": "https://exemplo.pt/fonte-e1",
+          "estado": "a confirmar"
+        },
+        {
+          "facto": "Os clientes sabem sempre o próximo passo e a data combinada. Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "url": "https://exemplo.pt/fonte-e2",
+          "estado": "a confirmar"
+        }
+      ],
+      "estaticos": {
+        "A": {
+          "t": "Mostramos como organizar o dia sem perder pedidos?\n\nTudo fica registado num só sítio, de forma simples.\n**Isto é para ti.**"
+        },
+        "B": {
+          "a": "Agenda sempre organizada",
+          "b1": "Tudo fica registado num só sítio, de forma simples?",
+          "b2": "Os clientes sabem sempre o próximo passo e a data combinada.",
+          "c": "Cada!"
+        },
+        "C": {
+          "h": "Clientes bem acompanhados",
+          "s1": "Marcação simples. Atendimento perto de ti. **Agenda sempre organizada.**",
+          "s2": "**Mostram** Atendimento perto de ti.",
+          "s3": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "cta": "Fala connosco hoje"
+        },
+        "D": {
+          "t": "Cada cliente recebe uma resposta clara e a tempo **Agenda sempre organizada?**",
+          "itens": [
+            "Clientes bem acompanhados",
+            "Isto é para ti. Sem filas de espera",
+            "Isto é para ti. Sem filas de espera"
+          ],
+          "btn": "Resposta rápida"
+        }
+      },
+      "primario": "Tudo fica registado num só sítio, de forma simples. O pedido chega, é visto no mesmo dia e fica tratado até ao fim. Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa. Nada de promessas vagas: mostramos o que fazemos, como fazemos e o que podes esperar de cada passo.",
+      "ganchos": [
+        {
+          "id": "G1",
+          "angulo": "Fala connosco hoje",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa.",
+          "motion": "Cada cliente recebe uma resposta clara e a tempo."
+        },
+        {
+          "id": "G2",
+          "angulo": "Isto é para ti",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa?",
+          "motion": "O negócio exemplo trata de cada pedido com cuidado."
+        },
+        {
+          "id": "G3",
+          "angulo": "Resposta rápida",
+          "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa?",
+          "motion": "Há uma conversa curta no início para perceber o que precisas."
+        }
+      ],
+      "corpos": [
+        {
+          "id": "B1",
+          "blocos": [
+            {
+              "tempo": "0:04-0:14",
+              "fala": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa.",
+              "motion": "Tudo fica registado num só sítio, de forma simples."
+            },
+            {
+              "tempo": "0:14-0:22",
+              "fala": "Cada cliente recebe uma resposta clara e a tempo.",
+              "motion": "Isto é para ti. Sem filas de espera."
+            },
+            {
+              "tempo": "0:22-0:38",
+              "fala": "Reunimos os dados do negócio exemplo, ouvimos a equipa e montamos um plano que cabe na rotina de todos os dias.",
+              "motion": "Os clientes sabem sempre o próximo passo e a data combinada. Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança."
+            },
+            {
+              "tempo": "0:38-0:44",
+              "fala": "A equipa responde às dúvidas e deixa tudo marcado.",
+              "motion": "O pedido chega, é visto no mesmo dia e fica tratado até ao fim."
+            }
+          ]
+        }
+      ],
+      "ctas": [
+        {
+          "id": "C1",
+          "fala": "Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+          "motion": "Explicamos cada etapa em linguagem simples, sem letras pequenas e sem surpresas."
+        },
+        {
+          "id": "C2",
+          "fala": "Os clientes sabem sempre o próximo passo e a data combinada.",
+          "motion": "Organizamos os contactos antigos e voltamos a falar com cada pessoa na altura certa."
+        }
+      ],
+      "form": [
+        {
+          "pergunta": "Marcação simples. Atendimento perto de ti?",
+          "tipo": "faturacao",
+          "opcoes": [
+            "Menos de 80 mil",
+            "80 a 150 mil",
+            "150 a 300 mil",
+            "Mais de 300 mil"
+          ]
+        },
+        {
+          "pergunta": "Isto é para ti. Sem filas de espera?",
+          "tipo": "volume",
+          "opcoes": [
+            "Menos de 300",
+            "300 a 1.000",
+            "1.000 a 3.000",
+            "Mais de 3.000"
+          ]
+        },
+        {
+          "pergunta": "Marcação simples. Atendimento perto de ti?",
+          "tipo": "situacao",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        },
+        {
+          "pergunta": "Isto é para ti. Sem filas de espera?",
+          "tipo": "ramo",
+          "opcoes": [
+            "Primeira opção",
+            "Segunda opção",
+            "Terceira opção",
+            "Outra forma"
+          ]
+        }
+      ],
+      "melhor_estatico": "Os clientes sabem sempre o próximo passo e a data combinada. Quem passa pelo negócio exemplo volta, porque o serviço é claro e de confiança.",
+      "melhor_video": "O objetivo é simples: menos tempo a correr atrás de pedidos e mais tempo a servir quem chega."
+    }
+  }
+}

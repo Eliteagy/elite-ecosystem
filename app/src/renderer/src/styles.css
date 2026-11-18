@@ -648,3 +648,62 @@ button.sp-chip:hover{border-color:var(--muted)}
 .dz-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 @media (max-width:980px){.dz-finds{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:860px){.dz-rk{grid-template-columns:22px 10px minmax(0,1fr) 96px}.dz-rk .rb,.dz-rk .rs{display:none}.dz-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ─── Elite Ecosystem: design da Elite Agency CRM ───────────────────────────────
+   Mesmo sistema da CRM (CRM/dashboard/src/app/globals.css): fundo da marca, superfícies escuras
+   desfocadas, hairlines finas, letra do sistema, dourado só em ações e na seleção, sem maiúsculas
+   espaçadas (Apple HIG). Fica no fim do ficheiro para sobrepor os tokens "tinta + lima" do AdscaleAI. */
+:root{
+  --page:#050505;
+  --bg:rgb(12 12 14 / .72); --surface:rgb(22 22 24 / .78); --surface-2:rgb(120 120 128 / .16); --surface-3:rgb(120 120 128 / .26);
+  --line:rgb(255 255 255 / .12); --line-2:rgb(255 255 255 / .18);
+  --fg:#F5F5F7; --fg-soft:#C7C7CC; --fg-quiet:#C7C7CC; --muted:#A1A1A6; --faint:#8E8E93;
+  --signal:#D6A369; --lime-ink:#1D1D1F; --gold-text:#E3B77F; --title:#D3A874;
+  --ok:#30D158; --danger:#FF6961; --no:#FF6961; --warn:#FFD60A;
+  --hair:rgb(255 255 255 / .08); --hair-live:rgb(255 255 255 / .16);
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --r-sm:10px; --r-md:12px; --r-lg:18px;
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 20px 50px -24px rgb(0 0 0 / .8);
+}
+body{background:var(--page) url('./assets/brand/elite-background.jpg') center/cover fixed;font-size:13px;line-height:1.45;word-spacing:normal}
+
+/* Menu lateral e barra de topo: vidro, como o menu da CRM. */
+.side,.top{background:rgb(16 16 18 / .72);backdrop-filter:blur(24px) saturate(150%)}
+.side{padding:12px 8px}
+.nv{height:36px;padding:0 12px;border-radius:10px;font-weight:500;color:var(--muted)}
+.nv:hover{background:rgb(120 120 128 / .24);color:var(--fg)}
+.nv.on{background:rgb(214 163 105 / .16);color:var(--gold-text);font-weight:600;box-shadow:none}
+.nv.on svg{color:var(--gold-text)}
+.nv svg{width:18px;height:18px}
+.nv .ct.l{background:var(--signal);color:var(--lime-ink)}
+.sec{font-size:12px;color:var(--faint);text-transform:none;letter-spacing:0}
+.subnav{border-left-color:var(--line)}
+.seg{border-radius:99px;border-color:transparent;background:rgb(120 120 128 / .24);padding:2px}
+.seg button{border-radius:99px}
+.seg button.on{background:rgb(255 255 255 / .16);color:var(--fg);font-weight:600}
+.crumb b{color:var(--title)}
+.brand-mark{display:flex;align-items:center;gap:10px;padding:4px 10px 12px}
+.brand-mark img{height:30px;width:auto}
+.brand-mark span{font-size:14px;font-weight:600;color:var(--fg);white-space:nowrap}
+
+/* Conteúdo: material opaco desfocado, cantos de 18 px. */
+.card,.tbl{background:var(--surface);backdrop-filter:blur(24px) saturate(160%);border-color:var(--line);border-radius:var(--r-lg)}
+.card h3{font-size:15px;letter-spacing:-.01em}
+.subcard,.chkrow{background:rgb(255 255 255 / .04)}
+.lbl,th{font-size:12px;letter-spacing:0;text-transform:none;font-weight:500;color:var(--muted)}
+.empty{border-color:var(--line-2);border-radius:var(--r-lg);background:var(--surface)}
+
+/* Botões em cápsula; o dourado fica para a ação principal. */
+.btn{border-radius:99px;border-color:transparent;background:rgb(120 120 128 / .24);min-height:36px;padding:0 16px;justify-content:center;transition:background-color .15s,transform .12s}
+.btn:hover:not(:disabled){background:rgb(120 120 128 / .36);border-color:transparent}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.pri{background:var(--signal);color:var(--lime-ink);border-color:transparent}
+.btn.pri:hover:not(:disabled){background:#E3B77F;filter:none}
+.btn.sm{min-height:30px;padding:0 12px}
+.inp{border-radius:10px;background:rgb(255 255 255 / .06);border-color:var(--line)}
+.inp:focus-visible{border-color:var(--signal);box-shadow:0 0 0 3px rgb(214 163 105 / .25)}
+.pill.ok{color:var(--ok)}
+.pill.warn{color:var(--warn)}
+h1,h2{color:var(--title)}
+@media (prefers-reduced-transparency:reduce){.side,.top,.card,.tbl{backdrop-filter:none}}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active:not(:disabled){transform:none}}

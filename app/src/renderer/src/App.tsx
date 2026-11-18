@@ -17,6 +17,7 @@ import { useBiblioteca, type EstK } from './ui'
 import { winnerNn } from '../../shared/biblioteca'
 import logoLR from './assets/espacos/espaco-exemplo.png'
 import logoSegundo from './assets/espacos/espaco-segundo.svg'
+import golfista from './assets/brand/elite-golfer.png'
 
 type Tela = 'review' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings'
 type EspacoComMarcas = Espaco & { marcas: Marca[] }
@@ -197,6 +198,10 @@ function Shell() {
   return (
     <div className={`app ${cop ? "chat-on" : ""}`}>
       <aside className="side" aria-label={t('side.nav')}>
+        <div className="brand-mark">
+          <img src={golfista} alt="" />
+          <span>Elite Ecosystem</span>
+        </div>
         <button type="button" className="ws" id="wsBtn" aria-expanded={menu} aria-controls="wsMenu" aria-label={t('side.switchSpace')} onClick={() => setMenu((m) => !m)}>
           {espaco && <Logo espaco={espaco} />}
           <span className="nm">{nome}</span>

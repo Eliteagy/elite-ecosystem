@@ -254,6 +254,7 @@ import type { ContextoCopiloto, EventoCopiloto, MensagemCopiloto, ModoCopiloto, 
 import type { IdsLigacao, LigacaoMeta, MetricaCriativo, ResultadoLeitura, ResultadoLogin, ResultadoTeste } from './meta'
 import type { PainelMeta } from './painel'
 import type { EntradaRec, Recomendacao, Seguido } from './spy'
+import type { ChaveElite, EstadoChaves, PedidoGuiao, PedidoTendencias, ResultadoFonte, ResultadoGuiao } from './elite'
 
 export interface RetratoCaptura {
   capturaId: string
@@ -269,6 +270,16 @@ export interface AnexoRec {
 }
 
 export interface ApiAdscale {
+  /** Elite Ecosystem: Tendências, Guiões virais (Gemini), CRM e Agent Floor. As chaves só entram; nunca voltam. */
+  elite: {
+    chaves(): Promise<EstadoChaves>
+    guardarChave(nome: ChaveElite, valor: string): Promise<EstadoChaves>
+    removerChave(nome: ChaveElite): Promise<EstadoChaves>
+    tendencias(p: PedidoTendencias): Promise<ResultadoFonte[]>
+    gerarGuiao(p: PedidoGuiao): Promise<ResultadoGuiao>
+    servicoLocal(nome: 'crm' | 'agentFloor'): Promise<boolean>
+    abrirCrm(): Promise<boolean>
+  }
   spy: {
     estilos(): Promise<string[]>
     guardarEstilos(l: string[]): Promise<string[]>

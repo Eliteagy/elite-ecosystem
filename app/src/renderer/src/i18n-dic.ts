@@ -3,6 +3,12 @@
 export type Lang = 'pt' | 'en'
 export const DIC = {
   'sec.work': { pt: 'Trabalho', en: 'Work' },
+  'sec.content': { pt: 'Conteúdo', en: 'Content' },
+  'sec.agency': { pt: 'Agência', en: 'Agency' },
+  'nav.trends': { pt: 'Tendências', en: 'Trends' },
+  'nav.viral': { pt: 'Guiões virais', en: 'Viral scripts' },
+  'nav.crm': { pt: 'CRM', en: 'CRM' },
+  'nav.agents': { pt: 'Agent Floor', en: 'Agent Floor' },
   'sec.library': { pt: 'Biblioteca', en: 'Library' },
   'nav.review': { pt: 'Validar', en: 'Review' },
   'nav.ads': { pt: 'Anúncios', en: 'Ads' },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ChevronsUpDown, ChartColumn, Check, ClipboardCheck, Clock, FileText, Link2, LayoutGrid, PanelsTopLeft, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Wallet } from 'lucide-react'
+import { Bot, ChevronsUpDown, ChartColumn, Check, ClipboardCheck, Clock, FileText, Flame, Link2, LayoutGrid, PanelsTopLeft, PenLine, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Users, Wallet } from 'lucide-react'
 import type { Criativo, EstadoValidacao, Espaco, LinhaPlacar, Marca, MeuTemplate } from '../../shared/tipos'
 import { Settings } from './Settings'
 import { Copiloto } from './Copiloto'
@@ -18,8 +18,12 @@ import { winnerNn } from '../../shared/biblioteca'
 import logoLR from './assets/espacos/espaco-exemplo.png'
 import logoSegundo from './assets/espacos/espaco-segundo.svg'
 import golfista from './assets/brand/elite-golfer.png'
+import { Tendencias } from './Tendencias'
+import { Viral } from './Viral'
+import { AgentFloor, Crm } from './Local'
+import type { Tendencia } from '../../shared/elite'
 
-type Tela = 'review' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings'
+type Tela = 'review' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'crm' | 'agents'
 type EspacoComMarcas = Espaco & { marcas: Marca[] }
 
 const LOGOS: Record<string, string> = {}
@@ -28,9 +32,11 @@ const COR_CAMP = ['#4CC38A', '#8AB4F8', '#E8B93A', '#B4B7BC', '#B4B7BC', '#B4B7B
 const ICO: Record<string, ReactNode> = {
   review: <ClipboardCheck />, ads: <LayoutGrid />, performance: <ChartColumn />, create: <Plus />, scripts: <FileText />,
   templates: <PanelsTopLeft />, winners: <Trophy />, spy: <Search />, brand: <Clock />, costs: <Wallet />, links: <Link2 />, settings: <SettingsIcon />,
+  trends: <Flame />, viral: <PenLine />, crm: <Users />, agents: <Bot />,
 }
 const NAME_KEY: Record<Tela, string> = {
   review: 'nav.review', ads: 'nav.ads', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
+  trends: 'nav.trends', viral: 'nav.viral', crm: 'nav.crm', agents: 'nav.agents',
 }
 const lerLS = (k: string): string | null => {
   try {
@@ -59,6 +65,9 @@ function Shell() {
   const [placar, setPlacar] = useState<LinhaPlacar[]>([])
   const [selId, setSelId] = useState<number | null>(null)
   const [abrirId, setAbrirId] = useState<number | null>(null)
+  // Elite Ecosystem: tendência levada para o gerador e guião gerado a abrir no editor.
+  const [tendencia, setTendencia] = useState<Tendencia | null>(null)
+  const [abrirScriptId, setAbrirScriptId] = useState<number | null>(null)
   const [preset, setPreset] = useState<MeuTemplate | null>(null)
   const [picked, setPicked] = useState<Set<number>>(new Set())
   const [lote, setLote] = useState<MsgLote | null>(null)
@@ -121,6 +130,7 @@ function Shell() {
     }
   }
   const ir = (x: Tela, c = ''): void => {
+    if (x !== 'scripts') setAbrirScriptId(null)
     setTela(x)
     setCamp(c)
     setAbrirId(null)
@@ -220,6 +230,14 @@ function Shell() {
           </div>
         )}
 
+        <div className="sec">{t('sec.content')}</div>
+        {navBtn('trends')}
+        {navBtn('viral')}
+
+        <div className="sec">{t('sec.agency')}</div>
+        {navBtn('crm')}
+        {navBtn('agents')}
+
         <div className="sec">{t('sec.work')}</div>
         {navBtn('review', nPorValidar, true)}
         {navBtn('ads', lista.length)}
@@ -268,13 +286,17 @@ function Shell() {
           <span className="sp" />
           <span className="acts">{acoes}</span>
         </div>
-        <div className={`view ${tela === 'review' || tela === 'create' ? 'flush' : ''}`}>
+        <div className={`view ${tela === 'review' || tela === 'create' || tela === 'crm' || tela === 'agents' ? 'flush' : ''}`}>
           {erro && <p className="err pad" role="alert">{erro}</p>}
           {espaco && tela === 'review' && <Review espacoId={espaco.id} espacoNome={nome} selId={selId} onMudou={recarregar} onCriar={() => criar()} onAtual={setAtualReview} />}
           {espaco && tela === 'ads' && <Ads espacoId={espaco.id} espacoNome={nome} criativos={criativos} estados={estados} camp={camp} picked={picked} setPicked={setPicked} msg={lote} onAbrir={abrirAd} onCriar={() => criar()} />}
           {espaco && tela === 'performance' && <Desempenho key={espaco.id} espacoId={espaco.id} onLigacoes={() => ir('links')} />}
           {espaco && tela === 'create' && <Create key={`${abrirId ?? 'n'}-${preset?.id ?? 'p'}-${espaco.id}`} espacoId={espaco.id} espacoNome={nome} nicho={camp || undefined} abrirId={abrirId} preset={preset} onMudou={recarregar} onReview={(id) => { setSelId(id); setTela('review') }} />}
-          {espaco && tela === 'scripts' && <div className="pad"><Scripts espacoId={espaco.id} /></div>}
+          {espaco && tela === 'scripts' && <div className="pad"><Scripts espacoId={espaco.id} abrirId={abrirScriptId} onGerarIA={() => ir('viral')} /></div>}
+          {tela === 'trends' && <Tendencias onFazerGuiao={(x) => { setTendencia(x); ir('viral') }} />}
+          {espaco && tela === 'viral' && <Viral espacoId={espaco.id} tendencia={tendencia} onLimparTendencia={() => setTendencia(null)} onFeito={(id) => { setAbrirScriptId(id); void recarregar(); ir('scripts') }} onLigacoes={() => ir('links')} />}
+          {tela === 'crm' && <Crm />}
+          {tela === 'agents' && <AgentFloor />}
           {espaco && tela === 'templates' && <Templates espacoId={espaco.id} onAbrirMeu={abrirMeu} espacoNome={nome} criativos={criativos} estados={estados} onCriar={() => criar()} onAbrir={(c) => criar(c.id)} />}
           {espaco && tela === 'winners' && <Winners criativos={criativos} />}
           {espaco && tela === 'brand' && <Brand espacoId={espaco.id} espacoNome={nome} marcas={espaco.marcas} logo={LOGOS[nome] ?? null} placar={placar} />}

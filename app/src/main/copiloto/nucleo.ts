@@ -59,7 +59,7 @@ export const DEFINICOES: Def[] = [
   { name: 'list_templates', description: 'List available templates (id, name, fields).', inputSchema: obj({}) },
   { name: 'get_business_profile', description: "Read the 'Ficha do negócio' of the active space (offer, price, audience, pain, result, allowed proofs, difference, objections, forbidden claims, tone, destination, objective, budget, links, visual). Call before writing any copy; only filled fields are non-empty.", inputSchema: obj({}) },
   { name: 'read_copy_rules', description: "Read the owner's copy rules (copy-dono.md) and the validation rules (VALIDACAO.md). Call before writing any copy.", inputSchema: obj({}) },
-  { name: 'navigate', description: 'Open a screen in the app: review, ads, create, scripts, templates, winners, brand, costs. Optional creative id.', inputSchema: obj({ screen: { type: 'string' }, id: { type: 'integer' } }, ['screen']) },
+  { name: 'navigate', description: 'Open a screen in the app: review, ads, create, scripts, templates, winners, brand, costs, trends (world trends), viral (viral script generator), crm, agents (Agent Floor). Optional creative id.', inputSchema: obj({ screen: { type: 'string' }, id: { type: 'integer' } }, ['screen']) },
   { name: 'create_creative', description: 'Create a new creative (draft, autor=claude) that lands in Review. Copy you composed yourself must be marked rascunho (notas).', inputSchema: obj({ template: { type: 'string' }, campos: { type: 'object' }, formato: { type: 'string', enum: ['feed', 'story'] }, nicho: { type: 'string' }, notas: { type: 'string' } }, ['template', 'campos', 'formato', 'nicho']) },
   { name: 'update_creative_fields', description: 'Change some fields of an existing creative (merged over the current ones).', inputSchema: obj({ id: { type: 'integer' }, campos: { type: 'object' } }, ['id', 'campos']) },
   { name: 'generate_variants', description: 'Generate up to 5 style/photo variants of a creative (new drafts, autor=claude).', inputSchema: obj({ id: { type: 'integer' } }, ['id']) },
@@ -73,7 +73,7 @@ export const DEFINICOES: Def[] = [
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) ? v : null)
 const txt = (v: unknown): string => (typeof v === 'string' ? v : '')
 const resumoItem = (c: Criativo): ItemCartao => ({ id: c.id, codigo: c.codigo, modelo: c.modelo, nicho: c.nicho, formato: c.formato })
-const TELAS = ['review', 'ads', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs', 'settings']
+const TELAS = ['review', 'ads', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs', 'settings', 'trends', 'viral', 'crm', 'agents']
 
 export class NucleoCopiloto {
   private pendentes = new Map<string, Pendente>()

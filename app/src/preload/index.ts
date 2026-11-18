@@ -61,6 +61,15 @@ const api: ApiAdscale = {
     testar: (motor) => ipcRenderer.invoke('motores:testar', motor),
     registo: () => ipcRenderer.invoke('motores:registo'),
   },
+  elite: {
+    chaves: () => ipcRenderer.invoke('elite:chaves'),
+    guardarChave: (nome, valor) => ipcRenderer.invoke('elite:guardarChave', nome, valor),
+    removerChave: (nome) => ipcRenderer.invoke('elite:removerChave', nome),
+    tendencias: (p) => ipcRenderer.invoke('tendencias:listar', p),
+    gerarGuiao: (p) => ipcRenderer.invoke('guioes:gerar', p),
+    servicoLocal: (nome) => ipcRenderer.invoke('elite:servicoLocal', nome),
+    abrirCrm: () => ipcRenderer.invoke('elite:abrirCrm'),
+  },
   scripts: {
     list: (espacoId) => ipcRenderer.invoke('scripts:list', espacoId),
     get: (id) => ipcRenderer.invoke('scripts:get', id),

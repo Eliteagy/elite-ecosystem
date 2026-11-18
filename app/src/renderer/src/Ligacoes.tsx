@@ -3,6 +3,7 @@
 // A chave so entra pelo campo password e nunca volta do processo principal.
 import { useCallback, useEffect, useState } from 'react'
 import type { IdsLigacao, LigacaoMeta, ResultadoLeitura, ResultadoLogin, ResultadoTeste } from '../../shared/meta'
+import type { ChaveElite, EstadoChaves } from '../../shared/elite'
 import { useT } from './i18n'
 
 const COR: Record<string, string> = { sem_conta: 'var(--faint)', sem_chave: 'var(--warn)', guardada: 'var(--warn)', ligada: 'var(--ok)', erro: 'var(--no)' }
@@ -104,6 +105,8 @@ export function Ligacoes({ espacoId }: { espacoId: number }) {
       <h2 className="co-h">{t('lk.title')}</h2>
       <p className="muted co-sub">{t('lk.sub')}</p>
       {demo && <p className="lk-demo" data-lk-demo>{t('lk.demo')}</p>}
+
+      <ChavesElite />
 
       <section className="card lk-fb" data-lk-fb>
         <div className="lk-bar">
@@ -216,5 +219,54 @@ export function Ligacoes({ espacoId }: { espacoId: number }) {
         {(['lk.r1', 'lk.r2', 'lk.r3'] as const).map((k) => <div key={k} className="lk-rule"><span className="lk-rt">{t(k)}</span></div>)}
       </section>
     </div>
+  )
+}
+
+/** Elite Ecosystem: chaves do Gemini (guiões, TikTok, toda a internet) e do YouTube. Só entram; ficam cifradas no main. */
+function ChavesElite() {
+  const [estado, setEstado] = useState<EstadoChaves | null>(null)
+  const [valores, setValores] = useState<Record<ChaveElite, string>>({ gemini: '', youtube: '' })
+  const [erro, setErro] = useState<string | null>(null)
+
+  useEffect(() => {
+    window.api.elite.chaves().then(setEstado).catch((x: unknown) => setErro(x instanceof Error ? x.message : String(x)))
+  }, [])
+
+  const guardar = async (nome: ChaveElite): Promise<void> => {
+    setErro(null)
+    try {
+      setEstado(await window.api.elite.guardarChave(nome, valores[nome]))
+      setValores((v) => ({ ...v, [nome]: '' }))
+    } catch (x) {
+      setErro(x instanceof Error ? x.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(x))
+    }
+  }
+  const remover = async (nome: ChaveElite): Promise<void> => setEstado(await window.api.elite.removerChave(nome))
+
+  const linhas: Array<{ nome: ChaveElite; titulo: string; ajuda: string; url: string }> = [
+    { nome: 'gemini', titulo: 'Gemini', ajuda: 'Guiões virais, TikTok e "toda a internet" nas Tendências.', url: 'https://aistudio.google.com/apikey' },
+    { nome: 'youtube', titulo: 'YouTube', ajuda: 'Vídeos em alta nas Tendências (YouTube Data API v3).', url: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com' },
+  ]
+
+  return (
+    <section className="card stack" style={{ marginBottom: 16 }}>
+      <div className="card-h" style={{ marginBottom: 0 }}>
+        <h3>Chaves do Elite Ecosystem</h3>
+        {estado && !estado.cifraDisponivel && <span className="pill stop">Sem cifra do sistema</span>}
+      </div>
+      <p className="mut" style={{ margin: 0 }}>Ficam cifradas neste PC e nunca voltam a aparecer.</p>
+      {linhas.map((l) => (
+        <div key={l.nome} className="chave-linha">
+          <div>
+            <b>{l.titulo}</b> {estado?.[l.nome] ? <span className="pill ok">Ligada</span> : <span className="pill mute">Sem chave</span>}
+            <div className="mut small">{l.ajuda} <a href={l.url} target="_blank" rel="noopener noreferrer">Criar chave</a></div>
+          </div>
+          <input className="inp" type="password" autoComplete="off" placeholder={estado?.[l.nome] ? 'Trocar chave…' : 'Colar chave…'} value={valores[l.nome]} onChange={(e) => setValores((v) => ({ ...v, [l.nome]: e.target.value }))} />
+          <button type="button" className="btn pri sm" disabled={valores[l.nome].trim().length < 10} onClick={() => void guardar(l.nome)}>Guardar</button>
+          {estado?.[l.nome] && <button type="button" className="btn sm" onClick={() => void remover(l.nome)}>Remover</button>}
+        </div>
+      ))}
+      {erro && <p className="err" role="alert">{erro}</p>}
+    </section>
   )
 }

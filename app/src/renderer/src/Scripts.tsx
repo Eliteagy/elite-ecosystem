@@ -49,7 +49,7 @@ const deScript = (s: Script): Rascunho => ({
   notas: s.notas,
 })
 
-export function Scripts({ espacoId }: { espacoId: number | null }) {
+export function Scripts({ espacoId, abrirId = null, onGerarIA }: { espacoId: number | null; abrirId?: number | null; onGerarIA?: () => void }) {
   const [lista, setLista] = useState<Script[] | null>(null)
   const [aberto, setAberto] = useState<Script | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -64,6 +64,12 @@ export function Scripts({ espacoId }: { espacoId: number | null }) {
     setLista(null)
     carregar()
   }, [carregar])
+
+  // Elite Ecosystem: um guião acabado de gerar com IA abre logo no editor.
+  useEffect(() => {
+    if (abrirId === null) return
+    window.api.scripts.get(abrirId).then((s) => s && setAberto(s)).catch((x: unknown) => setErro(msg(x)))
+  }, [abrirId])
 
   const criar = async (): Promise<void> => {
     if (espacoId === null) return
@@ -109,7 +115,10 @@ export function Scripts({ espacoId }: { espacoId: number | null }) {
       {erro && <p className="err" role="alert">{erro}</p>}
       <div className="card-h" style={{ marginBottom: 0 }}>
         <span className="lbl">{lista ? `${lista.length} script${lista.length === 1 ? '' : 's'}` : 'Loading…'}</span>
-        <button type="button" className="btn pri" onClick={() => void criar()}>New script</button>
+        <span className="acts">
+          {onGerarIA && <button type="button" className="btn pri" onClick={onGerarIA}>Gerar com IA</button>}
+          <button type="button" className={onGerarIA ? 'btn' : 'btn pri'} onClick={() => void criar()}>New script</button>
+        </span>
       </div>
       {lista && lista.length === 0 && (
         <div className="empty">

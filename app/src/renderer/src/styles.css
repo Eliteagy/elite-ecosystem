@@ -707,3 +707,35 @@ body{background:var(--page) url('./assets/brand/elite-background.jpg') center/co
 h1,h2{color:var(--title)}
 @media (prefers-reduced-transparency:reduce){.side,.top,.card,.tbl{backdrop-filter:none}}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active:not(:disabled){transform:none}}
+
+/* ─── Elite Ecosystem: Tendências, Guiões virais, CRM e Agent Floor ─── */
+.tend-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.tend-h h1{margin:0;font-size:24px;font-weight:600}
+.tend-h p{margin:4px 0 0;max-width:68ch;font-size:13px}
+.tend-filtros{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tend-filtros .sp{flex:1}
+.tend-abas{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tend-abas button{background:none;border:0;border-bottom:2px solid transparent;padding:6px 12px 9px;color:var(--muted);font-size:13px;white-space:nowrap;margin-bottom:-1px}
+.tend-abas button.on{border-bottom-color:var(--signal);color:var(--gold-text);font-weight:600}
+.tend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.tend-card{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.tend-card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.tend-corpo{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px;flex:1}
+.tend-corpo h3{font-size:15px;font-weight:600;line-height:1.3;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tend-corpo p{margin:0;font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tend-fonte{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.tend-acoes{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:10px}
+.tend-acoes a.btn{text-decoration:none;color:var(--fg)}
+.gira{animation:sp .9s linear infinite}
+.viral-topo{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px}
+.viral-ctx{display:inline-flex;align-items:center;gap:6px}
+.viral-links{display:flex;gap:14px}
+.viral-cliente{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.viral-opcoes{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-start}
+.local{display:flex;flex-direction:column;height:100%}
+.local-barra{display:flex;align-items:center;gap:10px;padding:8px 18px;border-bottom:1px solid var(--line);background:rgb(16 16 18 / .6)}
+.local-barra .sp{flex:1}
+.local-frame{flex:1;width:100%;border:0;background:#000}
+@media (max-width:980px){.viral-topo{grid-template-columns:1fr}}
+.chave-linha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px) auto auto;gap:10px;align-items:center}
+.chave-linha a{color:var(--gold-text)}

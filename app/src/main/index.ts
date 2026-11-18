@@ -32,6 +32,7 @@ import { fetcherFixture } from './meta/fixtures'
 import { ServicoSpy } from './spy/servico'
 import { fichaParaTexto } from '../shared/ficha'
 import { criarHandlerGanchos, gerarViaFila, N_MAX, TIPO_TAREFA_GANCHOS } from './ganchos'
+import { registarElite } from './elite/servico'
 
 const dev = !app.isPackaged
 
@@ -114,13 +115,21 @@ function criarJanela(): BrowserWindow {
     if (!url.startsWith('file://') && !(dev && url.startsWith('http://localhost'))) e.preventDefault()
   })
   if (!dev) {
+    // Só nas páginas da própria app (file://): a CRM e o Agent Floor dentro dos iframes têm a CSP deles.
+    // frame-src: CRM e Agent Floor (só neste PC); img-src https: para as miniaturas das Tendências.
     win.webContents.session.webRequest.onHeadersReceived((d, cb) =>
-      cb({
-        responseHeaders: {
-          ...d.responseHeaders,
-          'Content-Security-Policy': ["default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: adscale-rec:; media-src 'self' adscale-video:; frame-src 'self' about:"],
-        },
-      }),
+      cb(
+        d.url.startsWith('file://')
+          ? {
+              responseHeaders: {
+                ...d.responseHeaders,
+                'Content-Security-Policy': [
+                  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec:; media-src 'self' adscale-video:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
+                ],
+              },
+            }
+          : { responseHeaders: d.responseHeaders },
+      ),
     )
   }
   const url = process.env.ELECTRON_RENDERER_URL
@@ -475,6 +484,22 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   ipcMain.handle('meta:entrarComFacebook', () => loginFb(false))
   ipcMain.handle('meta:renovar', () => loginFb(true))
   app.on('before-quit', () => void servico.fechar())
+
+  // ---- Elite Ecosystem: Tendências, Guiões virais (Gemini), CRM e Agent Floor ----
+  const elite = registarElite({
+    ipcMain,
+    repo,
+    cofre: {
+      disponivel: () => safeStorage.isAsyncEncryptionAvailable(),
+      cifrar: (t) => safeStorage.encryptStringAsync(t),
+      decifrar: async (b) => (await safeStorage.decryptStringAsync(b)).result,
+    },
+    filtro,
+    marcaDe,
+    pastaCrm: process.env.ELITE_CRM_DIR ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'CRM', 'dashboard'),
+  })
+  void elite.importarChaveAmbiente('gemini', process.env.GEMINI_API_KEY)
+  void elite.importarChaveAmbiente('youtube', process.env.YOUTUBE_API_KEY)
 
   operario.arrancar()
   janela = criarJanela()

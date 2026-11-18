@@ -71,3 +71,22 @@ export interface EstadoChaves {
 }
 
 export type ChaveElite = 'gemini' | 'youtube'
+
+/** Anúncio Meta a partir de uma tendência: 3 templates do AdscaleAI, gravados como rascunho na fila Validar. */
+export interface PedidoAnuncio {
+  espacoId: number
+  tema: string
+  contextoTendencia?: string
+  cliente: string
+  nicho: string
+  publico: string
+  oferta: string
+  objetivo: (typeof OBJETIVOS)[number]
+}
+
+export interface ResultadoAnuncios {
+  criados: Array<{ id: number; codigo: string; modelo: string }>
+  modelo: string
+  /** Anúncios que o filtro PT-PT ainda bloqueia (ficam para corrigir na Validação). */
+  comBloqueios: number
+}

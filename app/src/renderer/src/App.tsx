@@ -308,7 +308,7 @@ function Shell() {
           {espaco && tela === 'performance' && <Desempenho key={espaco.id} espacoId={espaco.id} onLigacoes={() => ir('links')} />}
           {espaco && tela === 'create' && <Create key={`${abrirId ?? 'n'}-${preset?.id ?? 'p'}-${espaco.id}`} espacoId={espaco.id} espacoNome={nome} nicho={camp || undefined} abrirId={abrirId} preset={preset} onMudou={recarregar} onReview={(id) => { setSelId(id); setTela('review') }} />}
           {espaco && tela === 'scripts' && <div className="pad"><Scripts espacoId={espaco.id} abrirId={abrirScriptId} onGerarIA={() => ir('viral')} /></div>}
-          {tela === 'trends' && <Tendencias onFazerGuiao={(x) => { setTendencia(x); ir('viral') }} />}
+          {tela === 'trends' && <Tendencias espacoId={espaco?.id ?? null} onFazerGuiao={(x) => { setTendencia(x); ir('viral') }} onIrValidar={() => { void recarregar(); ir('review') }} />}
           {espaco && tela === 'viral' && <Viral espacoId={espaco.id} tendencia={tendencia} onLimparTendencia={() => setTendencia(null)} onFeito={(id) => { setAbrirScriptId(id); void recarregar(); ir('scripts') }} onLigacoes={() => ir('links')} />}
           {tela === 'crm' && <Crm />}
           {tela === 'agents' && <AgentFloor />}

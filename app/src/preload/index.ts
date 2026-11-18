@@ -67,6 +67,7 @@ const api: ApiAdscale = {
     removerChave: (nome) => ipcRenderer.invoke('elite:removerChave', nome),
     tendencias: (p) => ipcRenderer.invoke('tendencias:listar', p),
     gerarGuiao: (p) => ipcRenderer.invoke('guioes:gerar', p),
+    gerarAnuncios: (p) => ipcRenderer.invoke('anuncios:gerar', p),
     servicoLocal: (nome) => ipcRenderer.invoke('elite:servicoLocal', nome),
     abrirCrm: () => ipcRenderer.invoke('elite:abrirCrm'),
   },

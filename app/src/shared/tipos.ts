@@ -254,7 +254,7 @@ import type { ContextoCopiloto, EventoCopiloto, MensagemCopiloto, ModoCopiloto, 
 import type { IdsLigacao, LigacaoMeta, MetricaCriativo, ResultadoLeitura, ResultadoLogin, ResultadoTeste } from './meta'
 import type { PainelMeta } from './painel'
 import type { EntradaRec, Recomendacao, Seguido } from './spy'
-import type { ChaveElite, EstadoChaves, PedidoGuiao, PedidoTendencias, ResultadoFonte, ResultadoGuiao } from './elite'
+import type { ChaveElite, EstadoChaves, PedidoAnuncio, PedidoGuiao, PedidoTendencias, ResultadoAnuncios, ResultadoFonte, ResultadoGuiao } from './elite'
 
 export interface RetratoCaptura {
   capturaId: string
@@ -277,6 +277,7 @@ export interface ApiAdscale {
     removerChave(nome: ChaveElite): Promise<EstadoChaves>
     tendencias(p: PedidoTendencias): Promise<ResultadoFonte[]>
     gerarGuiao(p: PedidoGuiao): Promise<ResultadoGuiao>
+    gerarAnuncios(p: PedidoAnuncio): Promise<ResultadoAnuncios>
     servicoLocal(nome: 'crm' | 'agentFloor'): Promise<boolean>
     abrirCrm(): Promise<boolean>
   }

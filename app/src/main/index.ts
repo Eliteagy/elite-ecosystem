@@ -495,6 +495,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
       decifrar: async (b) => (await safeStorage.decryptStringAsync(b)).result,
     },
     filtro,
+    cerebro,
     marcaDe,
     pastaCrm: process.env.ELITE_CRM_DIR ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'CRM', 'dashboard'),
   })

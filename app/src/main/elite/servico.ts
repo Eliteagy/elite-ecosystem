@@ -3,9 +3,10 @@ import { existsSync } from 'node:fs'
 import { get } from 'node:http'
 import { join } from 'node:path'
 import type { IpcMain } from 'electron'
-import type { ScriptEntrada, Script } from '../../shared/tipos'
-import { CONSCIENCIA, FONTES, GEOS, OBJETIVOS, PLATAFORMAS, type ChaveElite, type EstadoChaves, type PedidoGuiao, type PedidoTendencias, type ResultadoGuiao } from '../../shared/elite'
+import type { CriativoEntrada, Criativo, ScriptEntrada, Script } from '../../shared/tipos'
+import { CONSCIENCIA, FONTES, GEOS, OBJETIVOS, PLATAFORMAS, type ChaveElite, type EstadoChaves, type PedidoGuiao, type PedidoAnuncio, type PedidoTendencias, type ResultadoAnuncios, type ResultadoGuiao } from '../../shared/elite'
 import type { Filtro } from '../filtro'
+import { gerarAnuncios } from './anuncios'
 import { escreverGuioes, paraScript } from './guioes'
 import { recolherTendencias } from './tendencias'
 
@@ -21,7 +22,15 @@ export interface Cofre {
 
 export interface DepsElite {
   ipcMain: IpcMain
-  repo: { lerConfig(c: string): string | null; gravarConfig(c: string, v: string): void; guardarScript(s: ScriptEntrada): Script }
+  repo: {
+    lerConfig(c: string): string | null
+    gravarConfig(c: string, v: string): void
+    guardarScript(s: ScriptEntrada): Script
+    listarCriativos(espacoId: number): Criativo[]
+    guardarCriativo(c: CriativoEntrada): Criativo
+    guardarVersao(criativoId: number, rotulo?: string): void
+  }
+  cerebro: string
   cofre: Cofre
   filtro: () => Filtro
   marcaDe: (espacoId: number) => string | undefined
@@ -55,6 +64,25 @@ function lerPedidoGuiao(x: unknown): PedidoGuiao {
     duracaoSeg: Number.isFinite(dur) ? Math.min(180, Math.max(10, Math.round(dur))) : 30,
     objetivo: umDe(o['objetivo'], OBJETIVOS, 'angariar-leads'),
     consciencia: umDe(o['consciencia'], CONSCIENCIA, 'consciente-problema'),
+  }
+}
+
+function lerPedidoAnuncio(x: unknown): PedidoAnuncio {
+  const o = (x ?? {}) as Record<string, unknown>
+  const espacoId = o['espacoId']
+  if (typeof espacoId !== 'number' || !Number.isInteger(espacoId)) throw new Error('invalid request')
+  const tema = txt(o['tema'], 400)
+  if (tema.length < 3) throw new Error('Tendência sem tema.')
+  const contexto = txt(o['contextoTendencia'], 600)
+  return {
+    espacoId,
+    tema,
+    ...(contexto ? { contextoTendencia: contexto } : {}),
+    cliente: txt(o['cliente'], 80) || 'Elite Agency',
+    nicho: txt(o['nicho'], 80) || 'geral',
+    publico: txt(o['publico'], 400),
+    oferta: txt(o['oferta'], 400),
+    objetivo: umDe(o['objetivo'], OBJETIVOS, 'angariar-leads'),
   }
 }
 
@@ -123,6 +151,23 @@ export function registarElite(d: DepsElite): { importarChaveAmbiente(nome: Chave
     const r = await escreverGuioes(p, { chave: () => lerChave('gemini'), filtro: d.filtro, ...(marca ? { marca } : {}) })
     const script = d.repo.guardarScript(paraScript(p, r.variantes))
     return { scriptId: script.id, modelo: r.modelo, bloqueiosRestantes: r.restantes, corrigido: r.corrigido }
+  })
+
+  d.ipcMain.handle('anuncios:gerar', async (_e, pedido: unknown): Promise<ResultadoAnuncios> => {
+    const p = lerPedidoAnuncio(pedido)
+    const marca = d.marcaDe(p.espacoId)
+    return gerarAnuncios(p, {
+      chave: () => lerChave('gemini'),
+      filtro: d.filtro,
+      cerebro: d.cerebro,
+      ...(marca ? { marca } : {}),
+      codigosExistentes: () => new Set(d.repo.listarCriativos(p.espacoId).map((c) => c.codigo)),
+      gravar: (c) => {
+        const r = d.repo.guardarCriativo(c)
+        d.repo.guardarVersao(r.id)
+        return { id: r.id, codigo: r.codigo, modelo: r.modelo }
+      },
+    })
   })
 
   d.ipcMain.handle('elite:servicoLocal', (_e, nome: unknown) => {

@@ -7,7 +7,7 @@ import { CONSCIENCIA, OBJETIVOS, PLATAFORMAS, type PedidoGuiao, type Tendencia }
  * G1-G3 × B1-B3 × C1-C3, por isso o editor, as variantes para a Meta e o teleprompter funcionam logo.
  */
 
-interface Cliente {
+export interface Cliente {
   id: string
   nome: string
   nicho: string
@@ -21,7 +21,7 @@ const CLIENTES_BASE: Cliente[] = [
   { id: 'vitor', nome: 'Vitor Agostinho', nicho: 'imobiliário (angariação)', publico: 'Proprietários no Montijo e arredores que pensam vender a casa', oferta: 'Avaliação gratuita e venda com estratégia própria', tom: 'Confiante, cinematográfico, próximo do proprietário' },
 ]
 const LS_CLIENTES = 'elite-clientes'
-const lerClientes = (): Cliente[] => {
+export const lerClientes = (): Cliente[] => {
   try {
     const v = JSON.parse(localStorage.getItem(LS_CLIENTES) ?? 'null') as Cliente[] | null
     return Array.isArray(v) && v.length ? v : CLIENTES_BASE

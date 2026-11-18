@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Bot, ChevronsUpDown, ChartColumn, Check, ClipboardCheck, Clock, FileText, Flame, Link2, LayoutGrid, PanelsTopLeft, PenLine, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Users, Wallet } from 'lucide-react'
+import { Bot, ChevronsLeft, ChevronsRight, ChevronsUpDown, ChartColumn, Check, ClipboardCheck, Clock, FileText, Flame, Link2, LayoutGrid, PanelsTopLeft, PenLine, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Users, Wallet } from 'lucide-react'
 import type { Criativo, EstadoValidacao, Espaco, LinhaPlacar, Marca, MeuTemplate } from '../../shared/tipos'
 import { Settings } from './Settings'
 import { Copiloto } from './Copiloto'
@@ -75,6 +75,18 @@ function Shell() {
   const [erro, setErro] = useState<string | null>(null)
   const bib = useBiblioteca()
   const [cop, setCop] = useState(false)
+  // Menu encolhido (só ícones): lembra-se entre sessões.
+  const [mini, setMini] = useState(() => lerLS('elite-menu-mini') === '1')
+  const alternarMenu = (): void => {
+    setMini((m) => {
+      try {
+        localStorage.setItem('elite-menu-mini', m ? '0' : '1')
+      } catch {
+        // sem armazenamento: vale só nesta sessão
+      }
+      return !m
+    })
+  }
   const [nSpy, setNSpy] = useState(0)
   const lerNSpy = useCallback(() => { if (espacoId != null) window.api.spy.contarNovos(espacoId).then(setNSpy).catch(() => undefined) }, [espacoId])
   useEffect(() => { lerNSpy() }, [lerNSpy])
@@ -198,7 +210,7 @@ function Shell() {
     ) : null
 
   const navBtn = (x: Tela, ct?: ReactNode, lime = false): ReactNode => (
-    <button type="button" className={`nv ${tela === x && !camp ? 'on' : ''}`} data-go={x} aria-current={tela === x && !camp ? 'page' : undefined} onClick={() => ir(x)}>
+    <button type="button" className={`nv ${tela === x && !camp ? 'on' : ''}`} data-go={x} title={t(NAME_KEY[x])} aria-current={tela === x && !camp ? 'page' : undefined} onClick={() => ir(x)}>
       {ICO[x]}
       {t(NAME_KEY[x])}
       {ct !== undefined && ct !== 0 && ct !== '' && <span className={`ct ${lime ? 'l' : ''}`}>{ct}</span>}
@@ -206,11 +218,14 @@ function Shell() {
   )
 
   return (
-    <div className={`app ${cop ? "chat-on" : ""}`}>
+    <div className={`app ${cop ? "chat-on" : ""} ${mini ? 'mini' : ''}`}>
       <aside className="side" aria-label={t('side.nav')}>
         <div className="brand-mark">
           <img src={golfista} alt="" />
           <span>Elite Ecosystem</span>
+          <button type="button" className="menu-seta" onClick={alternarMenu} aria-expanded={!mini} aria-label={mini ? 'Abrir menu' : 'Encolher menu'} title={mini ? 'Abrir menu' : 'Encolher menu'}>
+            {mini ? <ChevronsRight /> : <ChevronsLeft />}
+          </button>
         </div>
         <button type="button" className="ws" id="wsBtn" aria-expanded={menu} aria-controls="wsMenu" aria-label={t('side.switchSpace')} onClick={() => setMenu((m) => !m)}>
           {espaco && <Logo espaco={espaco} />}

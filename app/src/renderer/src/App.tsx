@@ -236,7 +236,11 @@ function Shell() {
         <img className="rail-logo" src={golfista} alt="Elite Ecosystem" title="Elite Ecosystem" />
         {AREAS.map((a) => (
           <button key={a.id} type="button" className={`rail-btn ${area === a.id ? 'on' : ''}`} aria-current={area === a.id ? 'page' : undefined} title={t(a.label)}
-            onClick={() => { if (area === a.id && mini) alternarMenu(); else ir(ultima[a.id]) }}>
+            onClick={() => {
+              if (mini) alternarMenu()
+              ir(ultima[a.id])
+              requestAnimationFrame(() => document.getElementById(`area-${a.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+            }}>
             {a.ico}
             <span>{t(a.label)}</span>
             {a.id === 'anuncios' && nPorValidar > 0 && <i className="rail-dot" />}
@@ -252,8 +256,7 @@ function Shell() {
         </button>
       </nav>
 
-      <aside className="side" aria-label={t(AREAS.find((a) => a.id === area)!.label)} hidden={mini}>
-        <div className="side-h">{t(AREAS.find((a) => a.id === area)!.label)}</div>
+      <aside className="side" aria-label={t('side.nav')} hidden={mini}>
         <button type="button" className="ws" id="wsBtn" aria-expanded={menu} aria-controls="wsMenu" aria-label={t('side.switchSpace')} onClick={() => setMenu((m) => !m)}>
           {espaco && <Logo espaco={espaco} />}
           <span className="nm">{nome}</span>
@@ -272,23 +275,26 @@ function Shell() {
           </div>
         )}
 
-        {area === 'conteudo' && (
+        <div className={`area-h ${area === 'conteudo' ? 'on' : ''}`} id="area-conteudo">{t('sec.content')}</div>
+        {(
           <>
             {navBtn('trends')}
             {navBtn('viral')}
           </>
         )}
 
-        {area === 'agencia' && (
+        <div className={`area-h ${area === 'agencia' ? 'on' : ''}`} id="area-agencia">{t('sec.agency')}</div>
+        {(
           <>
             {navBtn('crm')}
             {navBtn('agents')}
           </>
         )}
 
-        {area === 'anuncios' && (
+        <div className={`area-h ${area === 'anuncios' ? 'on' : ''}`} id="area-anuncios">{t('sec.ads')}</div>
+        {(
           <>
-            <div className="sec">{t('sec.work')}</div>
+            <div className="sec sub">{t('sec.work')}</div>
             {navBtn('review', nPorValidar, true)}
             {navBtn('ads', lista.length)}
             <div className="subnav" aria-label={t('nav.campaigns')}>
@@ -304,7 +310,7 @@ function Shell() {
             {navBtn('create')}
             {navBtn('scripts', nScripts)}
 
-            <div className="sec">{t('sec.library')}</div>
+            <div className="sec sub">{t('sec.library')}</div>
             {navBtn('templates', nTemplates)}
             {navBtn('winners', bib?.vencedores.length ?? 0)}
             {navBtn('spy', nSpy, true)}
@@ -313,7 +319,8 @@ function Shell() {
           </>
         )}
 
-        {area === 'conta' && (
+        <div className={`area-h ${area === 'conta' ? 'on' : ''}`} id="area-conta">{t('sec.account')}</div>
+        {(
           <>
             {navBtn('links')}
             {navBtn('settings')}

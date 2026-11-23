@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Bot, ChevronsLeft, ChevronsRight, ChevronsUpDown, ChartColumn, Check, ClipboardCheck, Clock, FileText, Flame, Link2, LayoutGrid, PanelsTopLeft, PenLine, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Users, Wallet } from 'lucide-react'
+import { Bot, Building2, ChevronsLeft, ChevronsRight, ChevronsUpDown, ChartColumn, Check, CircleUserRound, ClipboardCheck, Clock, FileText, Flame, Link2, LayoutGrid, Megaphone, PanelsTopLeft, PenLine, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Users, Wallet } from 'lucide-react'
 import type { Criativo, EstadoValidacao, Espaco, LinhaPlacar, Marca, MeuTemplate } from '../../shared/tipos'
 import { Settings } from './Settings'
 import { Copiloto } from './Copiloto'
@@ -38,6 +38,15 @@ const NAME_KEY: Record<Tela, string> = {
   review: 'nav.review', ads: 'nav.ads', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
   trends: 'nav.trends', viral: 'nav.viral', crm: 'nav.crm', agents: 'nav.agents',
 }
+// Navegação em dois níveis: o rail escolhe a área, o menu ao lado mostra as telas dessa área.
+type Area = 'conteudo' | 'agencia' | 'anuncios' | 'conta'
+const AREAS: { id: Area; label: string; ico: ReactNode; telas: Tela[] }[] = [
+  { id: 'conteudo', label: 'sec.content', ico: <Flame />, telas: ['trends', 'viral'] },
+  { id: 'agencia', label: 'sec.agency', ico: <Building2 />, telas: ['crm', 'agents'] },
+  { id: 'anuncios', label: 'sec.ads', ico: <Megaphone />, telas: ['review', 'ads', 'performance', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs'] },
+  { id: 'conta', label: 'sec.account', ico: <CircleUserRound />, telas: ['links', 'settings'] },
+]
+const areaDe = (x: Tela): Area => AREAS.find((a) => a.telas.includes(x))?.id ?? 'anuncios'
 const lerLS = (k: string): string | null => {
   try {
     return localStorage.getItem(k)
@@ -141,6 +150,10 @@ function Shell() {
       // sem armazenamento: o espaco vale so nesta sessao
     }
   }
+  const area = areaDe(tela)
+  // Última tela de cada área: carregar no ícone da área volta para onde estava.
+  const [ultima, setUltima] = useState<Record<Area, Tela>>({ conteudo: 'trends', agencia: 'crm', anuncios: 'review', conta: 'links' })
+  useEffect(() => setUltima((u) => (u[areaDe(tela)] === tela ? u : { ...u, [areaDe(tela)]: tela })), [tela])
   const ir = (x: Tela, c = ''): void => {
     if (x !== 'scripts') setAbrirScriptId(null)
     setTela(x)
@@ -219,14 +232,28 @@ function Shell() {
 
   return (
     <div className={`app ${cop ? "chat-on" : ""} ${mini ? 'mini' : ''}`}>
-      <aside className="side" aria-label={t('side.nav')}>
-        <div className="brand-mark">
-          <img src={golfista} alt="" />
-          <span>Elite Ecosystem</span>
-          <button type="button" className="menu-seta" onClick={alternarMenu} aria-expanded={!mini} aria-label={mini ? 'Abrir menu' : 'Encolher menu'} title={mini ? 'Abrir menu' : 'Encolher menu'}>
-            {mini ? <ChevronsRight /> : <ChevronsLeft />}
+      <nav className="rail" aria-label={t('side.nav')}>
+        <img className="rail-logo" src={golfista} alt="Elite Ecosystem" title="Elite Ecosystem" />
+        {AREAS.map((a) => (
+          <button key={a.id} type="button" className={`rail-btn ${area === a.id ? 'on' : ''}`} aria-current={area === a.id ? 'page' : undefined} title={t(a.label)}
+            onClick={() => { if (area === a.id && mini) alternarMenu(); else ir(ultima[a.id]) }}>
+            {a.ico}
+            <span>{t(a.label)}</span>
+            {a.id === 'anuncios' && nPorValidar > 0 && <i className="rail-dot" />}
           </button>
-        </div>
+        ))}
+        <span className="sp" />
+        <button type="button" className={`rail-btn ${cop ? 'on' : ''}`} data-cp-toggle aria-pressed={cop} title={`${t('cp.open')} (Ctrl K)`} onClick={() => setCop((v) => !v)}>
+          <Sparkles />
+          <span>{t('cp.short')}</span>
+        </button>
+        <button type="button" className="rail-btn" onClick={alternarMenu} aria-expanded={!mini} title={mini ? 'Abrir menu' : 'Encolher menu'} aria-label={mini ? 'Abrir menu' : 'Encolher menu'}>
+          {mini ? <ChevronsRight /> : <ChevronsLeft />}
+        </button>
+      </nav>
+
+      <aside className="side" aria-label={t(AREAS.find((a) => a.id === area)!.label)} hidden={mini}>
+        <div className="side-h">{t(AREAS.find((a) => a.id === area)!.label)}</div>
         <button type="button" className="ws" id="wsBtn" aria-expanded={menu} aria-controls="wsMenu" aria-label={t('side.switchSpace')} onClick={() => setMenu((m) => !m)}>
           {espaco && <Logo espaco={espaco} />}
           <span className="nm">{nome}</span>
@@ -245,54 +272,61 @@ function Shell() {
           </div>
         )}
 
-        <div className="sec">{t('sec.content')}</div>
-        {navBtn('trends')}
-        {navBtn('viral')}
+        {area === 'conteudo' && (
+          <>
+            {navBtn('trends')}
+            {navBtn('viral')}
+          </>
+        )}
 
-        <div className="sec">{t('sec.agency')}</div>
-        {navBtn('crm')}
-        {navBtn('agents')}
+        {area === 'agencia' && (
+          <>
+            {navBtn('crm')}
+            {navBtn('agents')}
+          </>
+        )}
 
-        <div className="sec">{t('sec.work')}</div>
-        {navBtn('review', nPorValidar, true)}
-        {navBtn('ads', lista.length)}
-        <div className="subnav" aria-label={t('nav.campaigns')}>
-          {camps.map(([n, k], j) => (
-            <button key={n} type="button" className={`nv ${tela === 'ads' && camp === n ? 'on' : ''}`} data-go="ads" data-camp={n} onClick={() => ir('ads', n)}>
-              <span className="dot" style={{ background: COR_CAMP[j % COR_CAMP.length] }} />
-              {nNicho(n)}
-              <span className="ct">{k}</span>
-            </button>
-          ))}
-        </div>
-        {navBtn('performance')}
-        {navBtn('create')}
-        {navBtn('scripts', nScripts)}
-
-        <div className="sec">{t('sec.library')}</div>
-        {navBtn('templates', nTemplates)}
-        {navBtn('winners', bib?.vencedores.length ?? 0)}
-        {navBtn('spy', nSpy, true)}
-        {navBtn('brand')}
-        {navBtn('costs')}
-
-        <div className="sec">{t('sec.account')}</div>
-        {navBtn('links')}
-
-        <div className="foot">
-          <button type="button" className="cp-fab" data-cp-toggle aria-pressed={cop} onClick={() => setCop((v) => !v)}>
-            <Sparkles size={15} />
-            {t('cp.open')}
-            <span className="kbd">Ctrl K</span>
-          </button>
-          {navBtn('settings')}
-          <div className="lang">{t('side.lang')}
-            <div className="seg" role="group" aria-label={t('side.langLabel')}>
-              <button type="button" className={lang === 'pt' ? 'on' : ''} aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>PT</button>
-              <button type="button" className={lang === 'en' ? 'on' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+        {area === 'anuncios' && (
+          <>
+            <div className="sec">{t('sec.work')}</div>
+            {navBtn('review', nPorValidar, true)}
+            {navBtn('ads', lista.length)}
+            <div className="subnav" aria-label={t('nav.campaigns')}>
+              {camps.map(([n, k], j) => (
+                <button key={n} type="button" className={`nv ${tela === 'ads' && camp === n ? 'on' : ''}`} data-go="ads" data-camp={n} onClick={() => ir('ads', n)}>
+                  <span className="dot" style={{ background: COR_CAMP[j % COR_CAMP.length] }} />
+                  {nNicho(n)}
+                  <span className="ct">{k}</span>
+                </button>
+              ))}
             </div>
-          </div>
-        </div>
+            {navBtn('performance')}
+            {navBtn('create')}
+            {navBtn('scripts', nScripts)}
+
+            <div className="sec">{t('sec.library')}</div>
+            {navBtn('templates', nTemplates)}
+            {navBtn('winners', bib?.vencedores.length ?? 0)}
+            {navBtn('spy', nSpy, true)}
+            {navBtn('brand')}
+            {navBtn('costs')}
+          </>
+        )}
+
+        {area === 'conta' && (
+          <>
+            {navBtn('links')}
+            {navBtn('settings')}
+            <div className="foot">
+              <div className="lang">{t('side.lang')}
+                <div className="seg" role="group" aria-label={t('side.langLabel')}>
+                  <button type="button" className={lang === 'pt' ? 'on' : ''} aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>PT</button>
+                  <button type="button" className={lang === 'en' ? 'on' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </aside>
 
       <main className="main">

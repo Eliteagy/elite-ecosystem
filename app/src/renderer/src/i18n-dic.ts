@@ -3,6 +3,8 @@
 export type Lang = 'pt' | 'en'
 export const DIC = {
   'sec.work': { pt: 'Trabalho', en: 'Work' },
+  'sec.ads': { pt: 'Anúncios', en: 'Ads' },
+  'cp.short': { pt: 'Copiloto', en: 'Copilot' },
   'sec.content': { pt: 'Conteúdo', en: 'Content' },
   'sec.agency': { pt: 'Agência', en: 'Agency' },
   'nav.trends': { pt: 'Tendências', en: 'Trends' },

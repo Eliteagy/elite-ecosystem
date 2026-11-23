@@ -70,6 +70,7 @@ const api: ApiAdscale = {
     gerarAnuncios: (p) => ipcRenderer.invoke('anuncios:gerar', p),
     servicoLocal: (nome) => ipcRenderer.invoke('elite:servicoLocal', nome),
     abrirCrm: () => ipcRenderer.invoke('elite:abrirCrm'),
+    abrirCall: () => ipcRenderer.invoke('elite:abrirCall'),
   },
   scripts: {
     list: (espacoId) => ipcRenderer.invoke('scripts:list', espacoId),

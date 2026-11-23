@@ -5,6 +5,8 @@ export const DIC = {
   'sec.work': { pt: 'Trabalho', en: 'Work' },
   'sec.ads': { pt: 'Anúncios', en: 'Ads' },
   'cp.short': { pt: 'Copiloto', en: 'Copilot' },
+  'rail.call': { pt: 'Call', en: 'Call' },
+  'rail.callHint': { pt: 'Copiloto de call de vendas: abre por cima do Meet, transcreve e sugere a próxima frase', en: 'Sales call copilot: opens over Meet, transcribes and suggests the next line' },
   'sec.content': { pt: 'Conteúdo', en: 'Content' },
   'sec.agency': { pt: 'Agência', en: 'Agency' },
   'nav.trends': { pt: 'Tendências', en: 'Trends' },

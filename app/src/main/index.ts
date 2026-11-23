@@ -85,6 +85,15 @@ function endurecerSpy(win: BrowserWindow): void {
   })
 }
 
+/** Copiloto de chamadas do Agent Floor: só links agentfloor://call, com lead opcional (uuid). */
+function abrirCall(url = 'agentfloor://call'): Promise<void> {
+  const u = new URL(url)
+  const lead = u.searchParams.get('lead')
+  const seguro = `agentfloor://call${lead && /^[0-9a-f-]{36}$/i.test(lead) ? `?lead=${lead}` : ''}`
+  return shell.openExternal(seguro)
+}
+ipcMain.handle('elite:abrirCall', () => abrirCall())
+
 function criarJanela(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1440,
@@ -113,6 +122,14 @@ function criarJanela(): BrowserWindow {
   })
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('file://') && !(dev && url.startsWith('http://localhost'))) e.preventDefault()
+  })
+  // "Iniciar call" da CRM (dentro do iframe) é um link agentfloor://call?lead=...: o iframe não o abre
+  // sozinho, por isso entregamo-lo ao Windows, que abre o copiloto de chamadas do Agent Floor.
+  win.webContents.on('will-frame-navigate', (e) => {
+    if (/^agentfloor:\/\/call(?:[/?]|$)/i.test(e.url)) {
+      e.preventDefault()
+      void abrirCall(e.url)
+    }
   })
   if (!dev) {
     // Só nas páginas da própria app (file://): a CRM e o Agent Floor dentro dos iframes têm a CSP deles.

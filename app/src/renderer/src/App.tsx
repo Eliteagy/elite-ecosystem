@@ -38,7 +38,7 @@ const NAME_KEY: Record<Tela, string> = {
   review: 'nav.review', ads: 'nav.ads', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
   trends: 'nav.trends', viral: 'nav.viral', crm: 'nav.crm', agents: 'nav.agents',
 }
-// Navegação em dois níveis: o rail escolhe a área, o menu ao lado mostra as telas dessa área.
+// Navegação em dois níveis (opção D, 24/11): o menu principal mostra as 4 áreas com nome; o menu ao lado só as telas da área escolhida.
 type Area = 'conteudo' | 'agencia' | 'anuncios' | 'conta'
 const AREAS: { id: Area; label: string; ico: ReactNode; telas: Tela[] }[] = [
   { id: 'conteudo', label: 'sec.content', ico: <Flame />, telas: ['trends', 'viral'] },
@@ -239,7 +239,6 @@ function Shell() {
             onClick={() => {
               if (mini) alternarMenu()
               ir(ultima[a.id])
-              requestAnimationFrame(() => document.getElementById(`area-${a.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
             }}>
             {a.ico}
             <span>{t(a.label)}</span>
@@ -279,24 +278,24 @@ function Shell() {
           </div>
         )}
 
-        <div className={`area-h ${area === 'conteudo' ? 'on' : ''}`} id="area-conteudo">{t('sec.content')}</div>
-        {(
+        {area === 'conteudo' && <div className="area-h on" id="area-conteudo">{t('sec.content')}</div>}
+        {area === 'conteudo' && (
           <>
             {navBtn('trends')}
             {navBtn('viral')}
           </>
         )}
 
-        <div className={`area-h ${area === 'agencia' ? 'on' : ''}`} id="area-agencia">{t('sec.agency')}</div>
-        {(
+        {area === 'agencia' && <div className="area-h on" id="area-agencia">{t('sec.agency')}</div>}
+        {area === 'agencia' && (
           <>
             {navBtn('crm')}
             {navBtn('agents')}
           </>
         )}
 
-        <div className={`area-h ${area === 'anuncios' ? 'on' : ''}`} id="area-anuncios">{t('sec.ads')}</div>
-        {(
+        {area === 'anuncios' && <div className="area-h on" id="area-anuncios">{t('sec.ads')}</div>}
+        {area === 'anuncios' && (
           <>
             <div className="sec sub">{t('sec.work')}</div>
             {navBtn('review', nPorValidar, true)}
@@ -323,8 +322,8 @@ function Shell() {
           </>
         )}
 
-        <div className={`area-h ${area === 'conta' ? 'on' : ''}`} id="area-conta">{t('sec.account')}</div>
-        {(
+        {area === 'conta' && <div className="area-h on" id="area-conta">{t('sec.account')}</div>}
+        {area === 'conta' && (
           <>
             {navBtn('links')}
             {navBtn('settings')}

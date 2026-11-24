@@ -814,3 +814,16 @@ body{font-size:12.5px}
 .acard .t2{font-size:11px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:1100px){.app.chat-on{grid-template-columns:72px 180px minmax(0,1fr)}}
 @media (prefers-reduced-transparency:reduce){.rail{backdrop-filter:none}}
+
+/* Opção D (24/11): menu principal com ícone + nome das áreas na horizontal; o menu ao lado só mostra a área escolhida. */
+.app{grid-template-columns:156px 200px minmax(0,1fr)}
+.app.chat-on{grid-template-columns:156px 200px minmax(0,1fr) 360px}
+.app.mini{grid-template-columns:156px minmax(0,1fr)}
+.app.mini.chat-on{grid-template-columns:156px minmax(0,1fr) 360px}
+.rail{padding:10px 8px}
+.rail-logo{align-self:flex-start;margin:2px 6px 14px}
+.rail-btn{flex-direction:row;justify-content:flex-start;gap:10px;padding:0 10px;height:34px;font-size:13px;font-weight:500}
+.rail-btn svg{width:17px;height:17px;flex:none}
+.rail-btn span{text-align:left}
+.rail-dot{top:50%;right:10px;margin-top:-3.5px}
+.side .area-h{font-size:12px;padding:6px 8px 8px;color:var(--gold-text)}

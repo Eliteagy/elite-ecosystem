@@ -246,6 +246,10 @@ function Shell() {
           </button>
         ))}
         <span className="sp" />
+        <button type="button" className="rail-btn" title={t('rail.floorHint')} onClick={() => { window.api.elite.abrirAgentFloor().catch((x: unknown) => setErro(x instanceof Error ? x.message : String(x))) }}>
+          <Bot />
+          <span>{t('rail.floor')}</span>
+        </button>
         <button type="button" className="rail-btn call" title={t('rail.callHint')} onClick={() => { window.api.elite.abrirCall().catch((x: unknown) => setErro(x instanceof Error ? x.message : String(x))) }}>
           <Headphones />
           <span>{t('rail.call')}</span>

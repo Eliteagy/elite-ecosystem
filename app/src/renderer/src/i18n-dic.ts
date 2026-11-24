@@ -6,6 +6,8 @@ export const DIC = {
   'sec.ads': { pt: 'Anúncios', en: 'Ads' },
   'cp.short': { pt: 'Copiloto', en: 'Copilot' },
   'rail.call': { pt: 'Call', en: 'Call' },
+  'rail.floor': { pt: 'Agent Floor', en: 'Agent Floor' },
+  'rail.floorHint': { pt: 'Abre a janela do Agent Floor (o escritório 3D dos agentes)', en: 'Opens the Agent Floor window (the agents 3D office)' },
   'rail.callHint': { pt: 'Copiloto de call de vendas: abre por cima do Meet, transcreve e sugere a próxima frase', en: 'Sales call copilot: opens over Meet, transcribes and suggests the next line' },
   'sec.content': { pt: 'Conteúdo', en: 'Content' },
   'sec.agency': { pt: 'Agência', en: 'Agency' },

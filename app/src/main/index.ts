@@ -93,6 +93,8 @@ function abrirCall(url = 'agentfloor://call'): Promise<void> {
   return shell.openExternal(seguro)
 }
 ipcMain.handle('elite:abrirCall', () => abrirCall())
+// Botão "Agent Floor" do menu: traz a janela verdadeira do Agent Floor para a frente (abre-o se estiver fechado).
+ipcMain.handle('elite:abrirAgentFloor', () => shell.openExternal('agentfloor://abrir'))
 
 function criarJanela(): BrowserWindow {
   const win = new BrowserWindow({

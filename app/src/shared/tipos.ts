@@ -282,6 +282,7 @@ export interface ApiAdscale {
     abrirCrm(): Promise<boolean>
     /** Abre o copiloto de chamadas do Agent Floor (janela por cima do Meet). */
     abrirCall(): Promise<void>
+    abrirAgentFloor(): Promise<void>
   }
   spy: {
     estilos(): Promise<string[]>

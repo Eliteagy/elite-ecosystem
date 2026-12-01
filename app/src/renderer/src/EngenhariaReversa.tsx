@@ -31,7 +31,7 @@ export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }
   useEffect(() => {
     window.api.reverse.listar().then((l) => {
       setLista(l)
-      setSel(l[0]?.id ?? null)
+      setSel(l.find((a) => a.origem !== 'importada')?.id ?? null)
     }).catch((e) => setErro(msgErro(e)))
     window.api.reverse.ferramentas().then(setFerr).catch(() => {})
     return window.api.reverse.aoEvento((e) => setLista((l) => (l.some((x) => x.id === e.analise.id) ? l.map((x) => (x.id === e.analise.id ? e.analise : x)) : [e.analise, ...l])))
@@ -75,7 +75,8 @@ export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }
   }
   const atual = lista.find((x) => x.id === sel) ?? null
   // Aqui só o que está a correr e as 3 últimas; o resto vive na Biblioteca.
-  const recentes = [...lista.filter((a) => a.estado === 'fila' || a.estado === 'a-correr'), ...lista.filter((a) => a.estado === 'pronto' || a.estado === 'erro').slice(0, 3)]
+  const daqui = lista.filter((a) => a.origem !== 'importada')
+  const recentes = [...daqui.filter((a) => a.estado === 'fila' || a.estado === 'a-correr'), ...daqui.filter((a) => a.estado === 'pronto' || a.estado === 'erro').slice(0, 3)]
   const usadas = new Set(tipoFinal ? ferr.filter((f) => f.tipos.includes(tipoFinal)).map((f) => f.id) : [])
 
   return (

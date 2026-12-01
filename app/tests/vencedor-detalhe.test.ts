@@ -70,9 +70,10 @@ describe('veredicto do vencedor', () => {
     repo = new SqliteRepo(':memory:')
     repo.migrar()
   })
-  it('migracao 13 e aditiva: ultima, versao seguinte, so cria tabela nova', () => {
-    const m = MIGRACOES[MIGRACOES.length - 1]!
-    expect(m.versao).toBe(MIGRACOES[MIGRACOES.length - 2]!.versao + 1)
+  it('migracao 13 e aditiva: versao seguinte a 12, so cria tabela nova', () => {
+    const i = MIGRACOES.findIndex((x) => x.versao === 13)
+    const m = MIGRACOES[i]!
+    expect(m.versao).toBe(MIGRACOES[i - 1]!.versao + 1)
     expect(m.sql).toMatch(/CREATE TABLE IF NOT EXISTS vencedor_veredicto/)
     expect(m.sql).not.toMatch(/ALTER|DROP|DELETE/i)
     repo.migrar()

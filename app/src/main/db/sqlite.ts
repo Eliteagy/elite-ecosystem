@@ -119,6 +119,11 @@ export class SqliteRepo implements Repo {
     this.db.pragma('foreign_keys = ON')
   }
 
+  /** A mesma ligação para os repositórios de módulos novos (Conteúdo, Pesquisa, Engenharia reversa). */
+  get conexao(): Database.Database {
+    return this.db
+  }
+
   migrar(): void {
     this.db.exec(
       `CREATE TABLE IF NOT EXISTS _migracao (versao INTEGER PRIMARY KEY, nome TEXT NOT NULL, aplicada_em TEXT NOT NULL DEFAULT (datetime('now')))`,

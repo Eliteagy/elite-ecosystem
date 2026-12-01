@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><title>Mock: novas páginas</title>
+<style>
+:root{--page:#050505;--surface:rgb(22 22 24/.92);--s2:rgb(120 120 128/.16);--s3:rgb(120 120 128/.26);--line:rgb(255 255 255/.12);--fg:#F5F5F7;--soft:#C7C7CC;--muted:#A1A1A6;--faint:#8E8E93;--signal:#D6A369;--gold:#E3B77F;--title:#D3A874;--ok:#30D158;--blue:#64A8FF;--purple:#BF8BFF;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--fg);font:14px/1.45 var(--sans)}
+.app{display:grid;grid-template-columns:176px 232px 1fr;height:100vh;width:1600px}
+.rail{border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:4px;background:rgb(16 16 18/.9)}
+.side{border-right:1px solid var(--line);padding:16px 12px;background:rgb(16 16 18/.8)}
+.nv{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:10px;color:var(--soft);font-weight:500}
+.nv.on{background:rgb(214 163 105/.16);color:var(--gold);font-weight:600}
+.nv svg{width:18px;height:18px;flex:none}
+.sec{font-size:12px;color:var(--faint);margin:14px 12px 6px}
+.esp{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:600;margin-bottom:8px}
+.esp i{width:24px;height:24px;border-radius:6px;background:#fff;color:#000;display:grid;place-items:center;font-style:normal;font-size:12px}
+.badge-new{margin-left:auto;font-size:11px;color:var(--gold);background:rgb(214 163 105/.14);padding:1px 7px;border-radius:99px}
+main{overflow:hidden;padding:28px 36px}
+h1{margin:0;font-size:30px;font-weight:700;color:var(--title);letter-spacing:-.01em}
+.sub{color:var(--soft);margin:4px 0 20px}
+.hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:99px;background:var(--s3);color:var(--fg);font-weight:600;border:0;font-size:13px;white-space:nowrap}
+.btn.pri{background:var(--signal);color:#1D1D1F}.btn.big{height:44px;padding:0 22px;font-size:14px}
+.btn svg{width:16px;height:16px}
+.seg{display:inline-flex;background:var(--s3);border-radius:99px;padding:2px}.seg span{padding:6px 14px;border-radius:99px;color:var(--soft);font-weight:500}.seg span.on{background:rgb(255 255 255/.16);color:var(--fg);font-weight:600}
+.inp{height:40px;border-radius:10px;background:rgb(255 255 255/.06);border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;color:var(--muted);gap:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{padding:3px 10px;border-radius:99px;background:var(--s2);color:var(--soft);font-size:12px;font-weight:500}
+.chip.g{color:var(--gold);background:rgb(214 163 105/.14)}.chip.ok{color:var(--ok);background:rgb(48 209 88/.12)}.chip.b{color:var(--blue);background:rgb(100 168 255/.12)}.chip.p{color:var(--purple);background:rgb(191 139 255/.12)}
+.mut{color:var(--muted)}.sm{font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 380px;gap:18px}
+.list .it{display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.list .it:first-child{border-top:0}
+.q{font-size:15px;font-weight:600;color:var(--fg)}
+.steps{display:flex;flex-direction:column;gap:0}
+.st{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:10px 0;position:relative}
+.st b{width:28px;height:28px;border-radius:99px;background:var(--s3);display:grid;place-items:center;font-size:12px}
+.st.g b{background:rgb(214 163 105/.2);color:var(--gold)}
+.st p{margin:0}.st small{color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.day{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgb(255 255 255/.03);min-height:150px}
+.day h4{margin:0 0 8px;font-size:13px;color:var(--soft)}
+.slides{display:flex;gap:14px}
+.slide{width:216px;height:270px;border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;background:#111;border:1px solid var(--line);flex:none;position:relative;overflow:hidden}
+.slide .n{font-size:11px;color:var(--faint)}
+.slide h5{margin:0;font-size:19px;line-height:1.15;color:#fff}
+.slide.img{background:linear-gradient(180deg,rgb(0 0 0/.0),rgb(0 0 0/.85)),url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="%23392a1c"/><circle cx="7" cy="3" r="2" fill="%236b4c2e"/></svg>');background-size:cover}
+.tpl{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgb(255 255 255/.03)}.tpl.on{border-color:var(--signal);background:rgb(214 163 105/.08)}
+.chat{display:flex;flex-direction:column;gap:14px}
+.msg{max-width:760px;border-radius:16px;padding:12px 16px}.msg.me{align-self:flex-end;background:rgb(214 163 105/.16);color:var(--fg)}
+.msg.ai{background:var(--surface);border:1px solid var(--line)}
+.src{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.src span{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--soft)}
+.tool{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.drop{border:1.5px dashed var(--line);border-radius:18px;padding:22px;display:flex;align-items:center;gap:14px}
+.q2{display:grid;grid-template-columns:1fr 120px 100px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.bar{height:6px;border-radius:99px;background:var(--s3);overflow:hidden}.bar i{display:block;height:100%;background:var(--signal)}
+.rep h3{margin:16px 0 6px;font-size:15px}.rep p{margin:0;color:var(--soft)}
+.pag{display:none}.pag.on{display:block}
+</style></head><body>
+<div class="app">
+ <nav class="rail">
+  <div style="font-weight:700;color:var(--gold);padding:4px 12px 14px">ELITE</div>
+  <div class="nv on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c2 4-3 5-1 9 1 2 4 1 4-1 2 2 3 4 3 6a6 6 0 0 1-12 0c0-5 6-8 6-14z"/></svg>Conteúdo</div>
+  <div class="nv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h6"/></svg>Agência</div>
+  <div class="nv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l15-6v14L3 13zM7 13l2 6"/></svg>Anúncios</div>
+  <div class="nv" id="r-rev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4M9 11h4M11 9v4"/></svg>Engenharia reversa</div>
+  <div class="nv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Conta</div>
+ </nav>
+ <aside class="side">
+  <div class="esp"><i>E</i>Elite Agency</div>
+  <div class="sec">Conteúdo</div>
+  <div class="nv">Tendências</div>
+  <div class="nv">Guiões virais</div>
+  <div class="nv" data-p="hooks">Hooks de anúncios <span class="badge-new">novo</span></div>
+  <div class="nv" data-p="estr">Estratégias <span class="badge-new">novo</span></div>
+  <div class="nv" data-p="car">Carrosséis <span class="badge-new">novo</span></div>
+  <div class="nv" data-p="pesq">Pesquisa <span class="badge-new">novo</span></div>
+ </aside>
+ <main>
+
+ <!-- HOOKS -->
+ <section class="pag" id="hooks">
+  <div class="hdr"><div><h1>Hooks de anúncios</h1><p class="sub">Hooks e estruturas que já provaram resultado. Copia, adapta ao cliente ou gera mais.</p></div>
+   <div class="row"><span class="btn">Importar</span><span class="btn pri big">Gerar hooks</span></div></div>
+  <div class="row" style="margin-bottom:16px"><div class="inp" style="width:340px">Pesquisar hooks…</div>
+   <span class="seg"><span class="on">Todos 214</span><span>Resultado</span><span>Curiosidade</span><span>Dor</span><span>Prova</span><span>Contraste</span></span>
+   <span class="chip">Nicho: imobiliário</span><span class="chip ok">★ Funcionou</span></div>
+  <div class="grid2">
+   <div class="card list">
+    <div class="it"><div><div class="q">“Foi assim que vendi uma T3 em 9 dias, sem baixar o preço, mudando só 3 coisas no anúncio.”</div><div class="row" style="margin-top:8px"><span class="chip g">Resultado + mecanismo</span><span class="chip">Hook 1</span><span class="chip ok">★ 182 mil views</span><span class="mut sm">Vitor · Reel 14/11</span></div></div><div class="row"><span class="btn">Copiar</span><span class="btn">Usar em guião</span></div></div>
+    <div class="it"><div><div class="q">“Provavelmente estás a cometer este erro no teu anúncio e nem sabes. O terceiro é o mais caro.”</div><div class="row" style="margin-top:8px"><span class="chip b">Curiosidade</span><span class="chip">Hook 2</span><span class="mut sm">Estrutura · 3 ingredientes</span></div></div><div class="row"><span class="btn">Copiar</span><span class="btn">Usar em guião</span></div></div>
+    <div class="it"><div><div class="q">“Os consultores que mais vendem em Cascais não têm mais angariações. Contam melhores histórias.”</div><div class="row" style="margin-top:8px"><span class="chip p">Contraste</span><span class="mut sm">Vault · frameworks</span></div></div><div class="row"><span class="btn">Copiar</span><span class="btn">Usar em guião</span></div></div>
+    <div class="it"><div><div class="q">“Se a tua casa está à venda há mais de 3 meses, o problema não é o preço.”</div><div class="row" style="margin-top:8px"><span class="chip">Dor</span><span class="chip ok">★ 41 leads</span><span class="mut sm">Meta Ads · Jackeline</span></div></div><div class="row"><span class="btn">Copiar</span><span class="btn">Usar em guião</span></div></div>
+   </div>
+   <div class="card">
+    <div class="row" style="justify-content:space-between"><b style="font-size:16px">Estrutura que escala</b><span class="chip g">Anúncio vídeo</span></div>
+    <p class="mut sm" style="margin:4px 0 10px">Mecanismo único + 3 ingredientes + CTA duplo</p>
+    <div class="steps">
+     <div class="st g"><b>1</b><div><p>Hook 1: resultado + mecanismo</p><small>“Saí de X para Y cortando só 3 coisas”</small></div></div>
+     <div class="st g"><b>2</b><div><p>Hook 2: curiosidade + ficar até ao fim</p><small>“O terceiro é o mais perigoso”</small></div></div>
+     <div class="st"><b>3</b><div><p>Corpo: revela 2 de 3</p></div></div>
+     <div class="st"><b>4</b><div><p>CTA 1 antes do último</p><small>Comenta palavra · Saiba mais</small></div></div>
+     <div class="st"><b>5</b><div><p>Revela o 3.º + mecanismo outra vez</p></div></div>
+     <div class="st"><b>6</b><div><p>CTA duplo + lead magnet</p></div></div>
+    </div>
+    <span class="btn pri big" style="width:100%;justify-content:center;margin-top:10px">Gerar anúncio para Elite Agency</span>
+   </div>
+  </div>
+ </section>
+
+ <!-- ESTRATÉGIAS -->
+ <section class="pag" id="estr">
+  <div class="hdr"><div><h1>Estratégias de conteúdo</h1><p class="sub">Plano semanal para cada cliente. Escolhe a estratégia, a IA monta a semana com ideias concretas.</p></div>
+   <div class="row"><span class="seg"><span class="on">Mantra 3-2-2</span><span>Funil 70-20-10</span><span>+ Nova</span></span><span class="btn pri big">Gerar semana</span></div></div>
+  <div class="card" style="margin-bottom:16px">
+   <div class="row" style="gap:28px">
+    <div style="flex:1"><div class="mut sm">1 · Mantra (a ideia que torna a compra inevitável)</div><div class="q" style="margin-top:4px">“Casas não se vendem por preço. Vendem-se pela história que o anúncio conta.”</div></div>
+    <div><div class="mut sm">2 · Interesses pessoais</div><div class="row" style="margin-top:6px"><span class="chip">Surf</span><span class="chip">Arquitetura</span></div></div>
+    <div><div class="mut sm">3 · Ao vivo (o ofício a acontecer)</div><div class="row" style="margin-top:6px"><span class="chip">Visitas</span><span class="chip">Fecho de negócio</span></div></div>
+   </div>
+  </div>
+  <div class="cal">
+   <div class="day"><h4>Segunda</h4><span class="chip g">Mantra</span><p class="sm" style="margin:8px 0 0">Exemplo: o anúncio da T2 em Almada antes e depois da história.</p></div>
+   <div class="day"><h4>Terça</h4><span class="chip b">Ao vivo</span><p class="sm" style="margin:8px 0 0">Mostra uma visita completa, sem cortes, com o que dizes ao cliente.</p></div>
+   <div class="day"><h4>Quarta</h4><span class="chip g">Mantra</span><p class="sm" style="margin:8px 0 0">História pessoal: a primeira casa que vendeste e porquê.</p></div>
+   <div class="day"><h4>Quinta</h4><span class="chip p">Interesse</span><p class="sm" style="margin:8px 0 0">Arquitetura: 3 casas de Lisboa que contam uma história.</p></div>
+   <div class="day"><h4>Sexta</h4><span class="chip g">Mantra</span><p class="sm" style="margin:8px 0 0">Reflexão: porque é que baixar o preço quase nunca resolve.</p></div>
+   <div class="day"><h4>Sábado</h4><span class="chip b">Ao vivo</span><p class="sm" style="margin:8px 0 0">Bastidores de um fecho de negócio (sem dados do cliente).</p></div>
+   <div class="day"><h4>Domingo</h4><span class="chip p">Interesse</span><p class="sm" style="margin:8px 0 0">Surf às 7 h: como começa uma semana de vendas.</p></div>
+  </div>
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><span class="btn">Exportar .md</span><span class="btn">Mandar para Guiões virais</span></div>
+ </section>
+
+ <!-- CARROSSÉIS -->
+ <section class="pag" id="car">
+  <div class="hdr"><div><h1>Carrosséis</h1><p class="sub">Escolhe o template, a IA escreve os slides e preenche as imagens. Exporta PNG pronto a publicar.</p></div>
+   <div class="row"><span class="btn">Preencher imagens</span><span class="btn pri big">Exportar 6 PNG</span></div></div>
+  <div class="row" style="margin-bottom:14px"><span class="seg"><span class="on">Topo de funil</span><span>Meio de funil</span><span>Fundo de funil</span></span></div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px">
+   <div class="tpl on"><b>Lista</b><div class="mut sm">“5 erros que…”</div></div>
+   <div class="tpl"><b>Mito vs verdade</b><div class="mut sm">Desmonta crenças</div></div>
+   <div class="tpl"><b>Erro comum</b><div class="mut sm">Dor + correção</div></div>
+   <div class="tpl"><b>Antes / depois</b><div class="mut sm">Transformação</div></div>
+   <div class="tpl"><b>Opinião forte</b><div class="mut sm">Polarizar</div></div>
+  </div>
+  <div class="card">
+   <div class="row" style="margin-bottom:12px"><div class="inp" style="flex:1;color:var(--fg)">Tema: 5 erros que fazem uma casa ficar meses à venda</div><span class="btn pri">Escrever com IA</span></div>
+   <div class="slides">
+    <div class="slide img"><span class="n">1 / 6</span><h5>5 erros que fazem a tua casa ficar meses à venda</h5></div>
+    <div class="slide"><span class="n">2 / 6</span><h5>1. Fotos tiradas com o telemóvel ao fim do dia</h5><span class="mut sm">A luz amarela tira metros à sala.</span></div>
+    <div class="slide img"><span class="n">3 / 6</span><h5>2. Preço sem estudo de mercado</h5></div>
+    <div class="slide"><span class="n">4 / 6</span><h5>3. Anúncio que descreve, mas não conta</h5><span class="mut sm">Ninguém compra “T3 com varanda”.</span></div>
+    <div class="slide img"><span class="n">5 / 6</span><h5>4. Visitas sem preparação</h5></div>
+    <div class="slide" style="background:#1a140d;border-color:var(--signal)"><span class="n">6 / 6</span><h5>Queres saber o 5.º? Comenta CASA.</h5><span style="color:var(--gold);font-size:12px">@eliteagency</span></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- PESQUISA -->
+ <section class="pag" id="pesq">
+  <div class="hdr"><div><h1>Pesquisa</h1><p class="sub">Pergunta qualquer coisa. Lê sites, redes e toda a web, e mostra as fontes.</p></div>
+   <div class="row"><span class="chip">Obscura · browser</span><span class="chip">Claude</span><span class="btn">Nova conversa</span></div></div>
+  <div class="chat">
+   <div class="msg me">Quais são os 5 anúncios de imobiliário que mais correm agora em Portugal e que hook usam?</div>
+   <div class="msg ai">
+    <div class="tool">✓ Pesquisou “anúncios imobiliário Portugal Meta Ad Library” · ✓ Abriu 7 páginas com Obscura</div>
+    <p style="margin:10px 0 6px"><b>1. KW Portugal: “A tua casa vale mais do que pensas”</b>: hook de curiosidade + avaliação grátis. Corre há 41 dias, 12 variantes.</p>
+    <p style="margin:0 0 6px"><b>2. RE/MAX Collection: tour sem voz, texto no ecrã</b>: hook visual nos primeiros 1,5 s, CTA “Agenda visita”.</p>
+    <p class="mut" style="margin:0">…</p>
+    <div class="src"><span>facebook.com/ads/library</span><span>kwportugal.pt</span><span>remax.pt</span><span>+4</span></div>
+    <div class="row" style="margin-top:12px"><span class="btn">Guardar no vault</span><span class="btn">Mandar hooks para a biblioteca</span></div>
+   </div>
+  </div>
+  <div class="inp" style="position:absolute;bottom:28px;width:1080px;height:52px;border-radius:99px;padding:0 8px 0 20px;justify-content:space-between">Pergunta ou cola um link…<span class="btn pri">Pesquisar</span></div>
+ </section>
+
+ <!-- ENGENHARIA REVERSA -->
+ <section class="pag" id="rev">
+  <div class="hdr"><div><h1>Engenharia reversa</h1><p class="sub">Cola um link de site, app ou vídeo, ou arrasta um ficheiro. As ferramentas analisam tudo e entregam o relatório.</p></div></div>
+  <div class="drop"><div class="inp" style="flex:1;color:var(--fg)">https://www.instagram.com/p/Df8OLByCbCX/</div><span class="chip b">Vídeo detetado</span><span class="btn pri big">Analisar</span></div>
+  <div class="row mut sm" style="margin:10px 0 18px">A trabalhar para ti: <span class="chip">REA</span><span class="chip">rea-video</span><span class="chip">Obscura</span><span class="chip">Craft Anything</span><span class="chip">reverse-engineer-marketing</span><span class="chip">video-decompiler</span><span class="chip">Scrapling</span></div>
+  <div class="grid2">
+   <div class="card rep">
+    <div class="row" style="justify-content:space-between"><b style="font-size:16px">Anúncio “3 ingredientes”: relatório</b><div class="row"><span class="btn sm">Abrir pasta</span><span class="btn">Recriar para cliente</span></div></div>
+    <h3>Resumo</h3><p>Anúncio de 90 s, talking head com texto no ecrã. Estrutura de mecanismo único com CTA duplo. 22 planos, ritmo de 4 s.</p>
+    <h3>Como é feito</h3><p>Filmado (não é IA), luz de janela, legendas palavra a palavra, 30 SFX nos textos, música baixa a −24 LUFS.</p>
+    <h3>Hook e estrutura</h3><p>Hook 1 resultado (0-11 s), Hook 2 curiosidade (12-25 s), corpo 2/3, CTA 1 aos 42 s, revelação, CTA duplo.</p>
+    <h3>O que copiar para nós</h3><p>Usar a estrutura nos anúncios de angariação: “3 coisas que fazem a tua casa vender”.</p>
+   </div>
+   <div class="card">
+    <b>Fila</b>
+    <div class="q2"><div><div>eliteagency.digital</div><div class="mut sm">Site · stack, páginas, tracking</div></div><div class="bar"><i style="width:65%"></i></div><span class="mut sm">A analisar</span></div>
+    <div class="q2"><div><div>Cinemex.exe</div><div class="mut sm">App · REA + Ghidra</div></div><div class="bar"><i style="width:20%"></i></div><span class="mut sm">Em fila</span></div>
+    <div class="q2"><div><div>Reel Df8OL</div><div class="mut sm">Vídeo · planos, áudio, guião</div></div><div class="bar"><i style="width:100%"></i></div><span class="chip ok">Pronto</span></div>
+   </div>
+  </div>
+ </section>
+ </main>
+</div>
+<script>
+const p=new URLSearchParams(location.search).get('p')||'hooks';
+document.getElementById(p).classList.add('on');
+const n=document.querySelector(`[data-p="${p}"]`);if(n)n.classList.add('on');
+if(p==='rev'){document.querySelector('.rail .nv.on').classList.remove('on');document.getElementById('r-rev').classList.add('on');}
+</script>
+</body></html>

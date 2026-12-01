@@ -507,4 +507,86 @@ CREATE TABLE IF NOT EXISTS vencedor_veredicto (
 );
 `,
   },
+  {
+    // Elite Ecosystem, área Conteúdo: biblioteca de hooks, estruturas de anúncio, estratégias e carrosséis. Só tabelas novas.
+    versao: 14,
+    nome: 'conteudo_v1',
+    sql: `
+CREATE TABLE IF NOT EXISTS hook (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  texto TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('resultado','curiosidade','dor','prova','contraste','pergunta')),
+  papel TEXT NOT NULL DEFAULT '',
+  nicho TEXT NOT NULL DEFAULT '',
+  perfil TEXT NOT NULL DEFAULT '',
+  fonte TEXT NOT NULL DEFAULT '',
+  funcionou INTEGER NOT NULL DEFAULT 0,
+  nota TEXT NOT NULL DEFAULT '',
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_hook_texto ON hook(texto);
+CREATE TABLE IF NOT EXISTS estrutura_anuncio (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nome TEXT NOT NULL UNIQUE,
+  resumo TEXT NOT NULL DEFAULT '',
+  formato TEXT NOT NULL DEFAULT '',
+  passos TEXT NOT NULL DEFAULT '[]',
+  fonte TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS estrategia (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  modelo TEXT NOT NULL,
+  cliente TEXT NOT NULL DEFAULT '',
+  mantra TEXT NOT NULL DEFAULT '',
+  interesses TEXT NOT NULL DEFAULT '[]',
+  ao_vivo TEXT NOT NULL DEFAULT '[]',
+  semana TEXT NOT NULL DEFAULT '[]',
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS carrossel (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  template TEXT NOT NULL,
+  cliente TEXT NOT NULL DEFAULT '',
+  tema TEXT NOT NULL DEFAULT '',
+  handle TEXT NOT NULL DEFAULT '',
+  slides TEXT NOT NULL DEFAULT '[]',
+  exportado_em TEXT,
+  pasta TEXT,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`,
+  },
+  {
+    // Elite Ecosystem: Pesquisa (chat) e Engenharia reversa (fila de análises). Só tabelas novas.
+    versao: 15,
+    nome: 'pesquisa_reverse_v1',
+    sql: `
+CREATE TABLE IF NOT EXISTS pesquisa_msg (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  conversa TEXT NOT NULL,
+  papel TEXT NOT NULL CHECK (papel IN ('user','assistant')),
+  texto TEXT NOT NULL,
+  ferramentas TEXT NOT NULL DEFAULT '[]',
+  fontes TEXT NOT NULL DEFAULT '[]',
+  custo_usd REAL,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ix_pesquisa_msg_conversa ON pesquisa_msg(conversa, id);
+CREATE TABLE IF NOT EXISTS reverse_analise (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  alvo TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('video','site','app')),
+  nome TEXT NOT NULL DEFAULT '',
+  foco TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'fila' CHECK (estado IN ('fila','a-correr','pronto','erro')),
+  passo TEXT NOT NULL DEFAULT '',
+  relatorio TEXT NOT NULL DEFAULT '',
+  pasta TEXT,
+  erro TEXT,
+  custo_usd REAL,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  acabado_em TEXT
+);
+`,
+  },
 ]

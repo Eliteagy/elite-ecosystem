@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ApiAdscale, EventoOperario } from '../shared/tipos'
 import type { EventoCopiloto } from '../shared/copiloto'
+import type { EventoPesquisa, EventoReverse } from '../shared/pesquisa'
 
 const api: ApiAdscale = {
   spy: {
@@ -72,6 +73,66 @@ const api: ApiAdscale = {
     abrirCrm: () => ipcRenderer.invoke('elite:abrirCrm'),
     abrirCall: () => ipcRenderer.invoke('elite:abrirCall'),
     abrirAgentFloor: () => ipcRenderer.invoke('elite:abrirAgentFloor'),
+  },
+  hooks: {
+    listar: () => ipcRenderer.invoke('hooks:listar'),
+    guardar: (h) => ipcRenderer.invoke('hooks:guardar', h),
+    apagar: (id) => ipcRenderer.invoke('hooks:apagar', id),
+    marcar: (id, funcionou, nota) => ipcRenderer.invoke('hooks:marcar', id, funcionou, nota),
+    gerar: (p) => ipcRenderer.invoke('hooks:gerar', p),
+    estruturas: () => ipcRenderer.invoke('hooks:estruturas'),
+    anuncio: (p) => ipcRenderer.invoke('hooks:anuncio', p),
+  },
+  estrategias: {
+    listar: () => ipcRenderer.invoke('estrategias:listar'),
+    gerar: (p) => ipcRenderer.invoke('estrategias:gerar', p),
+    mantra: (p) => ipcRenderer.invoke('estrategias:mantra', p),
+    apagar: (id) => ipcRenderer.invoke('estrategias:apagar', id),
+    exportar: (id) => ipcRenderer.invoke('estrategias:exportar', id),
+  },
+  carrosseis: {
+    listar: () => ipcRenderer.invoke('carrosseis:listar'),
+    escrever: (p) => ipcRenderer.invoke('carrosseis:escrever', p),
+    guardar: (id, slides, handle) => ipcRenderer.invoke('carrosseis:guardar', id, slides, handle),
+    preencherImagens: (id) => ipcRenderer.invoke('carrosseis:preencherImagens', id),
+    imagens: () => ipcRenderer.invoke('carrosseis:imagens'),
+    exportar: (id) => ipcRenderer.invoke('carrosseis:exportar', id),
+    abrirPasta: (id) => ipcRenderer.invoke('carrosseis:abrirPasta', id),
+    apagar: (id) => ipcRenderer.invoke('carrosseis:apagar', id),
+  },
+  pesquisa: {
+    conversas: () => ipcRenderer.invoke('pesquisa:conversas'),
+    mensagens: (c) => ipcRenderer.invoke('pesquisa:mensagens', c),
+    enviar: (c, t) => ipcRenderer.invoke('pesquisa:enviar', c, t),
+    parar: () => ipcRenderer.invoke('pesquisa:parar'),
+    apagar: (c) => ipcRenderer.invoke('pesquisa:apagar', c),
+    guardarNoVault: (id) => ipcRenderer.invoke('pesquisa:guardarNoVault', id),
+    pronta: () => ipcRenderer.invoke('pesquisa:pronta'),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoPesquisa): void => cb(ev)
+      ipcRenderer.on('pesquisa:evento', h)
+      return () => {
+        ipcRenderer.removeListener('pesquisa:evento', h)
+      }
+    },
+  },
+  reverse: {
+    listar: () => ipcRenderer.invoke('reverse:listar'),
+    detetar: (a) => ipcRenderer.invoke('reverse:detetar', a),
+    analisar: (a, foco, tipo) => ipcRenderer.invoke('reverse:analisar', a, foco, tipo),
+    escolherFicheiro: () => ipcRenderer.invoke('reverse:escolherFicheiro'),
+    parar: (id) => ipcRenderer.invoke('reverse:parar', id),
+    apagar: (id) => ipcRenderer.invoke('reverse:apagar', id),
+    abrirPasta: (id) => ipcRenderer.invoke('reverse:abrirPasta', id),
+    recriar: (id, pedido) => ipcRenderer.invoke('reverse:recriar', id, pedido),
+    ferramentas: () => ipcRenderer.invoke('reverse:ferramentas'),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoReverse): void => cb(ev)
+      ipcRenderer.on('reverse:evento', h)
+      return () => {
+        ipcRenderer.removeListener('reverse:evento', h)
+      }
+    },
   },
   scripts: {
     list: (espacoId) => ipcRenderer.invoke('scripts:list', espacoId),

@@ -103,7 +103,7 @@ function verificarServico(url: string): Promise<boolean> {
   })
 }
 
-export function registarElite(d: DepsElite): { importarChaveAmbiente(nome: ChaveElite, valor: string | undefined): Promise<void> } {
+export function registarElite(d: DepsElite): { importarChaveAmbiente(nome: ChaveElite, valor: string | undefined): Promise<void>; chaveGemini(): Promise<string | null> } {
   const lerChave = async (nome: ChaveElite): Promise<string | null> => {
     const b64 = d.repo.lerConfig(CHAVE_CONFIG[nome])
     if (!b64 || !(await d.cofre.disponivel())) return null
@@ -183,6 +183,8 @@ export function registarElite(d: DepsElite): { importarChaveAmbiente(nome: Chave
   })
 
   return {
+    /** Para os módulos novos (Conteúdo): a chave fica no main, nunca vai ao renderer. */
+    chaveGemini: () => lerChave('gemini'),
     /** Primeiro arranque: uma chave em variável de ambiente entra no cofre e deixa de ser precisa. */
     async importarChaveAmbiente(nome, valor) {
       if (!valor || valor.length < 10 || d.repo.lerConfig(CHAVE_CONFIG[nome]) || !(await d.cofre.disponivel())) return

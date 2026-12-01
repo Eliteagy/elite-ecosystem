@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, session, shell, webContents } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, net, protocol, safeStorage, session, shell, webContents } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -33,6 +33,9 @@ import { ServicoSpy } from './spy/servico'
 import { fichaParaTexto } from '../shared/ficha'
 import { criarHandlerGanchos, gerarViaFila, N_MAX, TIPO_TAREFA_GANCHOS } from './ganchos'
 import { registarElite } from './elite/servico'
+import { dataUriDe, registarConteudo } from './conteudo/servico'
+import { registarPesquisa } from './pesquisa/servico'
+import { registarReverse } from './reverse/servico'
 
 const dev = !app.isPackaged
 
@@ -520,6 +523,65 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   })
   void elite.importarChaveAmbiente('gemini', process.env.GEMINI_API_KEY)
   void elite.importarChaveAmbiente('youtube', process.env.YOUTUBE_API_KEY)
+
+  // ---- Elite Ecosystem: Pesquisa (Claude + Obscura) e Engenharia reversa (REA, rea-video, Obscura, Craft Anything) ----
+  const podeGastar = (): { ok: boolean; gasto: number; limite: number } => {
+    const limite = Number(repo.lerConfig('limite_diario_usd') ?? 0)
+    const gasto = repo.gastoHoje()
+    return { ok: !(limite > 0 && gasto >= limite), gasto, limite }
+  }
+  const claudeBin = (): string | null => resolverReal.claude()
+  registarPesquisa({
+    ipcMain,
+    db: repo.conexao,
+    claudeBin,
+    executor: executorReal,
+    pasta: join(dados, 'pesquisa'),
+    emitir: (e) => janela?.webContents.send('pesquisa:evento', e),
+    registarMotor: (r) => void repo.registarMotor(r),
+    podeGastar,
+    abrirPasta: (p) => shell.openPath(p),
+  })
+  registarReverse({
+    ipcMain,
+    db: repo.conexao,
+    claudeBin,
+    executor: executorReal,
+    pasta: join(dados, 'reverse'),
+    emitir: (e) => janela?.webContents.send('reverse:evento', e),
+    registarMotor: (r) => void repo.registarMotor(r),
+    podeGastar,
+    abrirPasta: (p) => shell.openPath(p),
+    escolherFicheiro: async () => {
+      const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Ficheiro para engenharia reversa', properties: ['openFile'] })
+      return r.canceled ? null : (r.filePaths[0] ?? null)
+    },
+    pastaRecriados: join(app.getPath('documents'), 'Elite Ecosystem', 'Recriados'),
+  })
+
+  // ---- Elite Ecosystem: Conteúdo (hooks de anúncios, estratégias, carrosséis) ----
+  const pastaElite = join(app.getPath('documents'), 'Elite Ecosystem')
+  registarConteudo({
+    ipcMain,
+    db: repo.conexao,
+    chaveGemini: () => elite.chaveGemini(),
+    filtro,
+    pastaImagens: join(dados, 'conteudo-imagens'),
+    pastaExport: pastaElite,
+    renderPng: async (html) => (await renderizarPng(html, 'feed')).png,
+    abrirPasta: (p) => shell.openPath(p),
+    // Pré-visualização leve: as fotos vão ao renderer reduzidas a 540 px.
+    dataUri: (f) => {
+      try {
+        const img = nativeImage.createFromPath(f)
+        if (img.isEmpty()) return dataUriDe(f)
+        const w = img.getSize().width
+        return `data:image/jpeg;base64,${(w > 1080 ? img.resize({ width: 1080, quality: 'good' }) : img).toJPEG(84).toString('base64')}`
+      } catch {
+        return ''
+      }
+    },
+  })
 
   operario.arrancar()
   janela = criarJanela()

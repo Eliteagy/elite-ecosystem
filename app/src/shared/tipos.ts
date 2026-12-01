@@ -1,4 +1,6 @@
 import type { Ficha } from './ficha'
+import type { ApiConteudo } from './conteudo'
+import type { ApiPesquisa } from './pesquisa'
 import type { DadosBiblioteca, RegistoVeredicto, VeredictoVencedor } from './biblioteca'
 
 export type NomeMotor = 'claude' | 'codex'
@@ -269,7 +271,7 @@ export interface AnexoRec {
   caminho?: string
 }
 
-export interface ApiAdscale {
+export interface ApiAdscale extends ApiConteudo, ApiPesquisa {
   /** Elite Ecosystem: Tendências, Guiões virais (Gemini), CRM e Agent Floor. As chaves só entram; nunca voltam. */
   elite: {
     chaves(): Promise<EstadoChaves>

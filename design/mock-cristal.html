@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><title>Mock: Elite Ecosystem em Cristal</title>
+<style>
+:root{--accent:#8b5cf6;--accent-rgb:139,92,246;--text:#f4f4f5;--text-2:#a9a9ae;--text-3:#8b8b91;--stroke:rgba(255,255,255,.16);--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+body.gold{--accent:#d6a369;--accent-rgb:214,163,105}
+*{box-sizing:border-box}
+body{margin:0;width:1600px;height:1000px;color:var(--text);font:13.5px/1.45 var(--sans);overflow:hidden;
+ background:radial-gradient(55% 55% at 8% 5%,rgba(var(--accent-rgb),.45),transparent 70%),radial-gradient(45% 50% at 100% 95%,rgba(var(--accent-rgb),.35),transparent 70%),radial-gradient(35% 35% at 55% 55%,rgba(120,180,255,.10),transparent 70%),#060608}
+.top{height:52px;display:flex;align-items:center;gap:10px;padding:0 14px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.logo i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,rgba(var(--accent-rgb),1),rgba(var(--accent-rgb),.45));display:block}
+.crumb{font-weight:600;font-size:15px;margin-left:6px}
+.pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:99px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);font-weight:500;font-size:12.5px;white-space:nowrap}
+.pill.acc{background:var(--accent);border-color:transparent;color:#fff;box-shadow:0 0 18px rgba(var(--accent-rgb),.5),inset 0 1px 0 rgba(255,255,255,.4)}
+.dot{width:7px;height:7px;border-radius:99px;background:#30d158;box-shadow:0 0 8px #30d158}
+.sp{flex:1}
+.stage{position:absolute;top:52px;left:8px;right:8px;bottom:68px;display:grid;grid-template-columns:1fr 330px;gap:8px}
+.box{position:relative;border-radius:18px;background:rgba(20,20,26,.38);backdrop-filter:blur(36px) saturate(190%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 1px 0 0 rgba(255,255,255,.06),0 24px 50px -24px rgba(0,0,0,.9);overflow:hidden}
+.box::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.10),transparent 35%,transparent 70%,rgba(255,255,255,.05))}
+.head{height:38px;display:flex;align-items:center;gap:6px;padding:0 12px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border-bottom:1px solid rgba(255,255,255,.08)}
+.tab{padding:4px 10px;border-radius:8px;color:var(--text-2);font-weight:500}
+.tab.on{color:var(--text);background:rgba(255,255,255,.10)}
+.in{padding:18px 20px}
+h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--text-2);margin:4px 0 16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inp{height:34px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;padding:0 12px;color:var(--text-3);width:260px}
+.seg{display:inline-flex;padding:2px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+.seg span{padding:4px 12px;border-radius:99px;color:var(--text-2);font-weight:500}
+.seg span.on{background:var(--accent);color:#fff;box-shadow:0 0 14px rgba(var(--accent-rgb),.55)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.c{border-radius:14px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10)}
+.th{height:150px;background:linear-gradient(160deg,#2a2a34,#0e0e12);position:relative;display:grid;place-items:center}
+.th.p1{background:linear-gradient(160deg,#3a3040,#121014)}.th.p2{background:linear-gradient(160deg,#28343c,#0f1214)}.th.p3{background:linear-gradient(160deg,#3c3328,#141210)}
+.play{width:38px;height:38px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(10px);display:grid;place-items:center;font-size:12px}
+.dur{position:absolute;right:8px;bottom:8px;font-size:11px;background:rgba(0,0,0,.55);padding:1px 7px;border-radius:99px}
+.bd{padding:10px 12px}
+.t{font-weight:600;margin:0 0 6px}
+.chip{font-size:11.5px;padding:2px 9px;border-radius:99px;background:rgba(var(--accent-rgb),.18);color:#fff}
+.chip.n{background:rgba(255,255,255,.08);color:var(--text-2)}
+.mut{color:var(--text-3);font-size:12px}
+.res{color:var(--text-2);font-size:12.5px;margin:6px 0 0}
+.side .item{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.side .item b{font-weight:600}
+.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.1);grid-column:1/3;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--accent);box-shadow:0 0 10px rgba(var(--accent-rgb),.8)}
+.foot{position:absolute;left:0;right:0;bottom:0;height:68px;display:flex;align-items:center;justify-content:center}
+.foot .l{position:absolute;left:14px;display:flex;gap:8px}.foot .r{position:absolute;right:14px}
+.pages{display:flex;gap:2px;padding:4px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.05));backdrop-filter:blur(26px) saturate(200%);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),0 14px 34px -12px rgba(0,0,0,.8)}
+.pages span{padding:7px 15px;border-radius:99px;font-weight:500;color:var(--text)}
+.pages span.on{background:var(--accent);color:#fff;box-shadow:0 0 22px rgba(var(--accent-rgb),.6),inset 0 1px 0 rgba(255,255,255,.45)}
+.pages .sep{width:1px;background:rgba(255,255,255,.18);margin:6px 4px;padding:0}
+.gpill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);font-size:12.5px}
+</style></head><body>
+<div class="top">
+ <span class="logo"><i></i>Elite Ecosystem</span>
+ <span class="crumb">Engenharia reversa</span>
+ <span class="pill">Elite Agency ▾</span>
+ <span class="sp"></span>
+ <span class="pill"><span class="dot"></span>Claude</span><span class="pill">Gemini</span>
+ <span class="pill">Agent Floor</span><span class="pill">Call</span>
+ <span class="pill acc">Copiloto</span>
+</div>
+<div class="stage">
+ <section class="box">
+  <div class="head"><span class="tab">Analisar</span><span class="tab on">Biblioteca</span><span class="sp"></span><span class="mut">110 análises</span></div>
+  <div class="in">
+   <h1>Biblioteca</h1>
+   <p class="sub">Tudo o que já passou pela engenharia reversa: vídeos, sites e apps.</p>
+   <div class="row"><div class="inp">Pesquisar…</div><span class="seg"><span class="on">Tudo 110</span><span>Vídeos 109</span><span>Sites 1</span><span>Apps 0</span></span><span class="seg"><span class="on">Recentes</span><span>Antigos</span></span></div>
+   <div class="grid">
+    <div class="c"><div class="th p1"><span class="play">▶</span><span class="dur">1:30</span></div><div class="bd"><p class="t">Anúncio “3 ingredientes”</p><div class="row"><span class="chip">Vídeo</span><span class="mut">instagram · 01/12</span></div><p class="res">Estrutura com 2 hooks, CTA a meio e CTA duplo.</p></div></div>
+    <div class="c"><div class="th p2"><b style="font-size:30px;color:rgba(255,255,255,.3)">EL</b></div><div class="bd"><p class="t">eliteagency.digital</p><div class="row"><span class="chip">Site</span><span class="mut">01/12</span></div><p class="res">Next.js na Vercel, 3 entradas de lead.</p></div></div>
+    <div class="c"><div class="th p3"><span class="play">▶</span><span class="dur">1:16</span></div><div class="bd"><p class="t">@zachwusstig · New listing</p><div class="row"><span class="chip n">Só ficha</span><span class="mut">instagram · 01/12</span></div><p class="res">You're so good at selling houses…</p></div></div>
+    <div class="c"><div class="th"><span class="play">▶</span><span class="dur">1:14</span></div><div class="bd"><p class="t">@daniel_srocha · Eu já editei…</p><div class="row"><span class="chip n">Só ficha</span><span class="mut">instagram · 01/12</span></div><p class="res">Vídeos com milhões de visualizações…</p></div></div>
+    <div class="c"><div class="th p2"><span class="play">▶</span></div><div class="bd"><p class="t">@heros_sales · Enriqueça</p></div></div>
+    <div class="c"><div class="th p1"><span class="play">▶</span></div><div class="bd"><p class="t">@lowcodepedro · Seu editor…</p></div></div>
+    <div class="c"><div class="th p3"><span class="play">▶</span></div><div class="bd"><p class="t">Plataforma de carrosséis</p></div></div>
+    <div class="c"><div class="th"><span class="play">▶</span></div><div class="bd"><p class="t">Estratégia “mantra”</p></div></div>
+   </div>
+  </div>
+ </section>
+ <aside class="box side">
+  <div class="head"><span class="tab on">Agora</span><span class="tab">Ferramentas</span></div>
+  <div class="item"><b>eliteagency.digital</b><span class="mut">A analisar</span><span class="mut">Site · passo 7: browser evaluate</span><div class="bar"><i style="width:60%"></i></div></div>
+  <div class="item"><b>Reel Df8OL</b><span class="chip">Pronto</span><span class="mut">Vídeo · relatório escrito</span></div>
+  <div class="item"><b>Cinemex.exe</b><span class="mut">Em fila</span><span class="mut">App · REA</span></div>
+ </aside>
+</div>
+<div class="foot">
+ <div class="l"><span class="gpill">⚙</span><span class="gpill">Elite Agency</span></div>
+ <div class="pages"><span>Tendências</span><span>Guiões</span><span>Hooks</span><span>Estratégias</span><span>Carrosséis</span><span>Pesquisa</span><span class="sep"></span><span class="on">Engenharia reversa</span><span class="sep"></span><span>CRM</span><span>Anúncios</span></div>
+ <div class="r"><span class="gpill"><span class="dot"></span>2 a correr</span></div>
+</div>
+<script>if(location.search.includes('gold'))document.body.classList.add('gold')</script>
+</body></html>

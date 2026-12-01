@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { version } from '../../../package.json'
 import logo from './assets/logo.svg'
+import { aplicarCor, aplicarVidro, corGuardada, CORES, vidroGuardado } from './aparencia'
 import type { EstadoMotor, NomeMotor, RegistoMotor, ResultadoMotor, TipoErro } from '../../shared/tipos'
 
 const NOMES: Record<NomeMotor, string> = { claude: 'Claude', codex: 'Codex' }
@@ -122,6 +123,29 @@ function CartaoMotor({ estado, onFeito }: { estado: EstadoMotor | undefined; onF
   )
 }
 
+/** Aparência como no Cinemex: cor de destaque e vidro (desliga o vidro em PCs lentos). */
+function Aparencia() {
+  const [cor, setCor] = useState(corGuardada)
+  const [vidro, setVidro] = useState(vidroGuardado)
+  return (
+    <div className="aparencia">
+      <div className="lbl" style={{ marginBottom: 10 }}>Aparência</div>
+      <div className="apa-linha" role="radiogroup" aria-label="Cor de destaque">
+        {CORES.map((c) => (
+          <button key={c.id} type="button" role="radio" aria-checked={cor === c.id} className={`apa-cor ${cor === c.id ? 'on' : ''}`} title={c.nome} onClick={() => { aplicarCor(c.id); setCor(c.id) }}>
+            <i style={{ background: `rgb(${c.rgb})` }} />
+            <span>{c.nome}</span>
+          </button>
+        ))}
+      </div>
+      <label className="apa-vidro">
+        <input type="checkbox" checked={vidro} onChange={(e) => { aplicarVidro(e.target.checked); setVidro(e.target.checked) }} />
+        <span>Vidro (Liquid Glass). Desliga se a app ficar lenta neste PC.</span>
+      </label>
+    </div>
+  )
+}
+
 export function Settings() {
   const [estados, setEstados] = useState<EstadoMotor[] | null>(null)
   const [registo, setRegisto] = useState<RegistoMotor[] | null>(null)
@@ -138,6 +162,7 @@ export function Settings() {
 
   return (
     <>
+      <Aparencia />
       <div>
         <div className="lbl" style={{ marginBottom: 10 }}>Engines</div>
         {erro && <p className="err" role="alert">{erro}</p>}

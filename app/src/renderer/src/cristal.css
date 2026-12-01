@@ -1,0 +1,231 @@
+/* ─── Cristal: o mesmo design do Cinemex (Apple Liquid Glass, opção B aprovada 01/12) ─────────────────
+   Fundo quase preto iluminado pela cor de destaque, painéis translúcidos com bordas claras, controlos e
+   páginas em cápsulas de vidro. A cor de destaque vem de --accent-rgb (Definições → Aparência; dourado
+   Elite por defeito). Sem vidro (body sem .glass) fica o mesmo layout com superfícies opacas. */
+
+:root {
+  --accent-rgb: 214, 163, 105;
+  --accent: rgb(var(--accent-rgb));
+  --accent-hi: color-mix(in srgb, var(--accent) 82%, white);
+  --accent-ink: #1d1d1f;
+  --accent-glow: rgba(var(--accent-rgb), 0.5);
+
+  /* Os tokens da app passam a seguir a cor de destaque e os cinzentos neutros do Cinemex. */
+  --page: #060608;
+  --signal: var(--accent);
+  --gold-text: var(--accent-hi);
+  --title: var(--text, #f4f4f5);
+  --lime-ink: var(--accent-ink);
+  --fg: #f4f4f5;
+  --fg-soft: #c7c7cc;
+  --muted: #a9a9ae;
+  --faint: #8b8b91;
+  --line: rgba(255, 255, 255, 0.11);
+  --line-2: rgba(255, 255, 255, 0.18);
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-2: rgba(255, 255, 255, 0.08);
+  --surface-3: rgba(255, 255, 255, 0.13);
+  --r-lg: 14px;
+}
+
+body {
+  background:
+    radial-gradient(55% 55% at 8% 5%, rgba(var(--accent-rgb), 0.42), transparent 70%),
+    radial-gradient(45% 50% at 100% 95%, rgba(var(--accent-rgb), 0.32), transparent 70%),
+    radial-gradient(35% 35% at 55% 55%, rgba(120, 180, 255, 0.08), transparent 70%),
+    #060608 !important;
+  background-attachment: fixed !important;
+}
+body:not(.glass) {
+  background: #0b0b0c !important;
+}
+
+/* ── Layout ───────────────────────────────────────────────────────────────────────────────────── */
+.app.cristal {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: 52px minmax(0, 1fr) 64px;
+  grid-template-areas: 'top' 'main' 'foot';
+  gap: 0 8px;
+  padding: 0 8px;
+  height: 100vh;
+  overflow: hidden;
+}
+.app.cristal.chat-on {
+  grid-template-columns: minmax(0, 1fr) 360px !important;
+  grid-template-areas: 'top top' 'main chat' 'foot foot';
+}
+.app.cristal > .chat {
+  grid-area: chat;
+  height: auto;
+  min-height: 0;
+  border-radius: 18px;
+  border: 1px solid var(--line-2);
+  overflow: hidden;
+}
+@media (max-width: 1100px) {
+  .app.cristal.chat-on { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: 'top' 'main' 'foot'; }
+  .app.cristal.chat-on > .chat { position: fixed; right: 8px; top: 52px; bottom: 64px; width: min(360px, 100%); z-index: 20; }
+}
+
+/* ── Topo ─────────────────────────────────────────────────────────────────────────────────────── */
+.cr-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 6px;
+}
+.cr-logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.cr-logo img { height: 26px; width: auto; }
+.cr-area { font-weight: 600; font-size: 15px; color: var(--fg-soft); white-space: nowrap; margin: 0 4px; }
+.cr-ws { position: relative; }
+.cr-pop { position: absolute; top: 38px; left: 0; z-index: 30; min-width: 240px; padding: 6px; border-radius: 14px; background: rgba(24, 24, 28, 0.92); border: 1px solid var(--line-2); box-shadow: 0 24px 50px -18px #000; }
+.cr-top .sp { flex: 1; }
+.cr-top .acts { display: flex; align-items: center; gap: 8px; }
+.cr-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 13px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: var(--fg); font-weight: 500; font-size: 12.5px; white-space: nowrap;
+  transition: background-color 0.15s, transform 0.12s;
+}
+.cr-pill:hover { background: rgba(255, 255, 255, 0.16); }
+.cr-pill:active { transform: scale(0.96); }
+.cr-pill .lg { width: 20px; height: 20px; border-radius: 6px; font-size: 11px; }
+.cr-pill.acc { background: var(--accent); color: var(--accent-ink); border-color: transparent; box-shadow: 0 0 18px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4); font-weight: 600; }
+.cr-pill.acc:hover { background: var(--accent-hi); }
+.cr-pill.on:not(.acc) { background: rgba(var(--accent-rgb), 0.22); border-color: rgba(var(--accent-rgb), 0.5); }
+.cr-top .btn { border-radius: 99px; }
+
+/* ── Painel de vidro ──────────────────────────────────────────────────────────────────────────── */
+.app.cristal > .main.cr-box {
+  grid-area: main;
+  height: auto;
+  min-height: 0;
+  position: relative;
+  border-radius: 18px;
+  background: rgba(20, 20, 26, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 24px 50px -24px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+}
+body.glass .app.cristal > .main.cr-box,
+body.glass .app.cristal > .chat {
+  background: rgba(20, 20, 26, 0.38);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  backdrop-filter: blur(36px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 1px 0 0 rgba(255, 255, 255, 0.06), 0 24px 50px -24px rgba(0, 0, 0, 0.9);
+}
+body.glass .app.cristal > .main.cr-box::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), transparent 35%, transparent 70%, rgba(255, 255, 255, 0.04));
+}
+.cr-box > * { position: relative; z-index: 1; }
+.cr-head {
+  display: flex; align-items: center; gap: 2px;
+  min-height: 42px; padding: 4px 10px; overflow-x: auto; scrollbar-width: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex: none;
+}
+.cr-head::-webkit-scrollbar { display: none; }
+.cr-tab {
+  display: inline-flex; align-items: center; gap: 7px; flex: none;
+  height: 32px; padding: 0 11px; border: 0; border-radius: 9px; background: none;
+  color: var(--muted); font-weight: 500; font-size: 13px; white-space: nowrap;
+}
+.cr-tab svg { width: 15px; height: 15px; }
+.cr-tab:hover { color: var(--fg); background: rgba(255, 255, 255, 0.06); }
+.cr-tab.on { color: var(--fg); background: rgba(255, 255, 255, 0.11); font-weight: 600; }
+.cr-tab.on svg { color: var(--accent); }
+.cr-tab .ct, .cr-chip .ct { font-size: 11px; padding: 0 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); color: var(--fg-soft); line-height: 17px; }
+.cr-tab .ct.l { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.cr-camps { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; border-bottom: 1px solid rgba(255, 255, 255, 0.06); flex: none; }
+.cr-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--fg-soft); font-size: 12.5px; white-space: nowrap; }
+.cr-chip.on { background: rgba(var(--accent-rgb), 0.18); border-color: rgba(var(--accent-rgb), 0.5); color: var(--fg); }
+.cr-chip .dot { width: 7px; height: 7px; border-radius: 99px; }
+.app.cristal .view { background: transparent; }
+
+/* ── Rodapé: cápsula das páginas ──────────────────────────────────────────────────────────────── */
+.cr-foot { grid-area: foot; position: relative; display: flex; align-items: center; justify-content: center; }
+.cr-foot-l { position: absolute; left: 6px; display: flex; gap: 8px; align-items: center; }
+.cr-foot-r { position: absolute; right: 6px; display: flex; gap: 8px; align-items: center; }
+.cr-pages, .cr-seg {
+  display: flex; gap: 2px; padding: 4px; border-radius: 99px;
+  background: rgba(30, 30, 34, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8);
+}
+body.glass .cr-pages, body.glass .cr-seg, body.glass .cr-pill:not(.acc), body.glass .cr-pop {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05));
+  -webkit-backdrop-filter: blur(26px) saturate(200%);
+  backdrop-filter: blur(26px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 14px 34px -12px rgba(0, 0, 0, 0.8);
+}
+body.glass .cr-pop { background: rgba(28, 28, 32, 0.78); }
+.cr-pages button, .cr-seg button {
+  position: relative; display: inline-flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 16px; border: 0; border-radius: 99px; background: none;
+  color: var(--fg); font-weight: 500; font-size: 13.5px; white-space: nowrap;
+  transition: background-color 0.15s, transform 0.12s;
+}
+.cr-seg button { height: 26px; padding: 0 10px; font-size: 12px; color: var(--fg-soft); }
+.cr-pages button svg { width: 16px; height: 16px; }
+.cr-pages button:hover, .cr-seg button:hover { background: rgba(255, 255, 255, 0.1); }
+.cr-pages button:active { transform: scale(0.96); }
+.cr-pages button.on, .cr-seg button.on {
+  background: var(--accent); color: var(--accent-ink); font-weight: 600;
+  box-shadow: 0 0 22px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.cr-dot { position: absolute; top: 6px; right: 8px; width: 7px; height: 7px; border-radius: 99px; background: var(--danger, #ff6961); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4); }
+.cr-pages button.on .cr-dot { background: var(--accent-ink); }
+.cr-live { width: 7px; height: 7px; border-radius: 99px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+@media (max-width: 1180px) {
+  .cr-pages button span { display: none; }
+  .cr-pages button { padding: 0 13px; }
+  .cr-pages button.on span { display: inline; }
+}
+
+/* ── Componentes dentro do painel: vidro leve e cápsulas ──────────────────────────────────────── */
+.app.cristal .card, .app.cristal .tbl, .app.cristal .empty, .app.cristal .cnt-dia, .app.cristal .cnt-tpl, .app.cristal .bib-card, .app.cristal .pq-msg.ia {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app.cristal .seg { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); }
+.app.cristal .seg button.on { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.45); }
+.app.cristal .btn.pri { box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.app.cristal .btn.pri:hover:not(:disabled) { background: var(--accent-hi); }
+.app.cristal .inp { background: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.12); }
+.app.cristal .inp:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.25); }
+.app.cristal h1, .app.cristal h2 { color: var(--fg); }
+.app.cristal .tend-h h1 { font-weight: 700; letter-spacing: -0.01em; }
+.app.cristal .cnt .chip.g, .app.cristal .chip-btn.on { color: var(--fg); background: rgba(var(--accent-rgb), 0.2); }
+.app.cristal .pq-msg.eu { background: rgba(var(--accent-rgb), 0.18); }
+.app.cristal .pq-input { background: rgba(20, 20, 26, 0.7); }
+body.glass .app.cristal .pq-input { -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+.app.cristal :focus-visible { outline-color: var(--accent); }
+
+@media (prefers-reduced-transparency: reduce) {
+  body.glass .app.cristal > .main.cr-box, body.glass .cr-pages, body.glass .cr-pill, body.glass .cr-seg { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28, 28, 32, 0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-pill, .cr-pages button { transition: none; }
+  .cr-pill:active, .cr-pages button:active { transform: none; }
+}
+
+/* Definições → Aparência */
+.aparencia { margin-bottom: 22px; }
+.apa-linha { display: flex; gap: 8px; flex-wrap: wrap; }
+.apa-cor { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 8px; border-radius: 99px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.05); color: var(--fg); font-size: 13px; }
+.apa-cor i { width: 20px; height: 20px; border-radius: 99px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.apa-cor.on { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.16); box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.35); }
+.apa-vidro { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--fg-soft); font-size: 13px; }
+.apa-vidro input { width: 18px; height: 18px; accent-color: var(--accent); }

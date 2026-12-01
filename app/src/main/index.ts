@@ -43,6 +43,8 @@ const dev = !app.isPackaged
 protocol.registerSchemesAsPrivileged([
   { scheme: 'adscale-video', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
   { scheme: 'adscale-rec', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  // Vídeos da Biblioteca da engenharia reversa: elite-rev://video/<id> (só o video.mp4 dessa análise).
+  { scheme: 'elite-rev', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ])
 let janela: BrowserWindow | null = null
 
@@ -146,7 +148,7 @@ function criarJanela(): BrowserWindow {
               responseHeaders: {
                 ...d.responseHeaders,
                 'Content-Security-Policy': [
-                  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec:; media-src 'self' adscale-video:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
+                  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec:; media-src 'self' adscale-video: elite-rev:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
                 ],
               },
             }
@@ -542,7 +544,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     podeGastar,
     abrirPasta: (p) => shell.openPath(p),
   })
-  registarReverse({
+  const reverse = registarReverse({
     ipcMain,
     db: repo.conexao,
     claudeBin,
@@ -557,6 +559,23 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
       return r.canceled ? null : (r.filePaths[0] ?? null)
     },
     pastaRecriados: join(app.getPath('documents'), 'Elite Ecosystem', 'Recriados'),
+    miniatura: (f) => {
+      try {
+        const img = nativeImage.createFromPath(f)
+        if (img.isEmpty()) return ''
+        return `data:image/jpeg;base64,${img.resize({ width: 480, quality: 'good' }).toJPEG(80).toString('base64')}`
+      } catch {
+        return ''
+      }
+    },
+  })
+
+  protocol.handle('elite-rev', (req) => {
+    const u = new URL(req.url)
+    const id = Number(u.pathname.replace(/^\//, ''))
+    const f = u.hostname === 'video' && Number.isInteger(id) ? reverse.videoDe(id) : null
+    if (!f) return new Response('not found', { status: 404 })
+    return net.fetch(pathToFileURL(f).toString(), { headers: req.headers })
   })
 
   // ---- Elite Ecosystem: Conteúdo (hooks de anúncios, estratégias, carrosséis) ----

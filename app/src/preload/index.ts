@@ -126,6 +126,8 @@ const api: ApiAdscale = {
     abrirPasta: (id) => ipcRenderer.invoke('reverse:abrirPasta', id),
     recriar: (id, pedido) => ipcRenderer.invoke('reverse:recriar', id, pedido),
     ferramentas: () => ipcRenderer.invoke('reverse:ferramentas'),
+    biblioteca: () => ipcRenderer.invoke('reverse:biblioteca'),
+    gerarRelatorio: (id) => ipcRenderer.invoke('reverse:gerarRelatorio', id),
     aoEvento: (cb) => {
       const h = (_e: unknown, ev: EventoReverse): void => cb(ev)
       ipcRenderer.on('reverse:evento', h)

@@ -16,7 +16,7 @@ const ESTADO: Record<Analise['estado'], { t: string; c: string }> = {
   erro: { t: 'Erro', c: 'err' },
 }
 
-export function EngenhariaReversa() {
+export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }) {
   const [alvo, setAlvo] = useState('')
   const [foco, setFoco] = useState('')
   const [tipo, setTipo] = useState<TipoAlvo | null>(null)
@@ -74,6 +74,8 @@ export function EngenhariaReversa() {
     else setErro(r.mensagem)
   }
   const atual = lista.find((x) => x.id === sel) ?? null
+  // Aqui só o que está a correr e as 3 últimas; o resto vive na Biblioteca.
+  const recentes = [...lista.filter((a) => a.estado === 'fila' || a.estado === 'a-correr'), ...lista.filter((a) => a.estado === 'pronto' || a.estado === 'erro').slice(0, 3)]
   const usadas = new Set(tipoFinal ? ferr.filter((f) => f.tipos.includes(tipoFinal)).map((f) => f.id) : [])
 
   return (
@@ -144,15 +146,16 @@ export function EngenhariaReversa() {
         </section>
 
         <aside className="card rv-fila" aria-label="Análises">
-          <h3>Análises</h3>
-          {lista.length === 0 && <p className="mut small">Nada ainda.</p>}
-          {lista.map((a) => (
+          <h3>Agora</h3>
+          {recentes.length === 0 && <p className="mut small">Nada a correr.</p>}
+          {recentes.map((a) => (
             <button key={a.id} type="button" className={`rv-item ${a.id === sel ? 'on' : ''}`} onClick={() => setSel(a.id)}>
               <span className="rv-item-t">{a.nome}</span>
               <span className="mut small">{NOME_TIPO_ALVO[a.tipo]}{a.estado === 'a-correr' && a.passo ? ` · ${a.passo}` : ''}</span>
               <span className={`chip ${ESTADO[a.estado].c}`}>{ESTADO[a.estado].t}</span>
             </button>
           ))}
+          <button type="button" className="btn sm rv-vertudo" onClick={onBiblioteca}>Ver tudo na Biblioteca ({lista.filter((a) => a.estado === 'pronto' || a.estado === 'erro').length})</button>
         </aside>
       </div>
     </div>

@@ -46,6 +46,20 @@ export interface Analise {
   custoUsd: number | null
   criadoEm: string
   acabadoEm: string | null
+  /** Pasta da análise do vídeo (referencias-video), quando é um vídeo. */
+  pastaVideo: string | null
+  /** 'app' = feita aqui; 'importada' = veio da biblioteca Analises (só ficha até gerar o relatório). */
+  origem: 'app' | 'importada'
+}
+
+/** Um cartão da Biblioteca. */
+export interface ItemBiblioteca extends Analise {
+  /** Miniatura (data URI) do primeiro plano do vídeo; vazio em sites e apps. */
+  miniatura: string
+  duracaoSeg: number | null
+  resumo: string
+  /** URL elite-rev:// para tocar o vídeo dentro da app. */
+  video: string | null
 }
 
 export type EventoReverse = { tipo: 'mudou'; analise: Analise }
@@ -79,6 +93,8 @@ export interface ApiPesquisa {
     abrirPasta(id: number): Promise<boolean>
     recriar(id: number, pedido: string): Promise<{ ok: boolean; mensagem: string }>
     ferramentas(): Promise<Ferramenta[]>
+    biblioteca(): Promise<ItemBiblioteca[]>
+    gerarRelatorio(id: number): Promise<Analise>
     aoEvento(cb: (e: EventoReverse) => void): () => void
   }
 }

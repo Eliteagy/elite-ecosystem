@@ -959,3 +959,31 @@ body{font-size:12.5px}
 /* Etiquetas longas no menu principal (ex.: "Engenharia reversa") quebram em 2 linhas em vez de cortar. */
 .rail-btn span{white-space:normal;line-height:1.15}
 .rail-btn{height:auto;min-height:34px;padding-top:6px;padding-bottom:6px}
+
+/* ─── Engenharia reversa → Biblioteca ─── */
+.rv-vertudo{margin-top:8px;align-self:flex-start}
+.bib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.bib-card{display:flex;flex-direction:column;text-align:left;padding:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--surface);color:var(--fg);transition:transform .15s,border-color .15s}
+.bib-card:hover{border-color:var(--line-2)}
+.bib-card:active{transform:scale(.98)}
+.bib-card:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.bib-th{position:relative;height:200px;display:grid;place-items:center;background:#111 center/cover no-repeat}
+.bib-th.video{background-color:#151517}
+.bib-th.site{background-image:linear-gradient(135deg,#1b2433,#0d0d10)}
+.bib-th.app{background-image:linear-gradient(135deg,#2a2033,#0d0d10)}
+.bib-th b{font-size:34px;font-weight:700;color:rgb(255 255 255 / .28)}
+.bib-play{position:absolute;width:44px;height:44px;border-radius:99px;background:rgb(0 0 0 / .55);display:grid;place-items:center;color:#fff;backdrop-filter:blur(8px)}
+.bib-dur{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:600;background:rgb(0 0 0 / .6);padding:2px 8px;border-radius:99px}
+.bib-bd{padding:14px;display:flex;flex-direction:column;gap:6px}
+.bib-t{margin:0;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.bib-bd .cnt-meta{margin:0}
+.bib-res{margin:2px 0 0;color:var(--fg-soft);font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bib-voltar{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;text-decoration:none;color:var(--muted)}
+.bib-acoes{display:flex;gap:8px;align-items:center}
+.bib-det{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+.bib-det.com-video{grid-template-columns:360px minmax(0,1fr)}
+@media (max-width:1100px){.bib-det.com-video{grid-template-columns:1fr}}
+.bib-video{position:sticky;top:12px}
+.bib-video video{width:100%;max-height:640px;border-radius:18px;background:#000}
+@media (prefers-reduced-motion:reduce){.bib-card{transition:none}.bib-card:active{transform:none}}
+.bib .tend-h a{color:var(--gold-text)}

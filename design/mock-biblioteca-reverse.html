@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><title>Mock: biblioteca da engenharia reversa</title>
+<style>
+:root{--page:#050505;--surface:rgb(22 22 24/.92);--s2:rgb(120 120 128/.16);--s3:rgb(120 120 128/.26);--line:rgb(255 255 255/.12);--fg:#F5F5F7;--soft:#C7C7CC;--muted:#A1A1A6;--faint:#8E8E93;--signal:#D6A369;--gold:#E3B77F;--title:#D3A874;--ok:#30D158;--blue:#64A8FF;--purple:#BF8BFF;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--fg);font:14px/1.45 var(--sans)}
+.app{display:grid;grid-template-columns:176px 232px 1fr;height:100vh;width:1600px}
+.rail{border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:4px;background:rgb(16 16 18/.9)}
+.side{border-right:1px solid var(--line);padding:16px 12px;background:rgb(16 16 18/.8)}
+.nv{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:10px;color:var(--soft);font-weight:500}
+.nv.on{background:rgb(214 163 105/.16);color:var(--gold);font-weight:600}
+.sec{font-size:12px;color:var(--gold);margin:14px 12px 6px;font-weight:600}
+.badge{margin-left:auto;font-size:11px;color:var(--soft);background:var(--s2);padding:1px 8px;border-radius:99px}
+main{overflow:hidden;padding:28px 36px}
+h1{margin:0;font-size:30px;font-weight:700;color:var(--title)}
+.sub{color:var(--soft);margin:4px 0 20px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--s3);border-radius:99px;padding:2px}.seg span{padding:6px 14px;border-radius:99px;color:var(--soft);font-weight:500}.seg span.on{background:rgb(255 255 255/.16);color:var(--fg);font-weight:600}
+.inp{height:36px;border-radius:10px;background:rgb(255 255 255/.06);border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;color:var(--muted);width:300px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}
+.c{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.th{height:200px;position:relative;display:grid;place-items:center;background:#111}
+.th.v{background:linear-gradient(180deg,#2a2a2e,#0d0d10)}
+.th.v::after{content:"▶";position:absolute;width:44px;height:44px;border-radius:99px;background:rgb(0 0 0/.55);display:grid;place-items:center;color:#fff;font-size:16px}
+.th.s{background:linear-gradient(135deg,#1b2433,#0d0d10)}
+.th.a{background:linear-gradient(135deg,#2a2033,#0d0d10)}
+.th b{font-size:34px;color:rgb(255 255 255/.25)}
+.dur{position:absolute;right:10px;bottom:10px;font-size:12px;background:rgb(0 0 0/.6);padding:2px 8px;border-radius:99px}
+.bd{padding:14px}
+.t{font-weight:600;font-size:15px;margin:0 0 6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--s2);color:var(--soft)}
+.chip.b{color:var(--blue);background:rgb(100 168 255/.12)}.chip.p{color:var(--purple);background:rgb(191 139 255/.12)}.chip.g{color:var(--gold);background:rgb(214 163 105/.14)}.chip.ok{color:var(--ok);background:rgb(48 209 88/.12)}
+.res{color:var(--soft);font-size:13px;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mut{color:var(--muted);font-size:12px}
+</style></head><body>
+<div class="app">
+ <nav class="rail">
+  <div style="font-weight:700;color:var(--gold);padding:4px 12px 14px">ELITE</div>
+  <div class="nv">Conteúdo</div>
+  <div class="nv on">Engenharia reversa</div>
+  <div class="nv">Agência</div>
+  <div class="nv">Anúncios</div>
+  <div class="nv">Conta</div>
+ </nav>
+ <aside class="side">
+  <div class="sec">Engenharia reversa</div>
+  <div class="nv">Analisar</div>
+  <div class="nv on">Biblioteca <span class="badge">12</span></div>
+ </aside>
+ <main>
+  <h1>Biblioteca</h1>
+  <p class="sub">Tudo o que já passou pela engenharia reversa: vídeos, sites e apps. Clica para abrir o relatório e ver o vídeo.</p>
+  <div class="row">
+   <div class="inp">Pesquisar…</div>
+   <span class="seg"><span class="on">Tudo 12</span><span>Vídeos 7</span><span>Sites 4</span><span>Apps 1</span></span>
+   <span class="seg"><span class="on">Mais recentes</span><span>Mais antigos</span></span>
+  </div>
+  <div class="grid">
+   <div class="c"><div class="th v"><span class="dur">1:30</span></div><div class="bd"><p class="t">Anúncio “3 ingredientes”</p><div class="row"><span class="chip b">Vídeo</span><span class="mut">instagram · 01/12</span></div><p class="res">Estrutura de anúncio com 2 hooks, CTA a meio e CTA duplo. 231 palavras/min, 219 legendas, 30 SFX.</p></div></div>
+   <div class="c"><div class="th s"><b>EA</b></div><div class="bd"><p class="t">eliteagency.digital</p><div class="row"><span class="chip g">Site</span><span class="mut">01/12</span></div><p class="res">Next.js na Vercel, 3 entradas de lead. Sem WebGL a homepage dá erro; pixel fbq não carrega.</p></div></div>
+   <div class="c"><div class="th v"><span class="dur">2:00</span></div><div class="bd"><p class="t">Estratégia de conteúdo “mantra”</p><div class="row"><span class="chip b">Vídeo</span><span class="mut">instagram · 01/12</span></div><p class="res">Talking head, 12 planos. Mantra 3 dias, interesses 2, conteúdo ao vivo 2.</p></div></div>
+   <div class="c"><div class="th a"><b>.exe</b></div><div class="bd"><p class="t">Cinemex.exe</p><div class="row"><span class="chip p">App</span><span class="mut">30/11</span></div><p class="res">Electron + React, 4 módulos principais, ffmpeg embutido.</p></div></div>
+   <div class="c"><div class="th v"><span class="dur">0:55</span></div><div class="bd"><p class="t">Plataforma de carrosséis</p><div class="row"><span class="chip b">Vídeo</span><span class="mut">instagram · 01/12</span></div><p class="res">Demo de produto com ecrã gravado, 22 planos, CTA “comenta plataforma”.</p></div></div>
+  </div>
+ </main>
+</div>
+</body></html>

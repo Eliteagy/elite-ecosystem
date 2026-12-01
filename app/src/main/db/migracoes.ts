@@ -589,4 +589,14 @@ CREATE TABLE IF NOT EXISTS reverse_analise (
 );
 `,
   },
+  {
+    // Biblioteca da engenharia reversa: liga cada análise à pasta do vídeo (referencias-video) e marca as importadas.
+    versao: 16,
+    nome: 'reverse_biblioteca_v1',
+    sql: `
+ALTER TABLE reverse_analise ADD COLUMN pasta_video TEXT;
+ALTER TABLE reverse_analise ADD COLUMN origem TEXT NOT NULL DEFAULT 'app';
+CREATE UNIQUE INDEX IF NOT EXISTS ux_reverse_pasta_video ON reverse_analise(pasta_video) WHERE pasta_video IS NOT NULL;
+`,
+  },
 ]

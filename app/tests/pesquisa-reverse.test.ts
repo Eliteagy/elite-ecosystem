@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { SqliteRepo } from '../src/main/db/sqlite'
 import { extrairFontes, promptComHistorico, RepoPesquisa } from '../src/main/pesquisa/servico'
-import { detetarTipo, nomeDoAlvo, RepoReverse, validarAlvo, REA_APP, REA_SITE } from '../src/main/reverse/servico'
+import { detetarTipo, duracaoDoLog, nomeDoAlvo, pastasAnalise, RepoReverse, resumoDoRelatorio, validarAlvo, REA_APP, REA_SITE } from '../src/main/reverse/servico'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { argsAgente } from '../src/main/agente/claude-agente'
 import { OBSCURA_LEITURA, OBSCURA_REVERSE } from '../src/main/agente/ferramentas'
 import { MIGRACOES } from '../src/main/db/migracoes'
@@ -76,9 +79,42 @@ describe('engenharia reversa', () => {
     const b = rv.mudar(a.id, { estado: 'pronto', relatorio: '## Resumo', acabado: true })
     expect(b.acabadoEm).not.toBeNull()
   })
-  it('migração 15 é a última e só cria tabelas', () => {
-    const m = MIGRACOES[MIGRACOES.length - 1]!
-    expect(m.versao).toBe(15)
+  it('migração 15 só cria tabelas', () => {
+    const m = MIGRACOES.find((x) => x.versao === 15)!
     expect(m.sql).not.toMatch(/ALTER|DROP|DELETE/i)
+  })
+})
+
+describe('biblioteca da engenharia reversa', () => {
+  it('migração 16 é a última e só acrescenta colunas', () => {
+    const m = MIGRACOES[MIGRACOES.length - 1]!
+    expect(m.versao).toBe(16)
+    expect(m.sql).not.toMatch(/DROP|DELETE/i)
+  })
+  it('duração e resumo', () => {
+    expect(duracaoDoLog('18:56:25 INFO video video.mp4 540x960 30.00fps 89.83s')).toBe(90)
+    expect(duracaoDoLog('nada')).toBeNull()
+    expect(resumoDoRelatorio(['## Resumo', '- **Site** Next.js', '- Vercel', '', '## Como é feito', 'x'].join('\n'))).toBe('Site Next.js Vercel')
+  })
+  it('importa pastas com meta.json, uma vez, e ignora _lixo', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bib-'))
+    try {
+      for (const n of ['reel-a', '_lixo-1', 'sem-meta']) mkdirSync(join(dir, n))
+      writeFileSync(join(dir, 'reel-a', 'meta.json'), '{}')
+      writeFileSync(join(dir, '_lixo-1', 'meta.json'), '{}')
+      const ps = pastasAnalise(dir)
+      expect(ps.map((p) => p.split(/[\\/]/).pop())).toEqual(['reel-a'])
+      const r = new SqliteRepo(':memory:')
+      r.migrar()
+      const rv = new RepoReverse(r.conexao)
+      rv.importar({ alvo: 'https://x', nome: 'Reel A', pastaVideo: ps[0]!, criadoEm: '2026-11-30 12:00:00' })
+      rv.importar({ alvo: 'https://x', nome: 'Reel A', pastaVideo: ps[0]!, criadoEm: '2026-11-30 12:00:00' })
+      const t = rv.todas()
+      expect(t.length).toBe(1)
+      expect(t[0]).toMatchObject({ tipo: 'video', estado: 'pronto', origem: 'importada', relatorio: '' })
+      expect(rv.pastasVideo().has(ps[0]!.toLowerCase())).toBe(true)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

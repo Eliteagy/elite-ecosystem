@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, openSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, extname, isAbsolute, join } from 'node:path'
 import type Database from 'better-sqlite3'
 import type { IpcMain } from 'electron'
-import { TIPOS_ALVO, type Analise, type EstadoAnalise, type EventoReverse, type Ferramenta, type TipoAlvo } from '../../shared/pesquisa'
+import { TIPOS_ALVO, type Analise, type EstadoAnalise, type EventoReverse, type Ferramenta, type ItemBiblioteca, type TipoAlvo } from '../../shared/pesquisa'
 import type { NovoRegistoMotor } from '../../shared/tipos'
 import type { ExecutorStream } from '../copiloto/servico'
 import { alarmeCusto } from '../motor/custo'
@@ -113,15 +113,29 @@ export const REA_APP = [
 
 // ── Repo ────────────────────────────────────────────────────────────────────────────────────────
 
-type Linha = { id: number; alvo: string; tipo: TipoAlvo; nome: string; foco: string; estado: EstadoAnalise; passo: string; relatorio: string; pasta: string | null; erro: string | null; custo_usd: number | null; criado_em: string; acabado_em: string | null }
+type Linha = { id: number; alvo: string; tipo: TipoAlvo; nome: string; foco: string; estado: EstadoAnalise; passo: string; relatorio: string; pasta: string | null; erro: string | null; custo_usd: number | null; criado_em: string; acabado_em: string | null; pasta_video: string | null; origem: string | null }
 const paraAnalise = (l: Linha): Analise => ({
   id: l.id, alvo: l.alvo, tipo: l.tipo, nome: l.nome, foco: l.foco, estado: l.estado, passo: l.passo, relatorio: l.relatorio, pasta: l.pasta, erro: l.erro, custoUsd: l.custo_usd, criadoEm: l.criado_em, acabadoEm: l.acabado_em,
+  pastaVideo: l.pasta_video ?? null, origem: l.origem === 'importada' ? 'importada' : 'app',
 })
 
 export class RepoReverse {
   constructor(private readonly db: Database.Database) {}
   listar(): Analise[] {
     return (this.db.prepare('SELECT * FROM reverse_analise ORDER BY id DESC LIMIT 100').all() as Linha[]).map(paraAnalise)
+  }
+  /** Tudo, para a Biblioteca (mais recentes primeiro). */
+  todas(): Analise[] {
+    return (this.db.prepare('SELECT * FROM reverse_analise ORDER BY criado_em DESC, id DESC').all() as Linha[]).map(paraAnalise)
+  }
+  pastasVideo(): Set<string> {
+    return new Set((this.db.prepare('SELECT pasta_video FROM reverse_analise WHERE pasta_video IS NOT NULL').all() as Array<{ pasta_video: string }>).map((r) => r.pasta_video.toLowerCase()))
+  }
+  /** Uma análise antiga da biblioteca Analises (referencias-video): entra pronta, só com a ficha. */
+  importar(a: { alvo: string; nome: string; pastaVideo: string; criadoEm: string }): void {
+    this.db
+      .prepare("INSERT OR IGNORE INTO reverse_analise (alvo, tipo, nome, estado, pasta_video, origem, criado_em, acabado_em) VALUES (?, 'video', ?, 'pronto', ?, 'importada', ?, ?)")
+      .run(a.alvo, a.nome, a.pastaVideo, a.criadoEm, a.criadoEm)
   }
   obter(id: number): Analise | null {
     const l = this.db.prepare('SELECT * FROM reverse_analise WHERE id = ?').get(id) as Linha | undefined
@@ -131,7 +145,7 @@ export class RepoReverse {
     const r = this.db.prepare('INSERT INTO reverse_analise (alvo, tipo, nome, foco) VALUES (?, ?, ?, ?)').run(a.alvo, a.tipo, a.nome, a.foco)
     return this.obter(Number(r.lastInsertRowid))!
   }
-  mudar(id: number, m: Partial<{ estado: EstadoAnalise; passo: string; relatorio: string; pasta: string; erro: string | null; custoUsd: number | null; acabado: boolean }>): Analise {
+  mudar(id: number, m: Partial<{ estado: EstadoAnalise; passo: string; relatorio: string; pasta: string; erro: string | null; custoUsd: number | null; acabado: boolean; pastaVideo: string }>): Analise {
     const sets: string[] = []
     const vals: unknown[] = []
     const por = (col: string, v: unknown): void => {
@@ -144,6 +158,7 @@ export class RepoReverse {
     if (m.pasta !== undefined) por('pasta', m.pasta)
     if (m.erro !== undefined) por('erro', m.erro)
     if (m.custoUsd !== undefined) por('custo_usd', m.custoUsd)
+    if (m.pastaVideo !== undefined) por('pasta_video', m.pastaVideo)
     if (m.acabado) sets.push("acabado_em = datetime('now')")
     if (sets.length) this.db.prepare(`UPDATE reverse_analise SET ${sets.join(', ')} WHERE id = ?`).run(...vals, id)
     return this.obter(id)!
@@ -155,6 +170,12 @@ export class RepoReverse {
   }
   apagar(id: number): boolean {
     return this.db.prepare('DELETE FROM reverse_analise WHERE id = ?').run(id).changes > 0
+  }
+  apagarImportada(pastaVideo: string): void {
+    this.db.prepare("DELETE FROM reverse_analise WHERE origem = 'importada' AND lower(pasta_video) = lower(?)").run(pastaVideo)
+  }
+  renomear(id: number, nome: string): void {
+    this.db.prepare('UPDATE reverse_analise SET nome = ? WHERE id = ?').run(nome, id)
   }
 }
 
@@ -173,6 +194,37 @@ export interface DepsReverse {
   escolherFicheiro: () => Promise<string | null>
   /** Onde ficam os projetos recriados pelo Craft Anything. */
   pastaRecriados: string
+  /** Imagem local → data URI pequena (miniatura dos cartões). */
+  miniatura: (ficheiro: string) => string
+  /** Pasta da biblioteca de vídeos (por defeito PASTA_ANALISES). */
+  pastaAnalises?: string
+}
+
+/** A biblioteca do referencias-video: uma pasta por vídeo analisado (video.mp4, shots/, meta.json, transcrição). */
+export const PASTA_ANALISES = join(VAULT, 'Vídeos Baixados - Redes Sociais', 'Analises')
+
+/** Duração do vídeo a partir do registo do rea-video ("video video.mp4 540x960 30.00fps 55.13s"). */
+export function duracaoDoLog(log: string): number | null {
+  const m = log.match(/video\s+\S+\s+\d+x\d+\s+[\d.]+fps\s+([\d.]+)s/)
+  return m ? Math.round(Number(m[1])) : null
+}
+
+/** As 2-3 primeiras frases da secção Resumo de um relatório (ou do texto todo). */
+export function resumoDoRelatorio(md: string): string {
+  const sec = md.match(/##\s*Resumo\s*\n([\s\S]*?)(\n##\s|$)/i)
+  const corpo = (sec ? sec[1]! : md).replace(/^[-*]\s+/gm, '').replace(/[*`#|]/g, '').replace(/\s+/g, ' ').trim()
+  return corpo.slice(0, 260)
+}
+
+/** Pastas de análise válidas (com meta.json; nada de _lixo nem ficheiros soltos). */
+export function pastasAnalise(dir: string): string[] {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !e.name.startsWith('_') && existsSync(join(dir, e.name, 'meta.json')))
+      .map((e) => join(dir, e.name))
+  } catch {
+    return []
+  }
 }
 
 /** Quanto esperar pela análise visual do rea-video antes de seguir só com a transcrição. */
@@ -185,7 +237,7 @@ const idValido = (v: unknown): number => {
   return v
 }
 
-export function registarReverse(d: DepsReverse): void {
+export function registarReverse(d: DepsReverse): { videoDe(id: number): string | null } {
   const repo = new RepoReverse(d.db)
   const fila: number[] = []
   let atual: { id: number; ac: AbortController } | null = null
@@ -205,8 +257,12 @@ export function registarReverse(d: DepsReverse): void {
     try {
       mudar(a.id, { passo: 'A descarregar o vídeo' })
       await c.ligar()
-      const nome = `rev-${a.id}-${slug(a.nome).slice(0, 30)}`
-      await c.chamar('analisar', { fonte: a.alvo, nome })
+      // Uma análise que já tem pasta (importada da biblioteca, ou retomada) não volta a descarregar o vídeo.
+      const nome = a.pastaVideo ? basename(a.pastaVideo) : `rev-${a.id}-${slug(a.nome).slice(0, 30)}`
+      if (!a.pastaVideo) {
+        await c.chamar('analisar', { fonte: a.alvo, nome })
+        mudar(a.id, { pastaVideo: join(PASTA_ANALISES, nome) })
+      }
       const t0 = Date.now()
       // Download + planos + voz/música demoram minutos; o passo das legendas (OCR) do rea-video pode levar
       // 40 min neste PC. Sem gastar o Claude a esperar: ao fim de ESPERA_MAX_VIDEO_MS segue com o que existe.
@@ -315,6 +371,130 @@ export function registarReverse(d: DepsReverse): void {
   for (const id of repo.retomar()) fila.push(id)
   setTimeout(() => void proximo(), 3000)
 
+  const dirAnalises = d.pastaAnalises ?? PASTA_ANALISES
+  const lerTexto = (f: string): string => {
+    try {
+      return readFileSync(f, 'utf8')
+    } catch {
+      return ''
+    }
+  }
+  /** Título legível de uma análise importada: @autor + início da legenda (ou o nome da pasta). */
+  const tituloImportada = (meta: { titulo?: string; autor?: string; descricao?: string }, pasta: string): string => {
+    const legenda = (meta.descricao ?? '').split(/\r?\n/).map((l) => l.trim()).find((l) => l.length > 3) ?? ''
+    const base = meta.titulo && !/^Video by /i.test(meta.titulo) ? meta.titulo : legenda ? legenda.slice(0, 70) + (legenda.length > 70 ? '…' : '') : basename(pasta)
+    return `${meta.autor ? `@${meta.autor} · ` : ''}${base}`.slice(0, 120)
+  }
+  const lerMeta = (p: string): { fonte?: string; titulo?: string; data?: string; autor?: string; descricao?: string } => {
+    try {
+      return JSON.parse(lerTexto(join(p, 'meta.json'))) as ReturnType<typeof lerMeta>
+    } catch {
+      return {}
+    }
+  }
+  /** As análises feitas fora desta página (referencias-video, outras sessões) entram na Biblioteca. */
+  const sincronizar = (): void => {
+    const ja = repo.pastasVideo()
+    for (const p of pastasAnalise(dirAnalises)) {
+      // Pasta de uma análise feita aqui (rev-<id>-…): liga-a à análise em vez de criar outra.
+      const rev = basename(p).match(/^rev-(\d+)-/)
+      const dona = rev ? repo.obter(Number(rev[1])) : null
+      if (dona && dona.tipo === 'video' && !dona.pastaVideo) {
+        repo.apagarImportada(p)
+        mudar(dona.id, { pastaVideo: p })
+        continue
+      }
+      if (ja.has(p.toLowerCase())) continue
+      const meta = lerMeta(p)
+      const data = /^\d{4}-\d{2}-\d{2}/.test(meta.data ?? '') ? `${meta.data!.slice(0, 10)} 12:00:00` : new Date(statSync(p).mtimeMs).toISOString().slice(0, 19).replace('T', ' ')
+      repo.importar({ alvo: meta.fonte ?? p, nome: tituloImportada(meta, p), pastaVideo: p, criadoEm: data })
+    }
+    // Títulos das importadas antigas refeitos com a regra atual (só as que ainda não têm relatório).
+    for (const a of repo.todas()) if (a.origem === 'importada' && !a.relatorio && a.pastaVideo) {
+      const t = tituloImportada(lerMeta(a.pastaVideo), a.pastaVideo)
+      if (t !== a.nome) repo.renomear(a.id, t)
+    }
+  }
+  /** Miniaturas em falta (vídeos sem planos extraídos, ou com o 1.º plano escuro): uma imagem representativa com o ffmpeg, em segundo plano. */
+  let aGerarMiniaturas = false
+  const gerarMiniaturas = async (pastas: string[]): Promise<void> => {
+    if (aGerarMiniaturas) return
+    aGerarMiniaturas = true
+    let feitas = 0
+    try {
+      for (const p of pastas) {
+        const v = join(p, 'video.mp4')
+        const t = join(p, 'miniatura.jpg')
+        if (!existsSync(v) || existsSync(t)) continue
+        await new Promise<void>((ok) => {
+          // "thumbnail" escolhe o frame mais representativo dos primeiros ~100; salta o 1.º segundo (muitas vezes preto).
+          const f = spawn(process.env.FFMPEG ?? 'ffmpeg', ['-v', 'error', '-ss', '1', '-i', v, '-vf', 'thumbnail,scale=480:-2', '-frames:v', '1', '-y', t], { shell: false, windowsHide: true, stdio: 'ignore' })
+          const fim = setTimeout(() => f.kill(), 20_000)
+          f.on('error', () => (clearTimeout(fim), ok()))
+          f.on('close', () => (clearTimeout(fim), ok()))
+        })
+        if (existsSync(t)) feitas++
+      }
+    } finally {
+      aGerarMiniaturas = false
+    }
+    // Avisa a Biblioteca para voltar a ler (qualquer análise pronta serve de sinal).
+    const qualquer = repo.todas().find((a) => a.estado === 'pronto')
+    if (feitas && qualquer) d.emitir({ tipo: 'mudou', analise: qualquer })
+  }
+
+  const primeiraImagem = (pasta: string): string | null => {
+    const mini = join(pasta, 'miniatura.jpg')
+    if (existsSync(mini)) return mini
+    const shots = join(pasta, 'shots')
+    try {
+      const fs = readdirSync(shots).sort()
+      // shot_001_first.jpg = primeira imagem do primeiro plano; shot_001.jpg às vezes é uma tira de 3.
+      const f = fs.find((x) => /^shot_\d+_first\.jpg$/i.test(x)) ?? fs.find((x) => /^shot_\d+\.jpg$/i.test(x)) ?? fs.find((x) => /\.jpe?g$/i.test(x))
+      return f ? join(shots, f) : null
+    } catch {
+      return null
+    }
+  }
+  const resumoImportada = (pasta: string): string => {
+    try {
+      const m = JSON.parse(lerTexto(join(pasta, 'meta.json'))) as { descricao?: string }
+      if (m.descricao) return m.descricao.replace(/\s+/g, ' ').slice(0, 260)
+    } catch {
+      // sem descrição
+    }
+    return lerTexto(join(pasta, 'summary.txt')).replace(/\s+/g, ' ').slice(0, 260)
+  }
+  const paraItem = (a: Analise): ItemBiblioteca => {
+    const pv = a.pastaVideo && existsSync(a.pastaVideo) ? a.pastaVideo : null
+    const img = pv ? primeiraImagem(pv) : null
+    const temVideo = !!pv && existsSync(join(pv, 'video.mp4'))
+    return {
+      ...a,
+      miniatura: img ? d.miniatura(img) : '',
+      duracaoSeg: pv ? duracaoDoLog(lerTexto(join(pv, 'job.log'))) : null,
+      resumo: a.relatorio ? resumoDoRelatorio(a.relatorio) : pv ? resumoImportada(pv) : a.erro ?? '',
+      video: temVideo ? `elite-rev://video/${a.id}` : null,
+    }
+  }
+
+  d.ipcMain.handle('reverse:biblioteca', () => {
+    sincronizar()
+    const lista = repo.todas().filter((a) => a.estado === 'pronto' || a.estado === 'erro')
+    void gerarMiniaturas(lista.map((a) => a.pastaVideo).filter((p): p is string => !!p))
+    return lista.map(paraItem)
+  })
+  d.ipcMain.handle('reverse:gerarRelatorio', (_e, x: unknown) => {
+    const id = idValido(x)
+    const a = repo.obter(id)
+    if (!a) throw new Error('Análise não encontrada.')
+    if (atual?.id === id || fila.includes(id)) return a
+    const r = mudar(id, { estado: 'fila', passo: 'Em fila', erro: null })
+    fila.push(id)
+    void proximo()
+    return r
+  })
+
   d.ipcMain.handle('reverse:listar', () => repo.listar())
   d.ipcMain.handle('reverse:detetar', (_e, alvo: unknown) => (typeof alvo === 'string' ? detetarTipo(alvo) : null))
   d.ipcMain.handle('reverse:analisar', (_e, alvo: unknown, foco: unknown, tipo: unknown) => {
@@ -377,4 +557,14 @@ export function registarReverse(d: DepsReverse): void {
     void d.abrirPasta(d.pastaRecriados)
     return { ok: true, mensagem: `O Craft Anything está a recriar em ${d.pastaRecriados} (registo em ${basename(log)}).` }
   })
+
+  return {
+    /** Caminho do video.mp4 de uma análise (para o protocolo elite-rev://). Só dentro da biblioteca. */
+    videoDe(id: number): string | null {
+      const a = repo.obter(id)
+      if (!a?.pastaVideo) return null
+      const f = join(a.pastaVideo, 'video.mp4')
+      return existsSync(f) ? f : null
+    },
+  }
 }

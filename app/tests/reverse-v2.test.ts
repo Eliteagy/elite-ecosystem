@@ -13,7 +13,7 @@ const novo = (): SqliteRepo => {
 
 describe('migração 17', () => {
   it('é a última e mantém os dados da tabela antiga', () => {
-    expect(MIGRACOES[MIGRACOES.length - 1]!.versao).toBe(17)
+    expect(MIGRACOES.some((m) => m.versao === 17)).toBe(true)
     const r = novo()
     const rv = new RepoReverse(r.conexao)
     const a = rv.criar({ alvo: 'Remax', tipo: 'anuncios', nome: 'Anúncios · Remax', foco: '' })

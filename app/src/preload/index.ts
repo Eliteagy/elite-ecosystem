@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ApiAdscale, EventoOperario } from '../shared/tipos'
 import type { EventoCopiloto } from '../shared/copiloto'
 import type { EventoPesquisa, EventoReverse } from '../shared/pesquisa'
+import type { EventoEmails } from '../shared/emails'
 
 const api: ApiAdscale = {
   spy: {
@@ -139,6 +140,22 @@ const api: ApiAdscale = {
       ipcRenderer.on('reverse:evento', h)
       return () => {
         ipcRenderer.removeListener('reverse:evento', h)
+      }
+    },
+  },
+  emails: {
+    estado: () => ipcRenderer.invoke('emails:estado'),
+    verificar: (e) => ipcRenderer.invoke('emails:verificar', e),
+    lista: (t) => ipcRenderer.invoke('emails:lista', t),
+    parar: () => ipcRenderer.invoke('emails:parar'),
+    historico: () => ipcRenderer.invoke('emails:historico'),
+    exportar: () => ipcRenderer.invoke('emails:exportar'),
+    limpar: () => ipcRenderer.invoke('emails:limpar'),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoEmails): void => cb(ev)
+      ipcRenderer.on('emails:evento', h)
+      return () => {
+        ipcRenderer.removeListener('emails:evento', h)
       }
     },
   },

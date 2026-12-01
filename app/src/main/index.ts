@@ -36,6 +36,7 @@ import { registarElite } from './elite/servico'
 import { dataUriDe, registarConteudo } from './conteudo/servico'
 import { registarPesquisa } from './pesquisa/servico'
 import { registarReverse } from './reverse/servico'
+import { registarEmails } from './emails/servico'
 
 const dev = !app.isPackaged
 
@@ -583,6 +584,21 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     const f = u.hostname === 'video' && Number.isInteger(id) ? reverse.videoDe(id) : null
     if (!f) return new Response('not found', { status: 404 })
     return net.fetch(pathToFileURL(f).toString(), { headers: req.headers })
+  })
+
+  // ---- Elite Ecosystem: Agência → Verificar emails (Reacher no Docker, só localhost) ----
+  registarEmails({
+    ipcMain,
+    db: repo.conexao,
+    lerConfig: (c) => repo.lerConfig(c),
+    gravarConfig: (c, v) => repo.gravarConfig(c, v),
+    emitir: (e) => janela?.webContents.send('emails:evento', e),
+    guardarCsv: async (nome, conteudo) => {
+      const r = await dialog.showSaveDialog(janela ?? undefined!, { title: 'Exportar emails verificados', defaultPath: join(app.getPath('documents'), nome), filters: [{ name: 'CSV', extensions: ['csv'] }] })
+      if (r.canceled || !r.filePath) return null
+      writeFileSync(r.filePath, conteudo, 'utf8')
+      return r.filePath
+    },
   })
 
   // ---- Elite Ecosystem: Conteúdo (hooks de anúncios, estratégias, carrosséis) ----

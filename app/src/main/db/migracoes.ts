@@ -646,4 +646,17 @@ CREATE TABLE IF NOT EXISTS vigia (
 );
 `,
   },
+  {
+    // Agência → Verificar emails (Reacher): o último resultado de cada email. Só tabela nova.
+    versao: 18,
+    nome: 'email_check_v1',
+    sql: `
+CREATE TABLE IF NOT EXISTS email_check (
+  email TEXT PRIMARY KEY,
+  estado TEXT NOT NULL CHECK (estado IN ('safe','risky','invalid','unknown')),
+  motivos TEXT NOT NULL DEFAULT '[]',
+  verificado_em TEXT NOT NULL
+);
+`,
+  },
 ]

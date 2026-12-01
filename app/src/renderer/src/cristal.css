@@ -232,3 +232,21 @@ body.glass .app.cristal .pq-input { -webkit-backdrop-filter: blur(24px); backdro
 .bib-sel { position: absolute; top: 10px; left: 10px; z-index: 2; width: 30px; height: 30px; border-radius: 99px; display: grid; place-items: center; font-weight: 700; background: rgba(0, 0, 0, 0.55); border: 2px solid rgba(255, 255, 255, 0.7); color: #fff; }
 .bib-card.escolhido .bib-sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .bib .tend-filtros { flex-wrap: wrap; }
+
+/* Agência → Verificar emails */
+.em-grid { grid-template-columns: minmax(0, 1fr) 360px; margin-bottom: 16px; }
+.em-entrada { display: flex; flex-direction: column; gap: 8px; }
+.em-entrada h3, .em-legenda h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.em-entrada textarea { resize: vertical; min-height: 110px; }
+.em-linha { display: flex; gap: 10px; align-items: center; }
+.em-linha .sp { flex: 1; }
+.em-ficheiro { position: relative; overflow: hidden; cursor: pointer; }
+.em-ficheiro input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.em-prog { display: flex; flex-direction: column; gap: 6px; }
+.em-prog .bar { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.em-prog .bar i { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.7); }
+.em-legenda { display: flex; flex-direction: column; gap: 10px; }
+.em-legenda p { margin: 0; font-size: 13px; color: var(--fg-soft); }
+.em-res { display: flex; flex-direction: column; gap: 12px; }
+.em-tab { width: 100%; }
+.em-tab td:first-child { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }

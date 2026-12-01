@@ -19,6 +19,7 @@ export const DIC = {
   'nav.research': { pt: 'Pesquisa', en: 'Research' },
   'nav.reverse': { pt: 'Analisar', en: 'Analyse' },
   'nav.reverseLib': { pt: 'Biblioteca', en: 'Library' },
+  'nav.emails': { pt: 'Verificar emails', en: 'Verify emails' },
   'sec.reverse': { pt: 'Engenharia reversa', en: 'Reverse engineering' },
   'nav.crm': { pt: 'CRM', en: 'CRM' },
   'nav.agents': { pt: 'Agent Floor', en: 'Agent Floor' },

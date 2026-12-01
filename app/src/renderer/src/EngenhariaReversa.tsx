@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react'
-import { FolderOpen, Hammer, Paperclip, Square, Trash2 } from 'lucide-react'
-import { NOME_TIPO_ALVO, TIPOS_ALVO, type Analise, type Ferramenta, type TipoAlvo } from '../../shared/pesquisa'
+import { Download, FolderOpen, Hammer, Paperclip, Square, Trash2 } from 'lucide-react'
+import { NOME_TIPO_ALVO, TIPOS_ENTRADA, type Analise, type Ferramenta, type TipoAlvo } from '../../shared/pesquisa'
 import { copiar, msgErro } from './ConteudoUI'
 import { MarkdownSeguro } from './MarkdownSeguro'
+import { VigiarSites } from './VigiarSites'
+
+/** O que se escreve na caixa, conforme o tipo escolhido. */
+const DICA: Partial<Record<TipoAlvo, string>> = {
+  anuncios: 'Nome da marca (ex.: KW Portugal) ou link da página / da Biblioteca de Anúncios',
+  funil: 'Link do anúncio ou da landing page onde o funil começa',
+  app: 'Escolhe o ficheiro (.exe, .apk, app Electron…)',
+}
+const FOCO: Partial<Record<TipoAlvo, string>> = {
+  anuncios: 'Foco (opcional): ex. só anúncios de angariação, só vídeo, país Brasil',
+  funil: 'Foco (opcional): ex. onde perdem leads, que dados pedem, que tracking usam',
+}
 
 /**
  * Elite Ecosystem → Engenharia reversa. Cola um link (site, reel, TikTok, YouTube) ou escolhe um ficheiro
@@ -31,7 +43,7 @@ export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }
   useEffect(() => {
     window.api.reverse.listar().then((l) => {
       setLista(l)
-      setSel(l.find((a) => a.origem !== 'importada')?.id ?? null)
+      setSel(l.find((a) => a.origem === 'app')?.id ?? null)
     }).catch((e) => setErro(msgErro(e)))
     window.api.reverse.ferramentas().then(setFerr).catch(() => {})
     return window.api.reverse.aoEvento((e) => setLista((l) => (l.some((x) => x.id === e.analise.id) ? l.map((x) => (x.id === e.analise.id ? e.analise : x)) : [e.analise, ...l])))
@@ -68,6 +80,17 @@ export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }
     setLista(l)
     setSel(l[0]?.id ?? null)
   }
+  const importar = async (): Promise<void> => {
+    setErro(null)
+    setInfo(null)
+    try {
+      const r = await window.api.reverse.importarGuardados()
+      if (!r) return
+      setInfo(r.encontrados ? `${r.encontrados} guardados encontrados (${r.fonte}), ${r.novos} novos na Biblioteca. As fichas (miniatura, legenda, duração) vão chegando em segundo plano.` : 'Não encontrei guardados neste ficheiro. Escolhe o .zip da exportação (ou o saved_posts.json).')
+    } catch (e) {
+      setErro(msgErro(e))
+    }
+  }
   const fazerRecriar = async (a: Analise): Promise<void> => {
     const r = await window.api.reverse.recriar(a.id, recriar).catch((e) => ({ ok: false, mensagem: msgErro(e) }))
     if (r.ok) setInfo(r.mensagem)
@@ -75,7 +98,7 @@ export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }
   }
   const atual = lista.find((x) => x.id === sel) ?? null
   // Aqui só o que está a correr e as 3 últimas; o resto vive na Biblioteca.
-  const daqui = lista.filter((a) => a.origem !== 'importada')
+  const daqui = lista.filter((a) => a.origem === 'app')
   const recentes = [...daqui.filter((a) => a.estado === 'fila' || a.estado === 'a-correr'), ...daqui.filter((a) => a.estado === 'pronto' || a.estado === 'erro').slice(0, 3)]
   const usadas = new Set(tipoFinal ? ferr.filter((f) => f.tipos.includes(tipoFinal)).map((f) => f.id) : [])
 
@@ -84,23 +107,24 @@ export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }
       <header className="tend-h">
         <div>
           <h1>Engenharia reversa</h1>
-          <p className="mut">Cola um link de site, app ou vídeo, ou escolhe um ficheiro. As ferramentas analisam tudo sozinhas e entregam um relatório detalhado, guardado no vault.</p>
+          <p className="mut">Cola um link de site, vídeo, funil ou o nome de uma marca, ou escolhe um ficheiro. As ferramentas analisam tudo sozinhas e entregam um relatório detalhado, guardado no vault.</p>
         </div>
+        <button type="button" className="btn" title="Exportação do Instagram (Centro de Contas → Transferir as tuas informações → Guardados, formato JSON) ou do TikTok" onClick={() => void importar()}><Download size={15} /> Importar guardados</button>
       </header>
 
       <section className="card rv-entrada" onDragOver={(e) => e.preventDefault()}>
         <div className="rv-linha">
-          <input className="inp" placeholder="https://… (site, reel, TikTok, YouTube) ou caminho de um ficheiro" value={alvo} onChange={(e) => { setAlvo(e.target.value); setTipoManual(null) }} onKeyDown={(e) => { if (e.key === 'Enter' && alvo.trim()) void analisar() }} aria-label="Link ou ficheiro" />
+          <input className="inp" placeholder={(tipoFinal && DICA[tipoFinal]) || 'https://… (site, reel, TikTok, YouTube, anúncio) ou caminho de um ficheiro'} value={alvo} onChange={(e) => { setAlvo(e.target.value); setTipoManual(null) }} onKeyDown={(e) => { if (e.key === 'Enter' && alvo.trim()) void analisar() }} aria-label="Link ou ficheiro" />
           <button type="button" className="btn" onClick={() => void escolher()}><Paperclip size={15} /> Ficheiro</button>
           <button type="button" className="btn pri big" disabled={!alvo.trim()} onClick={() => void analisar()}>Analisar</button>
         </div>
         <div className="rv-linha">
           <div className="seg" role="radiogroup" aria-label="Tipo">
-            {TIPOS_ALVO.map((t) => (
+            {TIPOS_ENTRADA.map((t) => (
               <button key={t} type="button" role="radio" aria-checked={tipoFinal === t} className={tipoFinal === t ? 'on' : ''} onClick={() => setTipoManual(t)}>{NOME_TIPO_ALVO[t]}{tipo === t && !tipoManual ? ' · detetado' : ''}</button>
             ))}
           </div>
-          <input className="inp rv-foco" maxLength={500} placeholder="Foco (opcional): ex. como captam leads, que stack usam, porque é que o hook prende" value={foco} onChange={(e) => setFoco(e.target.value)} />
+          <input className="inp rv-foco" maxLength={500} placeholder={(tipoFinal && FOCO[tipoFinal]) || 'Foco (opcional): ex. como captam leads, que stack usam, porque é que o hook prende'} value={foco} onChange={(e) => setFoco(e.target.value)} />
         </div>
         <div className="rv-ferr">
           <span className="mut small">A trabalhar para ti:</span>
@@ -112,6 +136,8 @@ export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }
 
       {erro && <p className="err" role="alert">{erro}</p>}
       {info && <p className="mut small" role="status">{info}</p>}
+
+      <VigiarSites />
 
       <div className="cnt-grid2 rv-grid">
         <section className="card rv-rel">

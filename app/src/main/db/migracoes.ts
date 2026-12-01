@@ -599,4 +599,51 @@ ALTER TABLE reverse_analise ADD COLUMN origem TEXT NOT NULL DEFAULT 'app';
 CREATE UNIQUE INDEX IF NOT EXISTS ux_reverse_pasta_video ON reverse_analise(pasta_video) WHERE pasta_video IS NOT NULL;
 `,
   },
+  {
+    // Engenharia reversa v2: tipos novos (anúncios de uma marca, funil, comparação), guardados importados com
+    // ficha rápida (miniatura, duração, descrição) e sites vigiados. O SQLite não muda um CHECK: a tabela é
+    // refeita e os dados copiados por inteiro.
+    versao: 17,
+    nome: 'reverse_v2',
+    sql: `
+CREATE TABLE reverse_analise_v2 (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  alvo TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('video','site','app','anuncios','funil','comparacao')),
+  nome TEXT NOT NULL DEFAULT '',
+  foco TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'fila' CHECK (estado IN ('fila','a-correr','pronto','erro')),
+  passo TEXT NOT NULL DEFAULT '',
+  relatorio TEXT NOT NULL DEFAULT '',
+  pasta TEXT,
+  erro TEXT,
+  custo_usd REAL,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  acabado_em TEXT,
+  pasta_video TEXT,
+  origem TEXT NOT NULL DEFAULT 'app',
+  miniatura TEXT,
+  duracao_seg INTEGER,
+  descricao TEXT NOT NULL DEFAULT ''
+);
+INSERT INTO reverse_analise_v2 (id, alvo, tipo, nome, foco, estado, passo, relatorio, pasta, erro, custo_usd, criado_em, acabado_em, pasta_video, origem)
+  SELECT id, alvo, tipo, nome, foco, estado, passo, relatorio, pasta, erro, custo_usd, criado_em, acabado_em, pasta_video, origem FROM reverse_analise;
+DROP TABLE reverse_analise;
+ALTER TABLE reverse_analise_v2 RENAME TO reverse_analise;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_reverse_pasta_video ON reverse_analise(pasta_video) WHERE pasta_video IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_reverse_guardado ON reverse_analise(alvo) WHERE origem = 'guardado';
+CREATE TABLE IF NOT EXISTS vigia (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  url TEXT NOT NULL UNIQUE,
+  nome TEXT NOT NULL DEFAULT '',
+  intervalo_dias INTEGER NOT NULL DEFAULT 7,
+  ativo INTEGER NOT NULL DEFAULT 1,
+  ultimo_em TEXT,
+  ultimo_hash TEXT,
+  ultima_mudanca_em TEXT,
+  erro TEXT,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`,
+  },
 ]

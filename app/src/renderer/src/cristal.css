@@ -214,3 +214,21 @@ body.glass .app.cristal .pq-input { -webkit-backdrop-filter: blur(24px); backdro
 .apa-cor.on { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.16); box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.35); }
 .apa-vidro { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--fg-soft); font-size: 13px; }
 .apa-vidro input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* Engenharia reversa v2: vigiar sites, comparar */
+.vg { margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px; }
+.vg h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+.vg-novo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.vg-novo .inp:first-child { flex: 1; min-width: 260px; height: 40px; }
+.vg-novo select { width: 190px; height: 40px; }
+.vg-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.vg-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.vg-lista li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vg-lista b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bib-comp { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; padding: 12px; flex-wrap: wrap; }
+.bib-comp .inp { flex: 1; min-width: 260px; height: 40px; }
+.bib-card { position: relative; }
+.bib-card.escolhido { border-color: var(--accent) !important; box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.5), 0 0 24px rgba(var(--accent-rgb), 0.3); }
+.bib-sel { position: absolute; top: 10px; left: 10px; z-index: 2; width: 30px; height: 30px; border-radius: 99px; display: grid; place-items: center; font-weight: 700; background: rgba(0, 0, 0, 0.55); border: 2px solid rgba(255, 255, 255, 0.7); color: #fff; }
+.bib-card.escolhido .bib-sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.bib .tend-filtros { flex-wrap: wrap; }

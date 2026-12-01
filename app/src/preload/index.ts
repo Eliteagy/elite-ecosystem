@@ -128,6 +128,12 @@ const api: ApiAdscale = {
     ferramentas: () => ipcRenderer.invoke('reverse:ferramentas'),
     biblioteca: () => ipcRenderer.invoke('reverse:biblioteca'),
     gerarRelatorio: (id) => ipcRenderer.invoke('reverse:gerarRelatorio', id),
+    importarGuardados: () => ipcRenderer.invoke('reverse:importarGuardados'),
+    comparar: (a, b, foco) => ipcRenderer.invoke('reverse:comparar', a, b, foco),
+    vigias: () => ipcRenderer.invoke('reverse:vigias'),
+    vigiar: (url, dias) => ipcRenderer.invoke('reverse:vigiar', url, dias),
+    deixarDeVigiar: (id) => ipcRenderer.invoke('reverse:deixarDeVigiar', id),
+    verificarAgora: (id) => ipcRenderer.invoke('reverse:verificarAgora', id),
     aoEvento: (cb) => {
       const h = (_e: unknown, ev: EventoReverse): void => cb(ev)
       ipcRenderer.on('reverse:evento', h)

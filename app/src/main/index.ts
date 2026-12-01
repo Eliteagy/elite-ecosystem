@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeImage, net, protocol, safeStorage, session, shell, webContents } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, net, Notification, protocol, safeStorage, session, shell, webContents } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -559,6 +559,13 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
       return r.canceled ? null : (r.filePaths[0] ?? null)
     },
     pastaRecriados: join(app.getPath('documents'), 'Elite Ecosystem', 'Recriados'),
+    escolherExportacao: async () => {
+      const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Exportação do Instagram ou do TikTok (.zip ou .json)', properties: ['openFile'], filters: [{ name: 'Exportação', extensions: ['zip', 'json'] }] })
+      return r.canceled ? null : (r.filePaths[0] ?? null)
+    },
+    notificar: (titulo, corpo) => {
+      if (Notification.isSupported()) new Notification({ title: titulo, body: corpo }).show()
+    },
     miniatura: (f) => {
       try {
         const img = nativeImage.createFromPath(f)

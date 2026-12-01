@@ -86,9 +86,8 @@ describe('engenharia reversa', () => {
 })
 
 describe('biblioteca da engenharia reversa', () => {
-  it('migração 16 é a última e só acrescenta colunas', () => {
-    const m = MIGRACOES[MIGRACOES.length - 1]!
-    expect(m.versao).toBe(16)
+  it('migração 16 só acrescenta colunas', () => {
+    const m = MIGRACOES.find((x) => x.versao === 16)!
     expect(m.sql).not.toMatch(/DROP|DELETE/i)
   })
   it('duração e resumo', () => {

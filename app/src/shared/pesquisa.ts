@@ -25,9 +25,11 @@ export type EventoPesquisa =
   | { tipo: 'ferramenta'; conversa: string; nome: string }
   | { tipo: 'fim'; conversa: string; mensagem: MensagemPesquisa | null; erro?: string }
 
-export const TIPOS_ALVO = ['video', 'site', 'app'] as const
+export const TIPOS_ALVO = ['video', 'site', 'app', 'anuncios', 'funil', 'comparacao'] as const
+/** Os tipos que se escolhem na caixa de entrada (a comparação faz-se na Biblioteca). */
+export const TIPOS_ENTRADA = ['video', 'site', 'app', 'anuncios', 'funil'] as const
 export type TipoAlvo = (typeof TIPOS_ALVO)[number]
-export const NOME_TIPO_ALVO: Record<TipoAlvo, string> = { video: 'Vídeo', site: 'Site', app: 'App / programa' }
+export const NOME_TIPO_ALVO: Record<TipoAlvo, string> = { video: 'Vídeo', site: 'Site', app: 'App / programa', anuncios: 'Anúncios', funil: 'Funil', comparacao: 'Comparação' }
 
 export type EstadoAnalise = 'fila' | 'a-correr' | 'pronto' | 'erro'
 
@@ -48,8 +50,12 @@ export interface Analise {
   acabadoEm: string | null
   /** Pasta da análise do vídeo (referencias-video), quando é um vídeo. */
   pastaVideo: string | null
-  /** 'app' = feita aqui; 'importada' = veio da biblioteca Analises (só ficha até gerar o relatório). */
-  origem: 'app' | 'importada'
+  /** 'app' = feita aqui; 'importada' = pasta Analises; 'guardado' = guardado do Instagram/TikTok (ficha rápida); 'vigia' = mudança num site vigiado. */
+  origem: OrigemAnalise
+  /** Ficha rápida (guardados): capa (ficheiro local da miniatura), duração e descrição do post. */
+  capa: string | null
+  duracaoSeg: number | null
+  descricao: string
 }
 
 /** Um cartão da Biblioteca. */
@@ -60,6 +66,25 @@ export interface ItemBiblioteca extends Analise {
   resumo: string
   /** URL elite-rev:// para tocar o vídeo dentro da app. */
   video: string | null
+}
+
+export type OrigemAnalise = 'app' | 'importada' | 'guardado' | 'vigia'
+
+export interface Vigia {
+  id: number
+  url: string
+  nome: string
+  intervaloDias: number
+  ativo: boolean
+  ultimoEm: string | null
+  ultimaMudancaEm: string | null
+  erro: string | null
+}
+
+export interface ResultadoImportacao {
+  encontrados: number
+  novos: number
+  fonte: 'instagram' | 'tiktok' | 'desconhecida'
 }
 
 export type EventoReverse = { tipo: 'mudou'; analise: Analise }
@@ -95,6 +120,12 @@ export interface ApiPesquisa {
     ferramentas(): Promise<Ferramenta[]>
     biblioteca(): Promise<ItemBiblioteca[]>
     gerarRelatorio(id: number): Promise<Analise>
+    importarGuardados(): Promise<ResultadoImportacao | null>
+    comparar(a: number, b: number, foco: string): Promise<Analise>
+    vigias(): Promise<Vigia[]>
+    vigiar(url: string, intervaloDias: number): Promise<Vigia[]>
+    deixarDeVigiar(id: number): Promise<Vigia[]>
+    verificarAgora(id: number): Promise<Vigia[]>
     aoEvento(cb: (e: EventoReverse) => void): () => void
   }
 }

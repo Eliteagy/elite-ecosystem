@@ -175,6 +175,9 @@ export interface DepsReverse {
   pastaRecriados: string
 }
 
+/** Quanto esperar pela análise visual do rea-video antes de seguir só com a transcrição. */
+export const ESPERA_MAX_VIDEO_MS = 10 * 60_000
+
 export const CRAFT_CLI = process.env.CRAFT_ANYTHING_CLI ?? join(homedir(), 'Documents', 'apps e wb sites ai', 'Elite Agency', 'Apollo OB Memoria', '20 - Resources', 'AI Tools', 'craft-anything', 'v0.6.1', 'craft-anything-0.6.1-windows-x64-portable', 'craft-anything-cli.exe')
 
 const idValido = (v: unknown): number => {
@@ -205,19 +208,28 @@ export function registarReverse(d: DepsReverse): void {
       const nome = `rev-${a.id}-${slug(a.nome).slice(0, 30)}`
       await c.chamar('analisar', { fonte: a.alvo, nome })
       const t0 = Date.now()
-      // Pode demorar minutos (download + planos + separação de voz/música). Sem gastar o Claude a esperar.
+      // Download + planos + voz/música demoram minutos; o passo das legendas (OCR) do rea-video pode levar
+      // 40 min neste PC. Sem gastar o Claude a esperar: ao fim de ESPERA_MAX_VIDEO_MS segue com o que existe.
+      let completo = false
+      let log = ''
       for (;;) {
         if (ac.signal.aborted) throw new Error('Parado.')
-        if (Date.now() - t0 > 40 * 60_000) throw new Error('A análise do vídeo demorou mais de 40 minutos.')
-        const e = JSON.parse(await c.chamar('estado', { nome })) as { fase?: string; pronto?: boolean; erro?: string | null }
+        const e = JSON.parse(await c.chamar('estado', { nome })) as { fase?: string; pronto?: boolean; erro?: string | null; log?: string }
         if (e.erro) throw new Error(`referencias-video: ${String(e.erro).slice(0, 200)}`)
-        if (e.pronto) break
+        log = e.log ?? log
+        if (e.pronto) {
+          completo = true
+          break
+        }
+        if (Date.now() - t0 > ESPERA_MAX_VIDEO_MS) break
         mudar(a.id, { passo: `A analisar o vídeo: ${e.fase ?? '…'}` })
         await new Promise((r) => setTimeout(r, 10_000))
       }
       mudar(a.id, { passo: 'A transcrever' })
-      const transcricao = await c.chamar('transcricao', { nome, transcrever_agora: true }, 30 * 60_000).catch(() => '(sem transcrição)')
-      const ficha = await c.chamar('ficha', { nome }, 60_000).catch(() => '(sem ficha)')
+      const transcricao = await c.chamar('transcricao', { nome, transcrever_agora: true }, 15 * 60_000).catch(() => '(sem transcrição)')
+      const ficha = completo
+        ? await c.chamar('ficha', { nome }, 60_000).catch(() => '(sem ficha)')
+        : `(análise visual incompleta: o rea-video ainda estava no passo das legendas; usa a transcrição e diz no relatório o que não foi visto)\nRegisto da análise:\n${log.slice(-3000)}`
       return `FICHA TÉCNICA (rea-video):\n${ficha.slice(0, 30_000)}\n\nTRANSCRIÇÃO:\n${transcricao.slice(0, 30_000)}`
     } finally {
       c.fechar()

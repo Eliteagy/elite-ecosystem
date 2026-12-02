@@ -18,13 +18,23 @@ export interface Cliente {
 
 const CLIENTES_BASE: Cliente[] = [
   { id: 'elite', nome: 'Elite Agency', nicho: 'marca pessoal para consultores imobiliários', publico: 'Consultores imobiliários em Portugal que querem mais angariações e notoriedade', oferta: 'Presença digital completa: vídeos, redes e sistema de leads', tom: 'Direto, premium, confiante, sem jargão' },
-  { id: 'vitor', nome: 'Vitor Agostinho', nicho: 'imobiliário (angariação)', publico: 'Proprietários no Montijo e arredores que pensam vender a casa', oferta: 'Avaliação gratuita e venda com estratégia própria', tom: 'Confiante, cinematográfico, próximo do proprietário' },
+  { id: 'goncalo', nome: 'Gonçalo Ramos', nicho: 'vendas e negócio (cofundador da Elite Agency)', publico: 'Consultores imobiliários e empreendedores em Portugal que querem vender mais', oferta: 'Método de vendas e presença digital da Elite Agency', tom: 'Direto, prático, próximo, focado em resultados' },
+  { id: 'goldrajch', nome: 'Goldrajch', nicho: 'marketing digital e marcas (marca pessoal do Gui, @goldrajch_)', publico: 'Jovens 18-30 em Portugal interessados em marcas, negócio e redes sociais, sobretudo não-seguidores', oferta: 'Análises de como as marcas cresceram no digital e aulas de marca e comunicação', tom: 'Leve, natural, a falar para a câmara, curioso e confiante' },
 ]
 const LS_CLIENTES = 'elite-clientes'
+const LS_CLIENTES_VERSAO = 'elite-clientes-v'
+const VERSAO_CLIENTES = 2 // v2 (02/12/2026): sai o Vitor, entram o Gonçalo Ramos e o Goldrajch
 export const lerClientes = (): Cliente[] => {
   try {
     const v = JSON.parse(localStorage.getItem(LS_CLIENTES) ?? 'null') as Cliente[] | null
-    return Array.isArray(v) && v.length ? v : CLIENTES_BASE
+    if (!Array.isArray(v) || !v.length) return CLIENTES_BASE
+    if (Number(localStorage.getItem(LS_CLIENTES_VERSAO) ?? 1) >= VERSAO_CLIENTES) return v
+    const semVitor = v.filter((c) => c.id !== 'vitor')
+    const novos = CLIENTES_BASE.filter((b) => !semVitor.some((c) => c.id === b.id))
+    const lista = [...semVitor, ...novos]
+    localStorage.setItem(LS_CLIENTES, JSON.stringify(lista))
+    localStorage.setItem(LS_CLIENTES_VERSAO, String(VERSAO_CLIENTES))
+    return lista
   } catch {
     return CLIENTES_BASE
   }

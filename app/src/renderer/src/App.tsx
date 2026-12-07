@@ -71,7 +71,18 @@ function Logo({ espaco }: { espaco: Espaco }) {
 
 function Shell() {
   const { t, lang, setLang } = useT()
-  const [tela, setTela] = useState<Tela>('review')
+  // Abre no último ecrã usado (antes abria sempre em Anúncios → Rever).
+  const [tela, setTela] = useState<Tela>(() => {
+    const g = lerLS('asai-tela') as Tela | null
+    return g && g in NAME_KEY ? g : 'trends'
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('asai-tela', tela)
+    } catch {
+      /* sem localStorage */
+    }
+  }, [tela])
   const [espacos, setEspacos] = useState<EspacoComMarcas[]>([])
   const [espacoId, setEspacoId] = useState<number | null>(null)
   const [menu, setMenu] = useState(false)

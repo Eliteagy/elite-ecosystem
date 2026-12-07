@@ -30,18 +30,18 @@ import { Descarregar } from './Descarregar'
 import { AgentFloor, Crm } from './Local'
 import type { Tendencia } from '../../shared/elite'
 
-type Tela = 'review' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'hooks' | 'strategies' | 'carousels' | 'research' | 'reverse' | 'reverseLib' | 'emails' | 'crm' | 'agents' | 'clientContent' | 'publish' | 'download'
+type Tela = 'review' | 'campaigns' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'hooks' | 'strategies' | 'carousels' | 'research' | 'reverse' | 'reverseLib' | 'emails' | 'crm' | 'agents' | 'clientContent' | 'publish' | 'download'
 type EspacoComMarcas = Espaco & { marcas: Marca[] }
 
 const LOGOS: Record<string, string> = { 'Elite Agency': golfista }
 const CAMPS_VAZIOS: Record<string, string[]> = { 'Espaço Terceiro': ['Student founders'], 'Espaço Segundo': ['Consultores imobiliários'] }
 const ICO: Record<string, ReactNode> = {
-  review: <ClipboardCheck />, ads: <LayoutGrid />, performance: <ChartColumn />, create: <Plus />, scripts: <FileText />,
+  review: <ClipboardCheck />, campaigns: <Megaphone />, ads: <LayoutGrid />, performance: <ChartColumn />, create: <Plus />, scripts: <FileText />,
   templates: <PanelsTopLeft />, winners: <Trophy />, spy: <Search />, brand: <Clock />, costs: <Wallet />, links: <Link2 />, settings: <SettingsIcon />,
   trends: <Flame />, viral: <PenLine />, hooks: <Zap />, strategies: <CalendarDays />, carousels: <GalleryHorizontal />, research: <Globe />, reverse: <ScanSearch />, reverseLib: <Library />, emails: <MailCheck />, crm: <Users />, agents: <Bot />, clientContent: <Clapperboard />, publish: <Upload />, download: <DownloadIco />,
 }
 const NAME_KEY: Record<Tela, string> = {
-  review: 'nav.review', ads: 'nav.campaigns', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
+  review: 'nav.review', campaigns: 'nav.campaigns', ads: 'nav.ads', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
   trends: 'nav.trends', viral: 'nav.viral', hooks: 'nav.hooks', strategies: 'nav.strategies', carousels: 'nav.carousels', research: 'nav.research', reverse: 'nav.reverse', reverseLib: 'nav.reverseLib', emails: 'nav.emails', crm: 'nav.crm', agents: 'nav.agents', clientContent: 'nav.clientContent', publish: 'nav.publish', download: 'nav.download',
 }
 // Navegação em dois níveis (opção D, 24/11): o menu principal mostra as 4 áreas com nome; o menu ao lado só as telas da área escolhida.
@@ -50,10 +50,11 @@ const AREAS: { id: Area; label: string; ico: ReactNode; telas: Tela[] }[] = [
   { id: 'conteudo', label: 'sec.content', ico: <Flame />, telas: ['trends', 'viral', 'hooks', 'strategies', 'carousels', 'publish', 'download', 'research', 'clientContent'] },
   { id: 'reverse', label: 'sec.reverse', ico: <ScanSearch />, telas: ['reverse', 'reverseLib'] },
   { id: 'agencia', label: 'sec.agency', ico: <Building2 />, telas: ['crm', 'emails', 'agents'] },
-  { id: 'anuncios', label: 'sec.ads', ico: <Megaphone />, telas: ['review', 'ads', 'performance', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs'] },
+  { id: 'anuncios', label: 'sec.ads', ico: <Megaphone />, telas: ['campaigns', 'ads', 'review', 'performance', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs'] },
   { id: 'conta', label: 'sec.account', ico: <CircleUserRound />, telas: ['links', 'settings'] },
 ]
 const areaDe = (x: Tela): Area => AREAS.find((a) => a.telas.includes(x))?.id ?? 'anuncios'
+const COR_CAMP = ['#4CC38A', '#8AB4F8', '#E8B93A', '#C58AF9', '#F28B82', '#78D9EC']
 const lerLS = (k: string): string | null => {
   try {
     return localStorage.getItem(k)
@@ -172,7 +173,7 @@ function Shell() {
     recarregar().catch((x: unknown) => setErro(x instanceof Error ? x.message : String(x)))
   }, [recarregar])
   useEffect(() => {
-    if (tela === 'ads' || tela === 'templates' || tela === 'winners') recarregar().catch(() => undefined)
+    if (tela === 'ads' || tela === 'campaigns' || tela === 'templates' || tela === 'winners') recarregar().catch(() => undefined)
     if (tela === 'brand' && espacoId !== null) window.api.validacao.placar(espacoId).then(setPlacar).catch(() => undefined)
   }, [tela, espacoId, recarregar])
 
@@ -201,7 +202,7 @@ function Shell() {
   }
   const area = areaDe(tela)
   // Última tela de cada área: carregar no ícone da área volta para onde estava.
-  const [ultima, setUltima] = useState<Record<Area, Tela>>({ conteudo: 'trends', reverse: 'reverse', agencia: 'crm', anuncios: 'review', conta: 'links' })
+  const [ultima, setUltima] = useState<Record<Area, Tela>>({ conteudo: 'trends', reverse: 'reverse', agencia: 'crm', anuncios: 'campaigns', conta: 'links' })
   useEffect(() => setUltima((u) => (u[areaDe(tela)] === tela ? u : { ...u, [areaDe(tela)]: tela })), [tela])
   // Um hook ou uma ideia da área Conteúdo vira tema em Guiões virais (o mesmo caminho das Tendências).
   const usarEmGuiao = (texto: string): void => {
@@ -272,13 +273,13 @@ function Shell() {
         <button type="button" className="btn" onClick={() => setPicked(new Set())}>{t('top.selected', { n: picked.size })} ✕</button>
         <button type="button" className="btn pri" disabled={aExportar} onClick={() => void exportar()}>{aExportar ? t('top.exporting') : t('top.export', { n: picked.size })}</button>
       </>
-    ) : tela === 'templates' || (tela === 'ads' && camp) ? ctaPri : tela === 'review' ? (
+    ) : tela === 'templates' || tela === 'ads' ? ctaPri : tela === 'review' ? (
       <span className="mut">{t('top.keys')} <span className="kbd">A</span> {t('top.keyA')} <span className="kbd">1–6</span> {t('top.key16')} <span className="kbd">→</span> {t('top.keyNext')}</span>
     ) : null
 
 
   const navBtn = (x: Tela, ct?: ReactNode, lime = false): ReactNode => (
-    <button type="button" className={`nv ${tela === x ? 'on' : ''}`} data-go={x} title={t(NAME_KEY[x])} aria-current={tela === x ? 'page' : undefined} onClick={() => ir(x)}>
+    <button type="button" className={`nv ${tela === x && !(x === 'ads' && camp) ? 'on' : ''}`} data-go={x} title={t(NAME_KEY[x])} aria-current={tela === x && !(x === 'ads' && camp) ? 'page' : undefined} onClick={() => ir(x)}>
       {ICO[x]}
       {t(NAME_KEY[x])}
       {ct !== undefined && ct !== 0 && ct !== '' && <span className={`ct ${lime ? 'l' : ''}`}>{ct}</span>}
@@ -336,7 +337,17 @@ function Shell() {
                 <div className="marea-itens">
                   {a.id === 'anuncios' ? (
                     <>
-                      {navBtn('ads', camps.length)}
+                      {navBtn('campaigns', camps.length)}
+                      {navBtn('ads', lista.length)}
+                      <div className="subnav" aria-label={t('nav.campaigns')}>
+                        {camps.map(([n, k], j) => (
+                          <button key={n} type="button" className={`nv ${tela === 'ads' && camp === n ? 'on' : ''}`} data-go="ads" data-camp={n} onClick={() => ir('ads', n)}>
+                            <span className="dot" style={{ background: COR_CAMP[j % COR_CAMP.length] }} />
+                            {nNicho(n)}
+                            <span className="ct">{k}</span>
+                          </button>
+                        ))}
+                      </div>
                       {navBtn('review', nPorValidar, true)}
                       {navBtn('performance')}
                       {navBtn('create')}
@@ -392,7 +403,8 @@ function Shell() {
         <div className={`view ${tela === 'review' || tela === 'create' || tela === 'crm' || tela === 'agents' ? 'flush' : ''}`}>
           {erro && <p className="err pad" role="alert">{erro}</p>}
           {espaco && tela === 'review' && <Review espacoId={espaco.id} espacoNome={nome} selId={selId} onMudou={recarregar} onCriar={() => criar()} onAtual={setAtualReview} />}
-          {espaco && tela === 'ads' && <Ads espacoId={espaco.id} espacoNome={nome} criativos={criativos} estados={estados} camp={camp} picked={picked} setPicked={setPicked} msg={lote} onAbrir={abrirAd} onCriar={() => criar()} onCamp={(n) => ir('ads', n)} />}
+          {espaco && tela === 'ads' && <Ads espacoId={espaco.id} espacoNome={nome} criativos={criativos} estados={estados} camp={camp} picked={picked} setPicked={setPicked} msg={lote} onAbrir={abrirAd} onCriar={() => criar()} onCamp={(n) => ir('ads', n)} onTodos={() => ir('ads')} onVoltar={() => ir('campaigns')} />}
+          {espaco && tela === 'campaigns' && <Ads espacoId={espaco.id} espacoNome={nome} criativos={criativos} estados={estados} camp="" campanhas picked={picked} setPicked={setPicked} msg={lote} onAbrir={abrirAd} onCriar={() => criar()} onCamp={(n) => ir('ads', n)} onTodos={() => ir('ads')} onVoltar={() => ir('campaigns')} />}
           {espaco && tela === 'performance' && <Desempenho key={espaco.id} espacoId={espaco.id} onLigacoes={() => ir('links')} />}
           {espaco && tela === 'create' && <Create key={`${abrirId ?? 'n'}-${preset?.id ?? 'p'}-${espaco.id}`} espacoId={espaco.id} espacoNome={nome} nicho={camp || undefined} abrirId={abrirId} preset={preset} onMudou={recarregar} onReview={(id) => { setSelId(id); setTela('review') }} />}
           {espaco && tela === 'scripts' && <div className="pad"><Scripts espacoId={espaco.id} abrirId={abrirScriptId} onGerarIA={() => ir('viral')} /></div>}

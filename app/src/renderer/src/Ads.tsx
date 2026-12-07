@@ -13,7 +13,7 @@ export interface MsgLote {
   erro?: boolean
 }
 
-export function Ads({ espacoId, espacoNome, criativos, estados, camp, picked, setPicked, msg, onAbrir, onCriar, onCamp }: {
+export function Ads({ espacoId, espacoNome, criativos, estados, camp, picked, setPicked, msg, onAbrir, onCriar, onCamp, campanhas = false, onTodos, onVoltar }: {
   espacoId: number
   espacoNome: string
   criativos: Criativo[] | null
@@ -25,6 +25,10 @@ export function Ads({ espacoId, espacoNome, criativos, estados, camp, picked, se
   onAbrir: (c: Criativo, k: EstK) => void
   onCriar: () => void
   onCamp: (n: string) => void
+  /** Ecrã Campanhas: sem campanha escolhida mostra a lista de campanhas. */
+  campanhas?: boolean
+  onTodos: () => void
+  onVoltar: () => void
 }) {
   const { t, lang } = useT()
   const [metricas, setMetricas] = useState<MetricaCriativo[]>([])
@@ -39,8 +43,6 @@ export function Ads({ espacoId, espacoNome, criativos, estados, camp, picked, se
   const [fFormato, setFFormato] = useState('')
   const [fAutor, setFAutor] = useState('')
   const [fCamp, setFCamp] = useState('')
-  // Sem campanha escolhida abre a lista de campanhas; "Ver todos" mostra a grelha de todos os anúncios.
-  const [todos, setTodos] = useState(false)
   const [sel, setSel] = useState<number | null>(null)
   useEffect(() => setSel(null), [camp])
   const lista = criativos ?? []
@@ -63,8 +65,8 @@ export function Ads({ espacoId, espacoNome, criativos, estados, camp, picked, se
   if (criativos && !lista.length) return <VazioEspaco espaco={espacoNome} o={t('empty.ads')} onCriar={onCriar} />
   const nome = (n: string): string => t(`nicho.${n}`) === `nicho.${n}` ? n : t(`nicho.${n}`)
 
-  if (!camp && !todos && criativos) {
-    return <Campanhas lista={lista} estados={estados} metricas={metricas} dinheiro={dinheiro} nome={nome} onCamp={onCamp} onTodos={() => setTodos(true)} onCriar={onCriar} />
+  if (campanhas && !camp && criativos) {
+    return <Campanhas lista={lista} estados={estados} metricas={metricas} dinheiro={dinheiro} nome={nome} onCamp={onCamp} onTodos={onTodos} onCriar={onCriar} />
   }
   const escolhido = sel === null ? null : lista.find((c) => c.id === sel) ?? null
 
@@ -72,7 +74,7 @@ export function Ads({ espacoId, espacoNome, criativos, estados, camp, picked, se
     <div className={`ads-wrap ${escolhido ? 'com-insp' : ''}`}>
     <div className="ads-col">
       <div className="ads-h">
-        <button type="button" className="ads-voltar" onClick={() => { setTodos(false); if (camp) onCamp('') }}><ChevronLeft size={15} />{t('nav.campaigns')}</button>
+        {camp && <button type="button" className="ads-voltar" onClick={onVoltar}><ChevronLeft size={15} />{t('nav.campaigns')}</button>}
         <h2>{camp ? nome(camp) : t('ads.allAds')}</h2>
       </div>
       <div className="bar">

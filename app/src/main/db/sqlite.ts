@@ -223,6 +223,20 @@ export class SqliteRepo implements Repo {
     return ls.map((l) => ({ id: l.id as number, nome: l.nome as string, sigla: l.sigla as string }))
   }
 
+  /** Novo espaço (e a marca com o mesmo nome). Nome único, 2 a 40 caracteres. */
+  criarEspaco(nomeBruto: string): Espaco {
+    const nome = nomeBruto.replace(/\s+/g, ' ').trim()
+    if (nome.length < 2 || nome.length > 40) throw new Error('O nome tem de ter entre 2 e 40 caracteres.')
+    if (this.db.prepare('SELECT 1 FROM espaco WHERE nome = ? COLLATE NOCASE').get(nome)) throw new Error('Já existe um espaço com esse nome.')
+    const sigla = nome.split(' ').filter(Boolean).map((p) => p[0]!.toUpperCase()).join('').slice(0, 3) || nome.slice(0, 2).toUpperCase()
+    const id = this.db.transaction(() => {
+      const r = this.db.prepare('INSERT INTO espaco (nome, sigla) VALUES (?, ?)').run(nome, sigla)
+      this.db.prepare("INSERT INTO marca (espaco_id, nome, lingua, descricao) VALUES (?, ?, 'pt-PT', '')").run(r.lastInsertRowid, nome)
+      return Number(r.lastInsertRowid)
+    })()
+    return { id, nome, sigla }
+  }
+
   listarMarcas(espacoId: number): Marca[] {
     const ls = this.db
       .prepare('SELECT id, espaco_id, nome, lingua, descricao FROM marca WHERE espaco_id = ? AND arquivado_em IS NULL ORDER BY id')

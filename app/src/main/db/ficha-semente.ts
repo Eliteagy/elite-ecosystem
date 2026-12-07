@@ -28,6 +28,17 @@ export const FICHA_SEMENTE: Record<string, Partial<Record<CampoFicha, string>>> 
     links: 'eliteagency.digital',
     visual: 'Preto com dourado Elite (#D3A874), logo do golfista, tipografia limpa.',
   },
+  Goldrajch: {
+    oferta: 'Marca pessoal do Gui: como marcas e pessoas cresceram com as redes sociais e o digital, e lições de marca, vendas e comunicação.',
+    publico: 'Quem quer crescer com marketing digital: empreendedores, criadores e profissionais que querem uma marca forte. Sem nicho fechado.',
+    objetivo: 'Alcance a quem ainda não segue e crescer a conta',
+    proibido: [
+      'Não inventar números sobre marcas: tudo o que é facto tem de ser verificado.',
+      'Não expor a agência nem clientes.',
+    ].join('\n'),
+    tom: 'tu, a falar para a câmara, leve e natural, PT-PT',
+    links: 'instagram.com/goldrajch_',
+  },
   'Espaço Exemplo': {
     oferta: 'Descreve aqui o que vendes, em duas frases. Exemplo: serviço X para o público Y.',
     publico: 'Descreve aqui quem compra. Exemplo: donos de pequenos negócios locais que pagam anúncios.',

@@ -115,6 +115,8 @@ function criarJanela(): BrowserWindow {
     show: false,
     backgroundColor: '#EFEAE3',
     title: 'Elite Ecosystem',
+    // Logo da agência (golfista) na barra de tarefas e na janela.
+    icon: join(__dirname, '../../build/icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -241,6 +243,10 @@ void app.whenReady().then(() => {
   )
   ipcMain.handle('scripts:unlinkVideo', (_e, id: unknown) => (typeof id === 'number' ? repo.ligarVideo(id, null) : null))
   ipcMain.handle('espacos', () => repo.listarEspacos().map((e) => ({ ...e, marcas: repo.listarMarcas(e.id) })))
+  ipcMain.handle('espacos:criar', (_e, nome: unknown) => {
+    const e = repo.criarEspaco(typeof nome === 'string' ? nome : '')
+    return { ...e, marcas: repo.listarMarcas(e.id) }
+  })
   ipcMain.handle('provas', (_e, marcaId: unknown) => (typeof marcaId === 'number' ? repo.listarProvas(marcaId) : []))
   ipcMain.handle('motores:estado', () => estadoMotores(resolverReal, spawnerReal, cerebro))
   ipcMain.handle('motores:registo', () => repo.ultimosRegistos(20))

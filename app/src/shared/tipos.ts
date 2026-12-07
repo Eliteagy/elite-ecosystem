@@ -336,6 +336,7 @@ export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPubl
     definirLimite(usd: number | null): Promise<ResumoCustos>
   }
   espacos(): Promise<Array<Espaco & { marcas: Marca[] }>>
+  criarEspaco(nome: string): Promise<Espaco & { marcas: Marca[] }>
   provas(marcaId: number): Promise<Prova[]>
   ficha: {
     ler(espacoId: number): Promise<Ficha>

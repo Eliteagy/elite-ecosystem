@@ -8,6 +8,7 @@ export const SEMENTE = {
     { nome: 'Espaço Pessoal', sigla: 'JA' },
     // O espaço real da agência (os outros são exemplos). Entra no fim para não mudar os ids antigos; a lista mostra-o primeiro.
     { nome: 'Elite Agency', sigla: 'EA' },
+    { nome: 'Goldrajch', sigla: 'GR' },
   ],
   marcas: [
     { espaco: 'Espaço Exemplo', nome: 'Espaço Exemplo', lingua: 'pt-PT', descricao: 'marca de exemplo' },
@@ -16,6 +17,7 @@ export const SEMENTE = {
     { espaco: 'Espaço Segundo', nome: 'Espaço Segundo', lingua: 'pt-PT', descricao: 'terceira marca de exemplo', cores: '#000000,#FFFFFF' },
     { espaco: 'Espaço Pessoal', nome: 'Espaço Pessoal', lingua: 'pt-PT', descricao: 'marca pessoal de exemplo' },
     { espaco: 'Elite Agency', nome: 'Elite Agency', lingua: 'pt-PT', descricao: 'marcas pessoais e angariação para consultores imobiliários', cores: '#D3A874,#000000,#FFFFFF' },
+    { espaco: 'Goldrajch', nome: 'Goldrajch', lingua: 'pt-PT', descricao: 'marca pessoal do Gui (@goldrajch_)' },
   ],
   provas: [
     {

@@ -55,6 +55,7 @@ const api: ApiAdscale = {
     renovar: () => ipcRenderer.invoke('meta:renovar'),
   },
   espacos: () => ipcRenderer.invoke('espacos'),
+  criarEspaco: (nome) => ipcRenderer.invoke('espacos:criar', nome),
   provas: (marcaId) => ipcRenderer.invoke('provas', marcaId),
   ficha: {
     ler: (espacoId) => ipcRenderer.invoke('ficha:ler', espacoId),

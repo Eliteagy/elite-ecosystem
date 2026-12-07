@@ -264,3 +264,5 @@ body.glass .app.cristal .pq-input { -webkit-backdrop-filter: blur(24px); backdro
 .dl-redes { display: flex; gap: 12px; align-items: center; margin: 6px 0 8px; }
 .dl-tl { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .dl-tl > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsmenu .ws-novo { display: flex; gap: 8px; align-items: center; }
+.wsmenu .ws-novo .inp { flex: 1; height: 30px; font-size: 13px; }

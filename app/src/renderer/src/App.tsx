@@ -63,6 +63,13 @@ const lerLS = (k: string): string | null => {
   }
 }
 
+// Os espaços reais primeiro (Elite Agency, Goldrajch); os de exemplo no fim.
+const PRIMEIROS = ['Elite Agency', 'Goldrajch']
+const ordemEsp = (n: string): number => (PRIMEIROS.includes(n) ? PRIMEIROS.indexOf(n) : n.startsWith('Espaço ') ? 99 : 50)
+function ordenarEspacos<T extends { id: number; nome: string }>(l: T[]): T[] {
+  return [...l].sort((a, b) => ordemEsp(a.nome) - ordemEsp(b.nome) || a.id - b.id)
+}
+
 function Logo({ espaco }: { espaco: Espaco }) {
   const src = LOGOS[espaco.nome]
   if (src) return <span className="lg"><img src={src} alt="" /></span>
@@ -133,7 +140,7 @@ function Shell() {
   useEffect(() => {
     window.api.espacos().then((lista) => {
       // O espaço real da agência aparece sempre primeiro; os outros são exemplos.
-      const e = [...lista].sort((a, b) => Number(b.nome === 'Elite Agency') - Number(a.nome === 'Elite Agency'))
+      const e = ordenarEspacos(lista)
       setEspacos(e)
       // Uma vez: passa a abrir no espaço real da Elite Agency (antes abria no Espaço Exemplo).
       const elite = e.find((x) => x.nome === 'Elite Agency')
@@ -170,6 +177,18 @@ function Shell() {
     if (tela === 'brand' && espacoId !== null) window.api.validacao.placar(espacoId).then(setPlacar).catch(() => undefined)
   }, [tela, espacoId, recarregar])
 
+  const [novoEsp, setNovoEsp] = useState<string | null>(null)
+  const criarEspaco = async (): Promise<void> => {
+    if (!novoEsp?.trim()) return setNovoEsp(null)
+    try {
+      const n = await window.api.criarEspaco(novoEsp)
+      setEspacos((l) => ordenarEspacos([...l, n]))
+      setNovoEsp(null)
+      escolher(n.id)
+    } catch (x) {
+      setErro(x instanceof Error ? x.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(x))
+    }
+  }
   const escolher = (id: number): void => {
     setEspacoId(id)
     setMenu(false)
@@ -317,7 +336,14 @@ function Shell() {
                 {e.id === espacoId && <Check className="chev" />}
               </button>
             ))}
-            <button type="button" className="ws" disabled style={{ color: 'var(--muted)' }}><span className="lg dash">+</span><span className="nm">{t('side.newSpace')}</span></button>
+            {novoEsp === null ? (
+              <button type="button" className="ws" onClick={() => setNovoEsp('')}><span className="lg dash">+</span><span className="nm">{t('side.newSpace')}</span></button>
+            ) : (
+              <form className="ws ws-novo" onSubmit={(ev) => { ev.preventDefault(); void criarEspaco() }}>
+                <span className="lg dash">+</span>
+                <input className="inp" autoFocus maxLength={40} placeholder="Nome do espaço" value={novoEsp} onChange={(ev) => setNovoEsp(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Escape') setNovoEsp(null) }} aria-label="Nome do novo espaço" />
+              </form>
+            )}
           </div>
         )}
 

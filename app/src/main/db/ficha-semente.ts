@@ -2,6 +2,32 @@ import type { CampoFicha } from '../../shared/ficha'
 
 /** Texto de partida da Ficha do negocio, por espaco (nome do espaco -> campos). So entra quando a ficha esta vazia; nunca sobrepoe o que o dono escreveu. Conteudo de exemplo, para substituir pelos teus dados. */
 export const FICHA_SEMENTE: Record<string, Partial<Record<CampoFicha, string>>> = {
+  'Elite Agency': {
+    oferta: [
+      'Sistema completo de marca pessoal e angariação para consultores imobiliários: posicionamento, conteúdo (guião, gravação e edição de reels) e angariação (anúncios, triagem por DM e WhatsApp até à avaliação marcada).',
+      'Software próprio incluído: Apollo Studio e Apollo CRM.',
+    ].join('\n'),
+    publico: 'Consultores imobiliários em Portugal que já faturam bem (500 mil € ou mais de comissões por ano) e querem ser o primeiro nome da sua zona.',
+    dor: 'Dependem de portais e indicações. Publicam sem estratégia, não têm tempo para gravar nem editar, e os proprietários da zona não sabem o nome deles.',
+    resultado: 'Uma marca pessoal que a zona reconhece e um calendário cheio de avaliações marcadas com proprietários que querem vender.',
+    diferenca: 'Fazemos tudo, do guião à avaliação marcada, com conteúdo com a cara do consultor (sem caras de IA) e o nosso próprio software. Só trabalhamos imobiliário.',
+    objecoes: [
+      '"Não tenho tempo para gravar" → o guião, a edição e a publicação ficam connosco; tu só gravas.',
+      '"Já tentei redes sociais e não deu" → publicar sem sistema não é o mesmo que posicionamento + conteúdo + angariação.',
+    ].join('\n'),
+    proibido: [
+      'Não prometer número de angariações, vendas ou faturação.',
+      'Não dizer "resultados garantidos" nem "ROI garantido".',
+      'Não usar nomes, números ou vídeos de clientes sem autorização escrita.',
+      'Não usar pessoas nem casas geradas por IA.',
+    ].join('\n'),
+    provas: 'Só provas aprovadas. Casos de clientes precisam de autorização escrita antes de aparecer em qualquer anúncio.',
+    tom: 'tu, directo, PT-PT, frases curtas, confiante sem exagero',
+    destino: 'Questionário de diagnóstico, depois Calendly, depois WhatsApp',
+    objetivo: 'Marcar chamadas de diagnóstico com consultores qualificados',
+    links: 'eliteagency.digital',
+    visual: 'Preto com dourado Elite (#D3A874), logo do golfista, tipografia limpa.',
+  },
   'Espaço Exemplo': {
     oferta: 'Descreve aqui o que vendes, em duas frases. Exemplo: serviço X para o público Y.',
     publico: 'Descreve aqui quem compra. Exemplo: donos de pequenos negócios locais que pagam anúncios.',

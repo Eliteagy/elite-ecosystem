@@ -185,7 +185,7 @@ describe('espacos, fila e placar', () => {
   it('3.º espaco Espaço Segundo, PT-PT, monocromatico; semear 2x nao duplica', () => {
     repo.semear()
     const esp = repo.listarEspacos()
-    expect(esp.map((e) => e.nome)).toEqual(['Espaço Exemplo', 'Espaço Terceiro', 'Espaço Segundo', 'Espaço Pessoal'])
+    expect(esp.map((e) => e.nome)).toEqual(['Espaço Exemplo', 'Espaço Terceiro', 'Espaço Segundo', 'Espaço Pessoal', 'Elite Agency'])
     const m = repo.listarMarcas(esp[2]!.id)
     expect(m).toHaveLength(1)
     expect(m[0]!.lingua).toBe('pt-PT')

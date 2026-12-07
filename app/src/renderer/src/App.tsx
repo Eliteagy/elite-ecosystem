@@ -15,8 +15,6 @@ import { Brand, Templates, Winners } from './Biblioteca'
 import { I18nProvider, useT } from './i18n'
 import { useBiblioteca, type EstK } from './ui'
 import { winnerNn } from '../../shared/biblioteca'
-import logoLR from './assets/espacos/espaco-exemplo.png'
-import logoSegundo from './assets/espacos/espaco-segundo.svg'
 import golfista from './assets/brand/elite-golfer.png'
 import { Tendencias } from './Tendencias'
 import { Hooks } from './Hooks'
@@ -35,7 +33,7 @@ import type { Tendencia } from '../../shared/elite'
 type Tela = 'review' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'hooks' | 'strategies' | 'carousels' | 'research' | 'reverse' | 'reverseLib' | 'emails' | 'crm' | 'agents' | 'clientContent' | 'publish' | 'download'
 type EspacoComMarcas = Espaco & { marcas: Marca[] }
 
-const LOGOS: Record<string, string> = {}
+const LOGOS: Record<string, string> = { 'Elite Agency': golfista }
 const CAMPS_VAZIOS: Record<string, string[]> = { 'Espaço Terceiro': ['Student founders'], 'Espaço Segundo': ['Consultores imobiliários'] }
 const COR_CAMP = ['#4CC38A', '#8AB4F8', '#E8B93A', '#B4B7BC', '#B4B7BC', '#B4B7BC']
 const ICO: Record<string, ReactNode> = {
@@ -122,8 +120,20 @@ function Shell() {
   }, [])
 
   useEffect(() => {
-    window.api.espacos().then((e) => {
+    window.api.espacos().then((lista) => {
+      // O espaço real da agência aparece sempre primeiro; os outros são exemplos.
+      const e = [...lista].sort((a, b) => Number(b.nome === 'Elite Agency') - Number(a.nome === 'Elite Agency'))
       setEspacos(e)
+      // Uma vez: passa a abrir no espaço real da Elite Agency (antes abria no Espaço Exemplo).
+      const elite = e.find((x) => x.nome === 'Elite Agency')
+      if (elite && !lerLS('asai-espaco-elite')) {
+        try {
+          localStorage.setItem('asai-espaco-elite', '1')
+          localStorage.setItem('asai-espaco', String(elite.id))
+        } catch {
+          /* sem localStorage */
+        }
+      }
       const guardado = Number(lerLS('asai-espaco'))
       setEspacoId(e.find((x) => x.id === guardado)?.id ?? e[0]?.id ?? null)
     }).catch((x: unknown) => setErro(x instanceof Error ? x.message : String(x)))

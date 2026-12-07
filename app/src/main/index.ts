@@ -139,24 +139,34 @@ function criarJanela(): BrowserWindow {
       void abrirCall(e.url)
     }
   })
-  if (!dev) {
-    // Só nas páginas da própria app (file://): a CRM e o Agent Floor dentro dos iframes têm a CSP deles.
-    // frame-src: CRM e Agent Floor (só neste PC); img-src https: para as miniaturas das Tendências.
-    win.webContents.session.webRequest.onHeadersReceived((d, cb) =>
-      cb(
-        d.url.startsWith('file://')
-          ? {
-              responseHeaders: {
-                ...d.responseHeaders,
-                'Content-Security-Policy': [
-                  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec:; media-src 'self' adscale-video: elite-rev:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
-                ],
-              },
-            }
-          : { responseHeaders: d.responseHeaders },
-      ),
-    )
-  }
+  // CSP das páginas da própria app (file://, só em produção): a CRM e o Agent Floor dentro dos iframes têm a CSP deles.
+  // frame-src: CRM e Agent Floor (só neste PC); img-src https: para as miniaturas das Tendências.
+  // CRM no iframe: a página de topo é file://, por isso os cookies "SameSite=Lax" da CRM contam como de outro
+  // site e o login não ficava (voltava sempre ao ecrã de entrada). Só aqui, para localhost:4311, passam a
+  // SameSite=None; Secure (o Chromium trata localhost como seguro). Na Vercel a CRM continua igual.
+  win.webContents.session.webRequest.onHeadersReceived((d, cb) => {
+    if (!dev && d.url.startsWith('file://')) {
+      cb({
+        responseHeaders: {
+          ...d.responseHeaders,
+          'Content-Security-Policy': [
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec:; media-src 'self' adscale-video: elite-rev:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
+          ],
+        },
+      })
+      return
+    }
+    if (d.url.startsWith('http://localhost:4311/') && d.responseHeaders) {
+      const h = { ...d.responseHeaders }
+      for (const k of Object.keys(h)) {
+        if (k.toLowerCase() !== 'set-cookie') continue
+        h[k] = h[k]!.map((c) => `${c.replace(/;\s*SameSite=[^;]*/gi, '').replace(/;\s*Secure(?=;|$)/gi, '')}; SameSite=None; Secure`)
+      }
+      cb({ responseHeaders: h })
+      return
+    }
+    cb({ responseHeaders: d.responseHeaders })
+  })
   const url = process.env.ELECTRON_RENDERER_URL
   if (dev && url) void win.loadURL(url)
   else void win.loadFile(join(__dirname, '../renderer/index.html'))
@@ -524,6 +534,8 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     marcaDe,
     pastaCrm: process.env.ELITE_CRM_DIR ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'CRM', 'dashboard'),
   })
+  void elite.ligarCrm().catch(() => {}) // a página CRM mostra "Ligar CRM" se isto falhar
+  app.on('before-quit', () => elite.desligarCrm())
   void elite.importarChaveAmbiente('gemini', process.env.GEMINI_API_KEY)
   void elite.importarChaveAmbiente('youtube', process.env.YOUTUBE_API_KEY)
 

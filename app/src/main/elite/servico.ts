@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { get } from 'node:http'
 import { join } from 'node:path'
@@ -9,6 +8,7 @@ import type { Filtro } from '../filtro'
 import { gerarAnuncios } from './anuncios'
 import { escreverGuioes, paraScript } from './guioes'
 import { recolherTendencias } from './tendencias'
+import { desligarCrm, ligarCrm } from './crm-servidor'
 
 /** Serviços locais que só existem no PC da Elite. O renderer não pode fazer fetch (CSP): o main verifica por ele. */
 export const SERVICOS_LOCAIS = { crm: 'http://localhost:4311/agencia/login', agentFloor: 'http://127.0.0.1:4317/' } as const
@@ -34,7 +34,7 @@ export interface DepsElite {
   cofre: Cofre
   filtro: () => Filtro
   marcaDe: (espacoId: number) => string | undefined
-  /** Pasta da CRM (app Electron própria, `npm run app`). */
+  /** Pasta da CRM (Next.js; o servidor corre em segundo plano, arrancado por esta app). */
   pastaCrm: string
 }
 
@@ -103,7 +103,7 @@ function verificarServico(url: string): Promise<boolean> {
   })
 }
 
-export function registarElite(d: DepsElite): { importarChaveAmbiente(nome: ChaveElite, valor: string | undefined): Promise<void>; chaveGemini(): Promise<string | null> } {
+export function registarElite(d: DepsElite): { importarChaveAmbiente(nome: ChaveElite, valor: string | undefined): Promise<void>; chaveGemini(): Promise<string | null>; ligarCrm(): Promise<void>; desligarCrm(): void } {
   const lerChave = async (nome: ChaveElite): Promise<string | null> => {
     const b64 = d.repo.lerConfig(CHAVE_CONFIG[nome])
     if (!b64 || !(await d.cofre.disponivel())) return null
@@ -174,15 +174,18 @@ export function registarElite(d: DepsElite): { importarChaveAmbiente(nome: Chave
     if (nome !== 'crm' && nome !== 'agentFloor') throw new Error('invalid service')
     return verificarServico(SERVICOS_LOCAIS[nome])
   })
-  // "Abrir à parte": a CRM tem a sua própria app (janela e servidor na 4311). Se já estiver aberta, ganha foco.
+  // "Ligar CRM": arranca o servidor da CRM em segundo plano; a página dela aparece no iframe sozinha.
+  // Não espera pelo build (pode levar 1-2 min): o renderer vai verificando com servicoLocal.
   d.ipcMain.handle('elite:abrirCrm', () => {
     if (!existsSync(join(d.pastaCrm, 'package.json'))) throw new Error(`Pasta da CRM não encontrada: ${d.pastaCrm}`)
-    const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
-    spawn(`${npm} run app`, { cwd: d.pastaCrm, shell: true, detached: true, stdio: 'ignore', windowsHide: true }).unref()
+    void ligarCrm(d.pastaCrm).catch(() => {})
     return true
   })
 
   return {
+    /** Arranque da app: a CRM liga-se logo, para estar pronta quando se abrir o separador. */
+    ligarCrm: () => ligarCrm(d.pastaCrm),
+    desligarCrm,
     /** Para os módulos novos (Conteúdo): a chave fica no main, nunca vai ao renderer. */
     chaveGemini: () => lerChave('gemini'),
     /** Primeiro arranque: uma chave em variável de ambiente entra no cofre e deixa de ser precisa. */

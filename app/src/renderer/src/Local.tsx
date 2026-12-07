@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ExternalLink, Power, RefreshCw } from 'lucide-react'
+import { Power, RefreshCw } from 'lucide-react'
 
 /** Elite Ecosystem — CRM e Agent Floor dentro da app (iframe). Só existem no PC da Elite; o main verifica se estão ligados. */
 
@@ -20,12 +20,18 @@ function useServico(nome: 'crm' | 'agentFloor', repetirMs: number): [Estado, () 
   return [estado, verificar]
 }
 
-export function Crm() {
-  const [aLigar, setALigar] = useState(false)
+/** CRM no iframe. `caminho` abre uma página dela (ex.: /conteudos na área de Marketing). */
+export function Crm({ caminho = '/', descricao = 'Vendas, clientes, agenda e documentos da Elite Agency.' }: { caminho?: string; descricao?: string } = {}) {
+  // A app liga a CRM ao arrancar (pode reconstruir primeiro): vai verificando até ela responder.
+  const [aLigar, setALigar] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [estado, verificar] = useServico('crm', aLigar ? 3000 : 0)
 
-  const abrir = async (): Promise<void> => {
+  useEffect(() => {
+    if (estado === 'ligado') setALigar(false)
+  }, [estado])
+
+  const ligar = async (): Promise<void> => {
     setErro(null)
     try {
       await window.api.elite.abrirCrm()
@@ -38,20 +44,19 @@ export function Crm() {
   return (
     <div className="local">
       <div className="local-barra">
-        <span className="mut">Leads, pipeline e documentos da Elite Agency.</span>
+        <span className="mut">{descricao}</span>
         <span className="sp" />
         {erro && <span className="err">{erro}</span>}
-        <button type="button" className="btn sm" onClick={() => void abrir()}><ExternalLink size={13} /> Abrir à parte</button>
       </div>
-      {estado === 'ligado' && <iframe className="local-frame" src="http://localhost:4311/agencia/login" title="CRM" allow="clipboard-write" />}
+      {estado === 'ligado' && <iframe className="local-frame" src={`http://localhost:4311${caminho}`} title="CRM" allow="clipboard-write" />}
       {estado === 'a-ver' && <p className="mut pad"><span className="spin" /> A procurar a CRM…</p>}
       {estado === 'desligado' && (
         <div className="pad">
           <div className="empty">
             <h3>{aLigar ? 'A ligar a CRM…' : 'CRM desligada'}</h3>
-            <p>{aLigar ? 'A app da CRM está a arrancar (pode reconstruir primeiro, 1-2 min). Aparece aqui sozinha quando estiver pronta.' : 'A CRM corre na app própria (porta 4311). Liga-a e ela aparece aqui dentro.'}</p>
+            <p>{aLigar ? 'A CRM está a arrancar (pode reconstruir primeiro, 1-2 min). Aparece aqui sozinha quando estiver pronta.' : 'A CRM corre dentro do Elite Ecosystem. Liga-a e ela aparece aqui.'}</p>
             <div className="acts">
-              {!aLigar && <button type="button" className="btn pri" onClick={() => void abrir()}><Power size={14} /> Ligar CRM</button>}
+              {!aLigar && <button type="button" className="btn pri" onClick={() => void ligar()}><Power size={14} /> Ligar CRM</button>}
               <button type="button" className="btn" onClick={verificar}><RefreshCw size={14} /> Verificar</button>
             </div>
           </div>

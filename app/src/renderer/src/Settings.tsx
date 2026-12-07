@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { version } from '../../../package.json'
 import logo from './assets/logo.svg'
-import { aplicarCor, aplicarVidro, corGuardada, CORES, vidroGuardado } from './aparencia'
+import { aplicarCor, aplicarFundo, aplicarVidro, corGuardada, CORES, escuroGuardado, FUNDOS, fundoGuardado, guardarEscuro, guardarImagem, imagemGuardada, vidroGuardado } from './aparencia'
 import type { EstadoMotor, NomeMotor, RegistoMotor, ResultadoMotor, TipoErro } from '../../shared/tipos'
 
 const NOMES: Record<NomeMotor, string> = { claude: 'Claude', codex: 'Codex' }
@@ -142,6 +142,59 @@ function Aparencia() {
         <input type="checkbox" checked={vidro} onChange={(e) => { aplicarVidro(e.target.checked); setVidro(e.target.checked) }} />
         <span>Vidro (Liquid Glass). Desliga se a app ficar lenta neste PC.</span>
       </label>
+      <Fundo />
+    </div>
+  )
+}
+
+/** Fundo da app: fundos prontos ou uma imagem tua (fica só neste PC). */
+function Fundo() {
+  const [fundo, setFundo] = useState(fundoGuardado)
+  const [img, setImg] = useState(imagemGuardada)
+  const [escuro, setEscuro] = useState(escuroGuardado)
+  const [erro, setErro] = useState<string | null>(null)
+  const escolher = (id: string): void => { aplicarFundo(id); setFundo(id) }
+  const carregar = async (f: File | undefined): Promise<void> => {
+    if (!f) return
+    setErro(null)
+    try {
+      await guardarImagem(f)
+      setImg(imagemGuardada())
+      setFundo('imagem')
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e))
+    }
+  }
+  return (
+    <div className="apa-fundo">
+      <div className="lbl" style={{ margin: '18px 0 10px' }}>Fundo</div>
+      <div className="fundos" role="radiogroup" aria-label="Fundo da app">
+        {FUNDOS.filter((f) => f.id !== 'imagem').map((f) => (
+          <button key={f.id} type="button" role="radio" aria-checked={fundo === f.id} className={`fundo-op ${fundo === f.id ? 'on' : ''}`} onClick={() => escolher(f.id)}>
+            <i style={{ background: f.css }} />
+            <span>{f.nome}</span>
+          </button>
+        ))}
+        {img && (
+          <button type="button" role="radio" aria-checked={fundo === 'imagem'} className={`fundo-op ${fundo === 'imagem' ? 'on' : ''}`} onClick={() => escolher('imagem')}>
+            <i style={{ background: `url("${img}") center / cover` }} />
+            <span>A minha imagem</span>
+          </button>
+        )}
+        <label className="fundo-op novo">
+          <i><span>+</span></i>
+          <span>{img ? 'Trocar imagem' : 'Escolher imagem'}</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { void carregar(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+      </div>
+      {fundo === 'imagem' && (
+        <label className="apa-vidro">
+          <span>Escurecer a imagem</span>
+          <input type="range" min={0} max={90} step={5} value={escuro} style={{ width: 200, height: 'auto' }} onChange={(e) => { const n = Number(e.target.value); setEscuro(n); guardarEscuro(n) }} />
+          <span className="mut">{escuro} %</span>
+        </label>
+      )}
+      {erro && <p className="err small" role="alert">{erro}</p>}
     </div>
   )
 }

@@ -20,7 +20,8 @@
 }
 
 body:has(.app.mac) {
-  background: #000 !important;
+  background: var(--app-bg, #000) !important;
+  background-attachment: fixed !important;
   font-family: var(--m-font);
   word-spacing: normal;
 }
@@ -251,3 +252,20 @@ body:has(.app.mac) {
 @media (prefers-reduced-transparency: reduce) {
   .mside { -webkit-backdrop-filter: none; backdrop-filter: none; background: #232327; }
 }
+
+/* Fundo personalizado (Definições → Aparência → Fundo): os painéis ficam translúcidos para o fundo se ver. */
+body.fundo-on .mside { background: rgba(8, 8, 10, 0.55); }
+body.fundo-on .app.mac > .main.cr-box, body.fundo-on .app.mac > .chat {
+  background: rgba(5, 5, 7, 0.62);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  backdrop-filter: blur(30px) saturate(150%);
+}
+body.fundo-on .app.mac .card, body.fundo-on .camp-list { background: rgba(255, 255, 255, 0.05); }
+.fundos { display: flex; flex-wrap: wrap; gap: 12px; }
+.fundo-op { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 104px; padding: 0; border: 0; background: none; color: var(--m-fg-2); font-size: 12px; cursor: pointer; }
+.fundo-op i { display: block; width: 104px; height: 66px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); transition: box-shadow 0.15s, transform 0.15s; }
+.fundo-op:hover i { transform: translateY(-1px); border-color: rgba(255, 255, 255, 0.28); }
+.fundo-op.on { color: var(--m-fg); font-weight: 600; }
+.fundo-op.on i { box-shadow: 0 0 0 2px var(--accent); }
+.fundo-op.novo i { display: grid; place-items: center; border-style: dashed; background: rgba(255, 255, 255, 0.03); font-size: 22px; color: var(--m-fg-3); }
+.fundo-op input { display: none; }

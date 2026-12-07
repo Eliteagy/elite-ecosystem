@@ -4,11 +4,11 @@
    no item ativo, nos contadores por validar e no botão principal. */
 
 :root {
-  --m-bg: #19191b;
-  --m-side: rgba(56, 56, 60, 0.66);
-  --m-panel: #242427;
-  --m-raise: #2d2d31;
-  --m-raise-2: #36363b;
+  --m-bg: #000000;
+  --m-side: #0b0b0c;
+  --m-panel: #050505;
+  --m-raise: #111113;
+  --m-raise-2: #1a1a1d;
   --m-line: rgba(255, 255, 255, 0.09);
   --m-line-2: rgba(255, 255, 255, 0.13);
   --m-fg: #f2f2f4;
@@ -20,10 +20,7 @@
 }
 
 body:has(.app.mac) {
-  background:
-    radial-gradient(60% 50% at 0% 0%, rgba(255, 255, 255, 0.05), transparent 70%),
-    radial-gradient(50% 60% at 100% 100%, rgba(255, 255, 255, 0.03), transparent 70%),
-    var(--m-bg) !important;
+  background: #000 !important;
   font-family: var(--m-font);
   word-spacing: normal;
 }

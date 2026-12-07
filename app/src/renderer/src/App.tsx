@@ -35,14 +35,13 @@ type EspacoComMarcas = Espaco & { marcas: Marca[] }
 
 const LOGOS: Record<string, string> = { 'Elite Agency': golfista }
 const CAMPS_VAZIOS: Record<string, string[]> = { 'Espaço Terceiro': ['Student founders'], 'Espaço Segundo': ['Consultores imobiliários'] }
-const COR_CAMP = ['#4CC38A', '#8AB4F8', '#E8B93A', '#B4B7BC', '#B4B7BC', '#B4B7BC']
 const ICO: Record<string, ReactNode> = {
   review: <ClipboardCheck />, ads: <LayoutGrid />, performance: <ChartColumn />, create: <Plus />, scripts: <FileText />,
   templates: <PanelsTopLeft />, winners: <Trophy />, spy: <Search />, brand: <Clock />, costs: <Wallet />, links: <Link2 />, settings: <SettingsIcon />,
   trends: <Flame />, viral: <PenLine />, hooks: <Zap />, strategies: <CalendarDays />, carousels: <GalleryHorizontal />, research: <Globe />, reverse: <ScanSearch />, reverseLib: <Library />, emails: <MailCheck />, crm: <Users />, agents: <Bot />, clientContent: <Clapperboard />, publish: <Upload />, download: <DownloadIco />,
 }
 const NAME_KEY: Record<Tela, string> = {
-  review: 'nav.review', ads: 'nav.ads', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
+  review: 'nav.review', ads: 'nav.campaigns', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
   trends: 'nav.trends', viral: 'nav.viral', hooks: 'nav.hooks', strategies: 'nav.strategies', carousels: 'nav.carousels', research: 'nav.research', reverse: 'nav.reverse', reverseLib: 'nav.reverseLib', emails: 'nav.emails', crm: 'nav.crm', agents: 'nav.agents', clientContent: 'nav.clientContent', publish: 'nav.publish', download: 'nav.download',
 }
 // Navegação em dois níveis (opção D, 24/11): o menu principal mostra as 4 áreas com nome; o menu ao lado só as telas da área escolhida.
@@ -273,13 +272,13 @@ function Shell() {
         <button type="button" className="btn" onClick={() => setPicked(new Set())}>{t('top.selected', { n: picked.size })} ✕</button>
         <button type="button" className="btn pri" disabled={aExportar} onClick={() => void exportar()}>{aExportar ? t('top.exporting') : t('top.export', { n: picked.size })}</button>
       </>
-    ) : tela === 'ads' || tela === 'templates' ? ctaPri : tela === 'review' ? (
+    ) : tela === 'templates' || (tela === 'ads' && camp) ? ctaPri : tela === 'review' ? (
       <span className="mut">{t('top.keys')} <span className="kbd">A</span> {t('top.keyA')} <span className="kbd">1–6</span> {t('top.key16')} <span className="kbd">→</span> {t('top.keyNext')}</span>
     ) : null
 
 
   const navBtn = (x: Tela, ct?: ReactNode, lime = false): ReactNode => (
-    <button type="button" className={`nv ${tela === x && !camp ? 'on' : ''}`} data-go={x} title={t(NAME_KEY[x])} aria-current={tela === x && !camp ? 'page' : undefined} onClick={() => ir(x)}>
+    <button type="button" className={`nv ${tela === x ? 'on' : ''}`} data-go={x} title={t(NAME_KEY[x])} aria-current={tela === x ? 'page' : undefined} onClick={() => ir(x)}>
       {ICO[x]}
       {t(NAME_KEY[x])}
       {ct !== undefined && ct !== 0 && ct !== '' && <span className={`ct ${lime ? 'l' : ''}`}>{ct}</span>}
@@ -289,39 +288,15 @@ function Shell() {
   const areaAtual = AREAS.find((a) => a.id === area)!
 
   return (
-    <div className={`app cristal ${cop ? 'chat-on' : ''} ${mini ? 'mini' : ''}`}>
-      <nav className="rail" aria-label={t('side.nav')}>
-        <img className="rail-logo" src={golfista} alt="Elite Ecosystem" title="Elite Ecosystem" />
-        {AREAS.map((a) => (
-          <button key={a.id} type="button" className={`rail-btn ${area === a.id ? 'on' : ''}`} aria-current={area === a.id ? 'page' : undefined} title={t(a.label)}
-            onClick={() => {
-              if (mini) alternarMenu()
-              ir(ultima[a.id])
-            }}>
-            {a.ico}
-            <span>{t(a.label)}</span>
-            {a.id === 'anuncios' && nPorValidar > 0 && <i className="rail-dot" />}
-          </button>
-        ))}
-        <span className="sp" />
-        <button type="button" className="rail-btn" title={t('rail.floorHint')} onClick={() => { window.api.elite.abrirAgentFloor().catch((x: unknown) => setErro(x instanceof Error ? x.message : String(x))) }}>
-          <Bot />
-          <span>{t('rail.floor')}</span>
-        </button>
-        <button type="button" className="rail-btn call" title={t('rail.callHint')} onClick={() => { window.api.elite.abrirCall().catch((x: unknown) => setErro(x instanceof Error ? x.message : String(x))) }}>
-          <Headphones />
-          <span>{t('rail.call')}</span>
-        </button>
-        <button type="button" className={`rail-btn ${cop ? 'on' : ''}`} data-cp-toggle aria-pressed={cop} title={`${t('cp.open')} (Ctrl K)`} onClick={() => setCop((v) => !v)}>
-          <Sparkles />
-          <span>{t('cp.short')}</span>
-        </button>
-        <button type="button" className="rail-btn" onClick={alternarMenu} aria-expanded={!mini} title={mini ? 'Abrir menu' : 'Encolher menu'} aria-label={mini ? 'Abrir menu' : 'Encolher menu'}>
-          {mini ? <ChevronsRight /> : <ChevronsLeft />}
-        </button>
-      </nav>
-
-      <aside className="side" aria-label={t('side.nav')} hidden={mini}>
+    <div className={`app mac ${cop ? 'chat-on' : ''} ${mini ? 'mini' : ''}`}>
+      {/* Menu único (estilo macOS, 07/12): espaço, as áreas com nome; a área aberta mostra as suas páginas. */}
+      <nav className="mside" aria-label={t('side.nav')}>
+        <div className="mside-brand">
+          <img src={golfista} alt="" />
+          {!mini && <span>Elite Ecosystem</span>}
+        </div>
+        {!mini && (
+          <div className="mside-ws">
         <button type="button" className="ws" id="wsBtn" aria-expanded={menu} aria-controls="wsMenu" aria-label={t('side.switchSpace')} onClick={() => setMenu((m) => !m)}>
           {espaco && <Logo espaco={espaco} />}
           <span className="nm">{nome}</span>
@@ -347,86 +322,67 @@ function Shell() {
           </div>
         )}
 
-        {area === 'conteudo' && <div className="area-h on" id="area-conteudo">{t('sec.content')}</div>}
-        {area === 'conteudo' && (
-          <>
-            {navBtn('trends')}
-            {navBtn('viral')}
-            {navBtn('hooks')}
-            {navBtn('strategies')}
-            {navBtn('carousels')}
-            {navBtn('publish')}
-            {navBtn('download')}
-            {navBtn('research')}
-            {navBtn('clientContent')}
-          </>
+          </div>
         )}
-
-        {area === 'reverse' && <div className="area-h on" id="area-reverse">{t('sec.reverse')}</div>}
-        {area === 'reverse' && (
-          <>
-            {navBtn('reverse')}
-            {navBtn('reverseLib')}
-          </>
-        )}
-
-        {area === 'agencia' && <div className="area-h on" id="area-agencia">{t('sec.agency')}</div>}
-        {area === 'agencia' && (
-          <>
-            {navBtn('crm')}
-            {navBtn('emails')}
-            {navBtn('agents')}
-          </>
-        )}
-
-        {area === 'anuncios' && <div className="area-h on" id="area-anuncios">{t('sec.ads')}</div>}
-        {area === 'anuncios' && (
-          <>
-            <div className="sec sub">{t('sec.work')}</div>
-            {navBtn('review', nPorValidar, true)}
-            {navBtn('ads', lista.length)}
-            <div className="subnav" aria-label={t('nav.campaigns')}>
-              {camps.map(([n, k], j) => (
-                <button key={n} type="button" className={`nv ${tela === 'ads' && camp === n ? 'on' : ''}`} data-go="ads" data-camp={n} onClick={() => ir('ads', n)}>
-                  <span className="dot" style={{ background: COR_CAMP[j % COR_CAMP.length] }} />
-                  {nNicho(n)}
-                  <span className="ct">{k}</span>
-                </button>
-              ))}
-            </div>
-            {navBtn('performance')}
-            {navBtn('create')}
-            {navBtn('scripts', nScripts)}
-
-            <div className="sec sub">{t('sec.library')}</div>
-            {navBtn('templates', nTemplates)}
-            {navBtn('winners', bib?.vencedores.length ?? 0)}
-            {navBtn('spy', nSpy, true)}
-            {navBtn('brand')}
-            {navBtn('costs')}
-          </>
-        )}
-
-        {area === 'conta' && <div className="area-h on" id="area-conta">{t('sec.account')}</div>}
-        {area === 'conta' && (
-          <>
-            {navBtn('links')}
-            {navBtn('settings')}
-            <div className="foot">
-              <div className="lang">{t('side.lang')}
-                <div className="seg" role="group" aria-label={t('side.langLabel')}>
-                  <button type="button" className={lang === 'pt' ? 'on' : ''} aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>PT</button>
-                  <button type="button" className={lang === 'en' ? 'on' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+        <div className="mside-scroll">
+          {AREAS.map((a) => (
+            <div key={a.id} className={`marea ${area === a.id ? 'aberta' : ''}`}>
+              <button type="button" className={`marea-btn ${area === a.id ? 'on' : ''}`} aria-expanded={area === a.id} title={t(a.label)} onClick={() => ir(ultima[a.id])}>
+                {a.ico}
+                {!mini && <span>{t(a.label)}</span>}
+                {a.id === 'anuncios' && nPorValidar > 0 && <i className="rail-dot" />}
+              </button>
+              {area === a.id && !mini && (
+                <div className="marea-itens">
+                  {a.id === 'anuncios' ? (
+                    <>
+                      {navBtn('ads', camps.length)}
+                      {navBtn('review', nPorValidar, true)}
+                      {navBtn('performance')}
+                      {navBtn('create')}
+                      {navBtn('scripts', nScripts)}
+                      <div className="sec sub">{t('sec.library')}</div>
+                      {navBtn('templates', nTemplates)}
+                      {navBtn('winners', bib?.vencedores.length ?? 0)}
+                      {navBtn('spy', nSpy, true)}
+                      {navBtn('brand')}
+                      {navBtn('costs')}
+                    </>
+                  ) : (
+                    a.telas.map((x) => <span key={x}>{navBtn(x)}</span>)
+                  )}
+                  {a.id === 'conta' && (
+                    <div className="lang">{t('side.lang')}
+                      <div className="seg" role="group" aria-label={t('side.langLabel')}>
+                        <button type="button" className={lang === 'pt' ? 'on' : ''} aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>PT</button>
+                        <button type="button" className={lang === 'en' ? 'on' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
             </div>
-          </>
-        )}
-      </aside>
+          ))}
+        </div>
+        <div className="mside-foot">
+          <button type="button" className="marea-btn" title={t('rail.floorHint')} onClick={() => { window.api.elite.abrirAgentFloor().catch((x: unknown) => setErro(x instanceof Error ? x.message : String(x))) }}>
+            <Bot />{!mini && <span>{t('rail.floor')}</span>}
+          </button>
+          <button type="button" className="marea-btn" title={t('rail.callHint')} onClick={() => { window.api.elite.abrirCall().catch((x: unknown) => setErro(x instanceof Error ? x.message : String(x))) }}>
+            <Headphones />{!mini && <span>{t('rail.call')}</span>}
+          </button>
+          <button type="button" className={`marea-btn ${cop ? 'on' : ''}`} data-cp-toggle aria-pressed={cop} title={`${t('cp.open')} (Ctrl K)`} onClick={() => setCop((v) => !v)}>
+            <Sparkles />{!mini && <span>{t('cp.short')} <span className="kbd">Ctrl K</span></span>}
+          </button>
+          <button type="button" className="marea-btn" onClick={alternarMenu} aria-expanded={!mini} title={mini ? 'Abrir menu' : 'Encolher menu'} aria-label={mini ? 'Abrir menu' : 'Encolher menu'}>
+            {mini ? <ChevronsRight /> : <ChevronsLeft />}{!mini && <span>Encolher</span>}
+          </button>
+        </div>
+      </nav>
 
       {/* Barra de topo: área / ecrã e as ações do ecrã. */}
       <header className="cr-top">
-        <span className="cr-area">{t(areaAtual.label)} <span className="cr-sep">/</span> <b>{t(NAME_KEY[tela])}</b></span>
+        <span className="cr-area">{t(areaAtual.label)} <span className="cr-sep">/</span> <b>{t(NAME_KEY[tela])}</b>{tela === 'ads' && camp && <> <span className="cr-sep">/</span> <b>{nNicho(camp)}</b></>}</span>
         <span className="sp" />
         <span className="acts">{acoes}</span>
       </header>
@@ -436,7 +392,7 @@ function Shell() {
         <div className={`view ${tela === 'review' || tela === 'create' || tela === 'crm' || tela === 'agents' ? 'flush' : ''}`}>
           {erro && <p className="err pad" role="alert">{erro}</p>}
           {espaco && tela === 'review' && <Review espacoId={espaco.id} espacoNome={nome} selId={selId} onMudou={recarregar} onCriar={() => criar()} onAtual={setAtualReview} />}
-          {espaco && tela === 'ads' && <Ads espacoId={espaco.id} espacoNome={nome} criativos={criativos} estados={estados} camp={camp} picked={picked} setPicked={setPicked} msg={lote} onAbrir={abrirAd} onCriar={() => criar()} />}
+          {espaco && tela === 'ads' && <Ads espacoId={espaco.id} espacoNome={nome} criativos={criativos} estados={estados} camp={camp} picked={picked} setPicked={setPicked} msg={lote} onAbrir={abrirAd} onCriar={() => criar()} onCamp={(n) => ir('ads', n)} />}
           {espaco && tela === 'performance' && <Desempenho key={espaco.id} espacoId={espaco.id} onLigacoes={() => ir('links')} />}
           {espaco && tela === 'create' && <Create key={`${abrirId ?? 'n'}-${preset?.id ?? 'p'}-${espaco.id}`} espacoId={espaco.id} espacoNome={nome} nicho={camp || undefined} abrirId={abrirId} preset={preset} onMudou={recarregar} onReview={(id) => { setSelId(id); setTela('review') }} />}
           {espaco && tela === 'scripts' && <div className="pad"><Scripts espacoId={espaco.id} abrirId={abrirScriptId} onGerarIA={() => ir('viral')} /></div>}

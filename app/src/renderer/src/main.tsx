@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import './cristal.css'
+import './mac.css'
 import { aplicarAparencia } from './aparencia'
 import { App } from './App'
 

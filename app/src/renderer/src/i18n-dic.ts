@@ -17,6 +17,7 @@ export const DIC = {
   'nav.strategies': { pt: 'Estratégias', en: 'Strategies' },
   'nav.carousels': { pt: 'Carrosséis', en: 'Carousels' },
   'nav.publish': { pt: 'Publicar', en: 'Publish' },
+  'nav.download': { pt: 'Descarregar vídeos', en: 'Download videos' },
   'nav.research': { pt: 'Pesquisa', en: 'Research' },
   'nav.reverse': { pt: 'Analisar', en: 'Analyse' },
   'nav.reverseLib': { pt: 'Biblioteca', en: 'Library' },

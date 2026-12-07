@@ -4,6 +4,7 @@ import type { EventoCopiloto } from '../shared/copiloto'
 import type { EventoPesquisa, EventoReverse } from '../shared/pesquisa'
 import type { EventoEmails } from '../shared/emails'
 import type { EventoPublicar } from '../shared/publicar'
+import type { EventoDownload } from '../shared/descarregar'
 
 const api: ApiAdscale = {
   spy: {
@@ -163,6 +164,23 @@ const api: ApiAdscale = {
       ipcRenderer.on('publicar:evento', h)
       return () => {
         ipcRenderer.removeListener('publicar:evento', h)
+      }
+    },
+  },
+  descarregar: {
+    estado: () => ipcRenderer.invoke('descarregar:estado'),
+    info: (u) => ipcRenderer.invoke('descarregar:info', u),
+    iniciar: (urls, q) => ipcRenderer.invoke('descarregar:iniciar', urls, q),
+    cancelar: (id) => ipcRenderer.invoke('descarregar:cancelar', id),
+    lista: () => ipcRenderer.invoke('descarregar:lista'),
+    limpar: () => ipcRenderer.invoke('descarregar:limpar'),
+    mostrar: (id) => ipcRenderer.invoke('descarregar:mostrar', id),
+    abrirPasta: () => ipcRenderer.invoke('descarregar:abrirPasta'),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoDownload): void => cb(ev)
+      ipcRenderer.on('descarregar:evento', h)
+      return () => {
+        ipcRenderer.removeListener('descarregar:evento', h)
       }
     },
   },

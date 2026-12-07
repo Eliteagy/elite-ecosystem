@@ -38,6 +38,7 @@ import { registarPesquisa } from './pesquisa/servico'
 import { registarReverse } from './reverse/servico'
 import { registarEmails } from './emails/servico'
 import { registarPublicar } from './publicar/servico'
+import { registarDescarregar } from './descarregar/servico'
 
 const dev = !app.isPackaged
 
@@ -661,6 +662,17 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     emitir: (e) => janela?.webContents.send('publicar:evento', e),
   })
   app.on('before-quit', () => publicar.parar())
+
+  // ---- Elite Ecosystem: Conteúdo → Descarregar vídeos (yt-dlp + ffmpeg locais) ----
+  const descarregar = registarDescarregar({
+    ipcMain,
+    lerConfig: (c) => repo.lerConfig(c),
+    gravarConfig: (c, v) => repo.gravarConfig(c, v),
+    emitir: (e) => janela?.webContents.send('descarregar:evento', e),
+    mostrarFicheiro: (f) => shell.showItemInFolder(f),
+    abrirPasta: (p) => shell.openPath(p),
+  })
+  app.on('before-quit', () => descarregar.parar())
   protocol.handle('elite-pub', (req) => {
     const u = new URL(req.url)
     const f = u.hostname === 'video' ? publicar.videoDe(u.pathname.replace(/^\//, '')) : null

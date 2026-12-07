@@ -16,6 +16,7 @@ export const DIC = {
   'nav.hooks': { pt: 'Hooks de anúncios', en: 'Ad hooks' },
   'nav.strategies': { pt: 'Estratégias', en: 'Strategies' },
   'nav.carousels': { pt: 'Carrosséis', en: 'Carousels' },
+  'nav.publish': { pt: 'Publicar', en: 'Publish' },
   'nav.research': { pt: 'Pesquisa', en: 'Research' },
   'nav.reverse': { pt: 'Analisar', en: 'Analyse' },
   'nav.reverseLib': { pt: 'Biblioteca', en: 'Library' },

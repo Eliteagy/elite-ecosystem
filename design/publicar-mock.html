@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><title>Mock — Publicar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;background:#0b0b0c;color:#e9e6e1;font:13px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;overflow:hidden}
+.bg{position:fixed;inset:0;background:radial-gradient(1200px 600px at 70% 20%,#2a2a2c 0,transparent 60%),radial-gradient(900px 500px at 30% 90%,#1c1c1e 0,transparent 60%);z-index:-1}
+.rail{width:156px;border-right:1px solid #1d1d1f;padding:14px 8px;display:flex;flex-direction:column;gap:4px}
+.rail .logo{height:40px}
+.ri{padding:8px 12px;border-radius:10px;color:#cfcac3;display:flex;gap:10px;align-items:center}
+.ri.on{background:#2a2118;color:#d3a874}
+.side{width:200px;border-right:1px solid #1d1d1f;padding:12px 8px}
+.esp{border:1px solid #2a2a2c;border-radius:12px;padding:8px 10px;display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.esp b{background:#fff;color:#000;border-radius:5px;width:18px;height:18px;display:grid;place-items:center;font-size:11px}
+.sec{color:#d3a874;font-size:12px;letter-spacing:.06em;padding:0 8px 8px}
+.mi{padding:6px 10px;border-radius:8px;color:#bdb8b0;margin-bottom:2px}
+.mi.on{background:#2a2118;color:#d3a874}
+main{flex:1;display:flex;flex-direction:column}
+.top{height:42px;border-bottom:1px solid #1d1d1f;display:flex;align-items:center;padding:0 16px;color:#9a958e}
+.top span{color:#d3a874}
+.pad{padding:22px 24px;flex:1;overflow:hidden}
+h1{color:#d3a874;font-size:24px;font-weight:500}
+.mut{color:#a29d95;margin-top:4px}
+.grid{display:grid;grid-template-columns:420px 1fr;gap:18px;margin-top:18px}
+.card{background:rgba(28,28,30,.72);border:1px solid #2c2c2f;border-radius:16px;padding:16px;backdrop-filter:blur(18px)}
+.drop{height:300px;border:1.5px dashed #4a4036;border-radius:14px;display:grid;place-items:center;text-align:center;position:relative;overflow:hidden;background:linear-gradient(160deg,#1a1715,#121213)}
+.vid{position:absolute;inset:14px 110px;border-radius:12px;background:linear-gradient(180deg,#3b3530,#17140f);display:grid;place-items:center}
+.play{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:18px}
+.meta{display:flex;justify-content:space-between;color:#a29d95;margin-top:10px;font-size:12px}
+.lbl{color:#a29d95;font-size:12px;margin:14px 0 6px}
+.inp{background:#141416;border:1px solid #2c2c2f;border-radius:10px;padding:9px 11px;color:#e9e6e1}
+.ta{height:92px}
+.row{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid #33302c;border-radius:999px;padding:7px 14px;color:#e9e6e1;background:#18181a;display:inline-flex;gap:6px;align-items:center}
+.btn.pri{background:#d3a874;color:#1a1207;border-color:#d3a874;font-weight:600}
+.btn.big{padding:11px 22px;font-size:14px}
+.redes{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.rede{border:1px solid #2c2c2f;border-radius:14px;padding:12px;background:#151517}
+.rede.on{border-color:#6b5534;background:#1c1812}
+.rh{display:flex;justify-content:space-between;align-items:center}
+.ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
+.sw{width:30px;height:17px;border-radius:9px;background:#3a3a3d;position:relative}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#bbb}
+.sw.on{background:#d3a874}.sw.on:after{left:15px;background:#fff}
+.rn{margin-top:8px;font-weight:600}
+.st{font-size:11.5px;margin-top:2px}
+.ok{color:#7fc58a}.warn{color:#d9a24c}.no{color:#8d8880}
+.bar{height:5px;border-radius:3px;background:#2a2a2d;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:#d3a874}
+.tabs{display:flex;gap:18px;border-bottom:1px solid #2a2a2d;margin-top:14px}
+.tabs div{padding:7px 0;color:#a29d95}
+.tabs .on{color:#e9e6e1;border-bottom:2px solid #d3a874}
+.seg{display:inline-flex;background:#141416;border:1px solid #2c2c2f;border-radius:999px;padding:3px}
+.seg div{padding:5px 12px;border-radius:999px;color:#a29d95}
+.seg .on{background:#2a2a2d;color:#e9e6e1}
+.cnt{display:flex;justify-content:space-between;color:#8d8880;font-size:11.5px;margin-top:4px}
+.hist{margin-top:14px}
+.hr{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #232325;color:#bdb8b0}
+.pill{font-size:11px;border-radius:999px;padding:2px 8px;background:#1e2a20;color:#7fc58a;margin-left:4px}
+.pill.w{background:#2c2416;color:#d9a24c}
+</style></head><body><div class="bg"></div>
+<nav class="rail"><div class="logo"></div>
+<div class="ri on">🔥 Conteúdo</div><div class="ri">🏢 Agência</div><div class="ri">📣 Anúncios</div><div class="ri">◎ Conta</div></nav>
+<aside class="side"><div class="esp"><b>E</b>Espaço Exemplo</div><div class="sec">CONTEÚDO</div>
+<div class="mi">Tendências</div><div class="mi">Guiões virais</div><div class="mi">Hooks</div><div class="mi">Carrosséis</div><div class="mi on">⇪ Publicar</div></aside>
+<main><div class="top">Espaço Exemplo /&nbsp;<span>Publicar</span></div>
+<div class="pad">
+<div class="row" style="justify-content:space-between"><div><h1>Publicar vídeo</h1><p class="mut">Arrasta o vídeo, escolhe as redes e publica em todas de uma vez.</p></div>
+<div class="row"><div class="seg"><div class="on">Publicar já</div><div>Agendar</div></div><span class="btn pri big">⇪ Publicar em 5 redes</span></div></div>
+
+<div class="grid">
+<section class="card">
+<div class="drop"><div class="vid"><div class="play">▶</div></div></div>
+<div class="meta"><span>reel-casa-cascais.mp4 · 0:42 · 9:16 · 86 MB</span><span style="color:#d3a874">Trocar vídeo</span></div>
+<div class="lbl">Título (YouTube / LinkedIn)</div><div class="inp">Moradia T4 em Cascais com vista mar — visita completa</div>
+<div class="lbl row" style="justify-content:space-between;margin-bottom:6px"><span>Legenda comum</span><span class="btn" style="padding:4px 10px;font-size:12px">✨ Adaptar com IA para cada rede</span></div>
+<div class="inp ta">Esta moradia em Cascais tem uma coisa que 9 em cada 10 casas não têm…<br><br>#imobiliario #cascais #moradia</div>
+</section>
+
+<section>
+<div class="redes">
+<div class="rede on"><div class="rh"><div class="ic" style="background:#ff0033">▶</div><div class="sw on"></div></div><div class="rn">YouTube</div><div class="st ok">● Ligado · Elite Agency</div><div class="bar"><i style="width:100%"></i></div><div class="st ok">Publicado ↗</div></div>
+<div class="rede on"><div class="rh"><div class="ic" style="background:#111;border:1px solid #444">♪</div><div class="sw on"></div></div><div class="rn">TikTok</div><div class="st ok">● Ligado · @eliteagency</div><div class="bar"><i style="width:64%"></i></div><div class="st">A enviar… 64%</div></div>
+<div class="rede on"><div class="rh"><div class="ic" style="background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)">◎</div><div class="sw on"></div></div><div class="rn">Instagram</div><div class="st ok">● Ligado · @eliteagency</div><div class="bar"><i style="width:30%"></i></div><div class="st">Instagram a processar…</div></div>
+<div class="rede on"><div class="rh"><div class="ic" style="background:#1877f2">f</div><div class="sw on"></div></div><div class="rn">Facebook</div><div class="st ok">● Ligado · Página Elite</div><div class="bar"><i style="width:0"></i></div><div class="st no">Em fila</div></div>
+<div class="rede"><div class="rh"><div class="ic" style="background:#0a66c2">in</div><div class="sw"></div></div><div class="rn">LinkedIn</div><div class="st warn">○ Não ligado</div><div style="margin-top:10px"><span class="btn" style="padding:4px 12px;font-size:12px">Ligar conta</span></div></div>
+</div>
+
+<div class="card" style="margin-top:14px">
+<div class="row" style="justify-content:space-between"><b>Texto por rede</b><span class="mut" style="margin:0;font-size:12px">Ajustado pela IA aos limites de cada rede — podes editar</span></div>
+<div class="tabs"><div class="on">YouTube Shorts</div><div>TikTok</div><div>Instagram Reels</div><div>Facebook Reels</div></div>
+<div class="lbl">Descrição</div>
+<div class="inp ta" style="height:78px">Visita completa a uma moradia T4 em Cascais com vista mar. Fala com a Elite Agency para mais imóveis destes. #Shorts #imobiliario #cascais</div>
+<div class="cnt"><span>Privacidade: <b style="color:#e9e6e1">Pública</b> · Para crianças: Não · É um Short: Sim</span><span>142 / 5000</span></div>
+</div>
+
+<div class="card hist">
+<b>Últimas publicações</b>
+<div class="hr"><span>casa-oeiras.mp4 · ontem 18:00</span><span><span class="pill">YouTube ✓</span><span class="pill">TikTok ✓</span><span class="pill">Instagram ✓</span><span class="pill w">Facebook — tentar de novo</span></span></div>
+<div class="hr"><span>dicas-consultores.mp4 · agendado sex 10:00</span><span><span class="pill w">5 redes · agendado</span></span></div>
+</div>
+</section>
+</div></div></main></body></html>

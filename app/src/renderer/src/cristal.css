@@ -261,3 +261,6 @@ body.glass .app.cristal .pq-input { -webkit-backdrop-filter: blur(24px); backdro
 .dl-item:first-child { border-top: 0; }
 .dl-item .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .dl-item .em-prog { grid-column: 1 / -1; }
+.dl-redes { display: flex; gap: 12px; align-items: center; margin: 6px 0 8px; }
+.dl-tl { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.dl-tl > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

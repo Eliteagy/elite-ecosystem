@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, FolderOpen, Link2, Square, Trash2 } from 'lucide-react'
-import { extrairLinks, NOME_QUALIDADE, QUALIDADES, type Download as Dl, type InfoDownload, type Qualidade } from '../../shared/descarregar'
+import { extrairLinks, NOME_QUALIDADE, QUALIDADES, type Download as Dl, type InfoDownload, type Plataforma, type Qualidade } from '../../shared/descarregar'
 import { msgErro } from './ConteudoUI'
+import { LogoRede } from './LogoRede'
 
 /**
  * Conteúdo → Descarregar vídeos: cola um link (YouTube, Instagram, TikTok, Facebook, X…), escolhe a qualidade e descarrega.
@@ -69,6 +70,9 @@ export function Descarregar() {
       <header className="tend-h">
         <div>
           <h1>Descarregar vídeos</h1>
+          <div className="dl-redes" aria-label="Redes suportadas">
+            {(['YouTube', 'Instagram', 'TikTok', 'Facebook', 'X'] as Plataforma[]).map((p) => <LogoRede key={p} p={p} size={20} />)}
+          </div>
           <p className="mut">Cola um link do YouTube, Instagram, TikTok, Facebook ou X. Escolhe a qualidade, ou só o áudio em MP3. Tudo corre neste PC, sem sites de terceiros.</p>
         </div>
         <div className="row">
@@ -115,7 +119,7 @@ export function Descarregar() {
           <div className="dl-prev">
             {info.miniatura ? <img src={info.miniatura} alt="" referrerPolicy="no-referrer" /> : null}
             <div>
-              <div className="t">{info.titulo}</div>
+              <div className="t dl-tl"><LogoRede p={info.plataforma} size={18} /> {info.titulo}</div>
               <div className="mut small">
                 {[info.plataforma, info.autor, dur(info.duracaoSeg), maxAltura ? `até ${maxAltura}p` : ''].filter(Boolean).join(' · ')}
               </div>
@@ -136,7 +140,7 @@ export function Descarregar() {
         {lista.length === 0 ? <p className="mut">Ainda nada descarregado.</p> : lista.map((d) => (
           <div key={d.id} className="dl-item">
             <div style={{ minWidth: 0 }}>
-              <div className="t" title={d.titulo}>{d.titulo}</div>
+              <div className="t dl-tl" title={d.titulo}><LogoRede p={d.plataforma} size={16} /> <span>{d.titulo}</span></div>
               <div className="mut small">
                 {d.plataforma} · {NOME_QUALIDADE[d.qualidade]}
                 {d.estado === 'a-descarregar' && d.velocidade ? ` · ${d.velocidade}` : ''}

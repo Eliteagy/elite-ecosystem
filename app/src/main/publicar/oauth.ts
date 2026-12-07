@@ -1,4 +1,4 @@
-// OAuth das 4 apps de programador (Google, TikTok, LinkedIn, Meta). Miolo puro: sem Electron, fetch injectado.
+// OAuth das 5 apps de programador (Google, TikTok, LinkedIn, Meta, Pinterest). Miolo puro: sem Electron, fetch injectado.
 // Os tokens saem daqui direto para o cofre (servico.ts) e nunca vão ao renderer.
 import { createHash, randomBytes } from 'node:crypto'
 import { REDIRECT_PUBLICAR, type Rede } from '../../shared/publicar'
@@ -6,7 +6,7 @@ import { REDIRECT_PUBLICAR, type Rede } from '../../shared/publicar'
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
 /** Instagram e Facebook partilham a mesma app Meta e o mesmo login. */
-export type Grupo = 'youtube' | 'tiktok' | 'linkedin' | 'meta'
+export type Grupo = 'youtube' | 'tiktok' | 'linkedin' | 'meta' | 'pinterest'
 export const grupoDe = (r: Rede): Grupo => (r === 'instagram' || r === 'facebook' ? 'meta' : r)
 
 export interface AppCred {
@@ -28,10 +28,12 @@ export interface Conta {
 }
 
 export const GRAPH = 'https://graph.facebook.com/v21.0'
+export const PINTEREST = 'https://api.pinterest.com/v5'
 export const ESCOPOS: Record<Grupo, string> = {
   youtube: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
   tiktok: 'user.info.basic,video.publish,video.upload',
   linkedin: 'openid profile w_member_social',
+  pinterest: 'boards:read,pins:read,pins:write,user_accounts:read',
   meta: 'pages_show_list,pages_read_engagement,pages_manage_posts,publish_video,instagram_basic,instagram_content_publish,business_management',
 }
 
@@ -68,6 +70,10 @@ export function urlAutorizacao(g: Grupo, app: AppCred, p: Pkce, redirect = REDIR
     u = new URL('https://www.linkedin.com/oauth/v2/authorization')
     u.searchParams.set('client_id', app.clientId)
     u.searchParams.set('scope', ESCOPOS.linkedin)
+  } else if (g === 'pinterest') {
+    u = new URL('https://www.pinterest.com/oauth/')
+    u.searchParams.set('client_id', app.clientId)
+    u.searchParams.set('scope', ESCOPOS.pinterest)
   } else {
     u = new URL('https://www.facebook.com/v21.0/dialog/oauth')
     u.searchParams.set('client_id', app.clientId)
@@ -77,7 +83,8 @@ export function urlAutorizacao(g: Grupo, app: AppCred, p: Pkce, redirect = REDIR
   u.searchParams.set('redirect_uri', redirect)
   u.searchParams.set('response_type', 'code')
   u.searchParams.set('state', p.state)
-  if (g !== 'linkedin') {
+  // LinkedIn e Pinterest não usam PKCE (cliente confidencial com segredo)
+  if (g !== 'linkedin' && g !== 'pinterest') {
     u.searchParams.set('code_challenge', desafio(g, p.verifier))
     u.searchParams.set('code_challenge_method', 'S256')
   }
@@ -106,6 +113,12 @@ const form = (o: Record<string, string>): RequestInit => ({
   headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   body: new URLSearchParams(o).toString(),
 })
+/** Pinterest: o segredo vai em Basic auth, não no corpo. */
+const formBasic = (app: AppCred, o: Record<string, string>): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Basic ${Buffer.from(`${app.clientId}:${app.clientSecret}`).toString('base64')}` },
+  body: new URLSearchParams(o).toString(),
+})
 
 interface TokenBruto {
   token: string
@@ -120,6 +133,7 @@ export async function trocarCodigo(f: Fetcher, g: Grupo, app: AppCred, code: str
   if (g === 'youtube') r = await f('https://oauth2.googleapis.com/token', form({ code, client_id: app.clientId, client_secret: app.clientSecret, redirect_uri: redirect, grant_type: 'authorization_code', code_verifier: verifier }))
   else if (g === 'tiktok') r = await f('https://open.tiktokapis.com/v2/oauth/token/', form({ client_key: app.clientId, client_secret: app.clientSecret, code, grant_type: 'authorization_code', redirect_uri: redirect, code_verifier: verifier }))
   else if (g === 'linkedin') r = await f('https://www.linkedin.com/oauth/v2/accessToken', form({ code, client_id: app.clientId, client_secret: app.clientSecret, redirect_uri: redirect, grant_type: 'authorization_code' }))
+  else if (g === 'pinterest') r = await f(`${PINTEREST}/oauth/token`, formBasic(app, { grant_type: 'authorization_code', code, redirect_uri: redirect }))
   else {
     const u = new URL(`${GRAPH}/oauth/access_token`)
     u.search = new URLSearchParams({ client_id: app.clientId, client_secret: app.clientSecret, redirect_uri: redirect, code, code_verifier: verifier }).toString()
@@ -146,11 +160,12 @@ export async function longaDuracao(f: Fetcher, app: AppCred, curto: string, agor
   return { token, refresh: null, expira: exp > 0 ? agora + exp * 1000 : null }
 }
 
-/** Renova um token que expirou (Google 1 h, TikTok 24 h). LinkedIn e Meta não têm refresh: volta a ligar. */
+/** Renova um token que expirou (Google 1 h, TikTok 24 h, Pinterest 30 dias). LinkedIn e Meta não têm refresh: volta a ligar. */
 export async function renovar(f: Fetcher, g: Grupo, app: AppCred, refresh: string, agora = Date.now()): Promise<TokenBruto> {
   let r: Response
   if (g === 'youtube') r = await f('https://oauth2.googleapis.com/token', form({ client_id: app.clientId, client_secret: app.clientSecret, refresh_token: refresh, grant_type: 'refresh_token' }))
   else if (g === 'tiktok') r = await f('https://open.tiktokapis.com/v2/oauth/token/', form({ client_key: app.clientId, client_secret: app.clientSecret, refresh_token: refresh, grant_type: 'refresh_token' }))
+  else if (g === 'pinterest') r = await f(`${PINTEREST}/oauth/token`, formBasic(app, { grant_type: 'refresh_token', refresh_token: refresh }))
   else throw new Error('Esta ligação expirou: carrega em "Ligar" outra vez.')
   const d = await json(r)
   const token = s(d['access_token'])
@@ -180,6 +195,16 @@ export async function descobrirContas(f: Fetcher, g: Grupo, t: TokenBruto): Prom
     const d = await json(r)
     if (!r.ok || !s(d['sub'])) throw new Error(limparErro(`LinkedIn não devolveu o perfil: ${erroDe(d, r.status)}`, t.token))
     return { linkedin: { token: t.token, refresh: null, expira: t.expira, nome: s(d['name']) || 'LinkedIn', alvo: `urn:li:person:${s(d['sub'])}` } }
+  }
+  if (g === 'pinterest') {
+    const r = await f(`${PINTEREST}/user_account`, auth)
+    const d = await json(r)
+    if (!r.ok || !s(d['username'])) throw new Error(limparErro(`Pinterest não devolveu a conta: ${erroDe(d, r.status)}`, t.token))
+    const b = await f(`${PINTEREST}/boards?page_size=25`, auth)
+    const bd = await json(b)
+    const board = ((bd['items'] as Array<{ id?: string; name?: string }>) ?? []).find((x) => x.id)
+    if (!b.ok || !board) throw new Error('A conta Pinterest não tem nenhum board: cria um no Pinterest e liga outra vez.')
+    return { pinterest: { token: t.token, refresh: t.refresh, expira: t.expira, nome: `@${s(d['username'])}`, alvo: board.id! } }
   }
   // Meta: a 1.ª Página (e o Instagram profissional ligado a ela)
   const u = new URL(`${GRAPH}/me/accounts`)

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { IdsLigacao, LigacaoMeta, ResultadoLeitura, ResultadoLogin, ResultadoTeste } from '../../shared/meta'
 import type { ChaveElite, EstadoChaves } from '../../shared/elite'
 import { useT } from './i18n'
-import { RedesPublicar } from './Publicar'
+import { AgendamentoPublicar, RedesPublicar } from './Publicar'
 
 const COR: Record<string, string> = { sem_conta: 'var(--faint)', sem_chave: 'var(--warn)', guardada: 'var(--warn)', ligada: 'var(--ok)', erro: 'var(--no)' }
 const CAMPOS: Array<[keyof IdsLigacao, string]> = [['businessId', 'lk.col.bm'], ['contaId', 'lk.col.act'], ['paginaId', 'lk.col.page'], ['instagramId', 'lk.col.ig'], ['pixelId', 'lk.col.pix']]
@@ -109,6 +109,7 @@ export function Ligacoes({ espacoId }: { espacoId: number }) {
 
       <ChavesElite />
       <RedesPublicar />
+      <AgendamentoPublicar />
 
       <section className="card lk-fb" data-lk-fb>
         <div className="lk-bar">

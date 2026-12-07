@@ -10,7 +10,7 @@ export interface Envio {
   conta: Conta
   texto: TextoRede
   opcoes: OpcoesRede
-  /** ISO; só o YouTube agenda do lado deles. As outras são publicadas pela nossa fila à hora certa. */
+  /** ISO; só quando a rede agenda do lado dela (YouTube, Facebook: ver agendaNaRede). As outras saem pela nossa fila. */
   agendadoPara: string | null
   f: Fetcher
   progresso: (pct: number, fase?: 'a_enviar' | 'a_processar') => void

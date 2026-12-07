@@ -8,10 +8,11 @@ import { desafio, descobrirContas, gerarPkce, limparErro, urlAutorizacao, type C
 import type { Envio } from '../src/main/publicar/redes/comum'
 import { publicarLinkedin, textoLinkedin } from '../src/main/publicar/redes/linkedin'
 import { publicarFacebook, publicarInstagram } from '../src/main/publicar/redes/meta'
+import { publicarPinterest } from '../src/main/publicar/redes/pinterest'
 import { planoPedacos, publicarTiktok } from '../src/main/publicar/redes/tiktok'
 import { PEDACO_YT, publicarYoutube } from '../src/main/publicar/redes/youtube'
 import { lerPedido, registarPublicar, validarVideo } from '../src/main/publicar/servico'
-import type { EventoPublicar } from '../src/shared/publicar'
+import { agendaNaRede, type EventoPublicar } from '../src/shared/publicar'
 
 const pasta = mkdtempSync(join(tmpdir(), 'pub-'))
 function video(bytes: number, nome = 'v.mp4'): string {
@@ -294,11 +295,120 @@ describe('publicar — serviço (fila, agendamento, cofre)', () => {
     await new Promise((r) => setTimeout(r, 30))
     expect(pedidos.some((p) => /creator_info/.test(p.url))).toBe(false)
     let h = (await chamar('publicar:historico')) as Array<{ envios: Array<{ rede: string; estado: string }> }>
-    expect(Object.fromEntries(h[0]!.envios.map((e) => [e.rede, e.estado]))).toEqual({ youtube: 'publicado', tiktok: 'agendado' })
+    expect(Object.fromEntries(h[0]!.envios.map((e) => [e.rede, e.estado]))).toEqual({ youtube: 'na_rede', tiktok: 'agendado' })
+    expect(((await chamar('publicar:agendadas')) as unknown[]).length).toBe(1)
     relogio.t = Date.parse('2026-12-07T18:00:30Z')
     await s.processarAgendadas()
     h = (await chamar('publicar:historico')) as typeof h
-    expect(h[0]!.envios.find((e) => e.rede === 'tiktok')!.estado).toBe('publicado')
+    expect(Object.fromEntries(h[0]!.envios.map((e) => [e.rede, e.estado]))).toEqual({ youtube: 'publicado', tiktok: 'publicado' })
+    expect(((await chamar('publicar:agendadas')) as unknown[]).length).toBe(0)
     s.parar()
+  })
+
+  it('Facebook agenda do lado deles (SCHEDULED); fora da janela de 15 min a 29 dias fica na fila', async () => {
+    const { f, pedidos } = falso([
+      [/fb\.example/, () => j({ success: true })],
+      [/video_reels/, (p) => (new URLSearchParams(String(p.init!.body)).get('upload_phase') === 'start' ? j({ video_id: 'v1', upload_url: 'https://fb.example/u' }) : j({ success: true }))],
+      [/\/v1\?/, () => j({ status: { video_status: 'processing', processing_phase: { status: 'complete' }, publishing_phase: { status: 'not_started' } } })],
+    ])
+    const { repo, chamar, s } = montar(f)
+    repo.gravarConfig('pub_conta_facebook', Buffer.from(`X${JSON.stringify(conta('pag'))}`).toString('base64'))
+    chamar('publicar:enviar', { caminho: video(100, 'fb.mp4'), redes: ['facebook'], textos: {}, opcoes: {}, agendadoPara: '2026-12-08T09:00:00Z' })
+    await new Promise((r) => setTimeout(r, 30))
+    const fim = pedidos.find((p) => /video_reels/.test(p.url) && /finish/.test(String(p.init?.body)))!
+    const corpo = new URLSearchParams(String(fim.init!.body))
+    expect(corpo.get('video_state')).toBe('SCHEDULED')
+    expect(corpo.get('scheduled_publish_time')).toBe(String(Date.parse('2026-12-08T09:00:00Z') / 1000))
+    let h = (await chamar('publicar:historico')) as Array<{ envios: Array<{ rede: string; estado: string }> }>
+    expect(h[0]!.envios[0]!.estado).toBe('na_rede')
+    // 5 minutos à frente: o Facebook não aceita, vai para a fila da app
+    chamar('publicar:enviar', { caminho: video(100, 'fb2.mp4'), redes: ['facebook'], textos: {}, opcoes: {}, agendadoPara: '2026-12-07T10:05:00Z' })
+    await new Promise((r) => setTimeout(r, 30))
+    h = (await chamar('publicar:historico')) as typeof h
+    expect(h[0]!.envios[0]!.estado).toBe('agendado')
+    s.parar()
+  })
+
+  it('mudar hora e publicar já só mexem no que está na fila da app; o que está na rede fica', async () => {
+    const { f } = falso([
+      [/uploadType=resumable/, () => new Response('', { status: 200, headers: { Location: 'https://up.example/s' } })],
+      [/up\.example/, () => j({ id: 'yt1' })],
+    ])
+    const { repo, chamar, s } = montar(f)
+    repo.gravarConfig('pub_conta_youtube', Buffer.from(`X${JSON.stringify(conta('canal'))}`).toString('base64'))
+    const pub = chamar('publicar:enviar', { caminho: video(100, 'mix.mp4'), redes: ['youtube', 'linkedin'], textos: {}, opcoes: {}, agendadoPara: '2026-12-07T18:00:00Z' }) as { id: number }
+    await new Promise((r) => setTimeout(r, 30))
+    await expect(Promise.resolve().then(() => chamar('publicar:reagendar', pub.id, '2026-12-07T10:00:30Z'))).rejects.toThrow(/1 minuto/)
+    expect(await chamar('publicar:reagendar', pub.id, '2026-12-08T12:00:00Z')).toBe(true)
+    const ag = (await chamar('publicar:agendadas')) as Array<{ id: number; agendadoPara: string; envios: Array<{ rede: string; estado: string }> }>
+    expect(ag.map((p) => [p.agendadoPara, p.envios.map((e) => `${e.rede}:${e.estado}`).join()])).toEqual([
+      ['2026-12-07T18:00:00.000Z', 'youtube:na_rede'],
+      ['2026-12-08T12:00:00.000Z', 'linkedin:agendado'],
+    ])
+    expect(await chamar('publicar:publicarJa', ag[1]!.id)).toBe(true)
+    await new Promise((r) => setTimeout(r, 30))
+    const h = (await chamar('publicar:historico')) as Array<{ envios: Array<{ rede: string; estado: string; erro: string | null }> }>
+    expect(h[0]!.envios[0]!.erro).toMatch(/não está ligado/) // LinkedIn tentou já
+    expect(await chamar('publicar:publicarJa', pub.id)).toBe(false) // o YouTube não sai da rede
+    s.parar()
+  })
+})
+
+describe('Pinterest', () => {
+  it('login sem PKCE, com os escopos de pins', () => {
+    const u = new URL(urlAutorizacao('pinterest', { clientId: 'abc', clientSecret: 's' }, { verifier: 'v', state: 'st' }))
+    expect(u.origin + u.pathname).toBe('https://www.pinterest.com/oauth/')
+    expect(u.searchParams.get('scope')).toBe('boards:read,pins:read,pins:write,user_accounts:read')
+    expect(u.searchParams.get('code_challenge')).toBeNull()
+  })
+
+  it('descobre a conta e o primeiro board', async () => {
+    const { f } = falso([
+      [/user_account/, () => j({ username: 'eliteagency' })],
+      [/boards/, () => j({ items: [{ id: 'b1', name: 'Casas' }] })],
+    ])
+    const c = await descobrirContas(f, 'pinterest', { token: 'T', refresh: 'R', expira: 1 })
+    expect(c.pinterest).toMatchObject({ nome: '@eliteagency', alvo: 'b1', refresh: 'R' })
+  })
+
+  it('regista o media, envia para o URL assinado sem token, espera e cria o Pin no board escolhido', async () => {
+    const { f, pedidos } = falso([
+      [/v5\/media$/, () => j({ media_id: 'm1', upload_url: 'https://s3.example/up', upload_parameters: { key: 'k1', policy: 'p' } })],
+      [/s3\.example/, () => new Response(null, { status: 204 })],
+      [/v5\/media\/m1/, (_p, n) => j({ status: n < 2 ? 'processing' : 'succeeded' })],
+      [/v5\/pins/, () => j({ id: 'pin9' })],
+    ])
+    const v = video(64, 'pin.mp4')
+    const e = envio(f, v, 64, { opcoes: { pinterest: { boardId: 'b7', link: 'https://eliteagency.digital' } } })
+    const r = await publicarPinterest(e)
+    expect(r.link).toBe('https://www.pinterest.com/pin/pin9/')
+    const up = pedidos.find((p) => /s3\.example/.test(p.url))!
+    expect(JSON.stringify(up.init?.headers ?? {})).not.toContain('TOKEN-SECRETO')
+    const corpo = up.init!.body as FormData
+    expect(corpo.get('key')).toBe('k1')
+    expect(corpo.get('file')).toBeTruthy()
+    const pin = JSON.parse(String(pedidos.find((p) => /v5\/pins/.test(p.url))!.init!.body))
+    expect(pin).toMatchObject({ board_id: 'b7', link: 'https://eliteagency.digital', media_source: { source_type: 'video_id', media_id: 'm1' } })
+  })
+
+  it('processamento falhado dá erro claro', async () => {
+    const { f } = falso([
+      [/v5\/media$/, () => j({ media_id: 'm1', upload_url: 'https://s3.example/up', upload_parameters: {} })],
+      [/s3\.example/, () => new Response(null, { status: 204 })],
+      [/v5\/media\/m1/, () => j({ status: 'failed' })],
+    ])
+    await expect(publicarPinterest(envio(f, video(64, 'pin2.mp4'), 64))).rejects.toThrow(/recusou/)
+  })
+})
+
+describe('agendaNaRede', () => {
+  const agora = Date.parse('2026-12-07T10:00:00Z')
+  it('YouTube e Facebook agendam na rede; Facebook só entre 15 min e 29 dias', () => {
+    expect(agendaNaRede('youtube', '2026-12-07T10:05:00Z', agora)).toBe(true)
+    expect(agendaNaRede('facebook', '2026-12-07T10:05:00Z', agora)).toBe(false)
+    expect(agendaNaRede('facebook', '2026-12-07T11:00:00Z', agora)).toBe(true)
+    expect(agendaNaRede('facebook', '2027-02-01T10:00:00Z', agora)).toBe(false)
+    for (const r of ['instagram', 'tiktok', 'linkedin', 'pinterest'] as const) expect(agendaNaRede(r, '2026-12-08T10:00:00Z', agora)).toBe(false)
+    expect(agendaNaRede('youtube', null, agora)).toBe(false)
   })
 })

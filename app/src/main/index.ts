@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeImage, net, Notification, protocol, safeStorage, session, shell, webContents } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, protocol, safeStorage, session, shell, Tray, webContents } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -52,6 +52,20 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'elite-pub', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ])
 let janela: BrowserWindow | null = null
+
+// Arranque com o Windows: abre escondida (--oculta), só com o ícone junto ao relógio, para a fila de
+// agendamentos do Publicar sair à hora certa. Uma só instância: abrir o atalho traz a janela para a frente.
+const OCULTA = process.argv.includes('--oculta')
+let tray: Tray | null = null
+let aSair = false
+if (!app.requestSingleInstanceLock()) app.quit()
+const argsArranque = (): string[] => (app.isPackaged ? ['--oculta'] : [app.getAppPath(), '--oculta'])
+const arranqueLigado = (): boolean => app.getLoginItemSettings({ path: process.execPath, args: argsArranque() }).openAtLogin
+function definirArranque(ligado: boolean): void {
+  app.setLoginItemSettings({ openAtLogin: ligado, path: process.execPath, args: argsArranque() })
+  if (ligado) criarTray()
+  else if (tray && !janela) app.quit()
+}
 
 function cerebroDir(): string {
   const cfg = process.env.CEREBRO_DIR
@@ -544,7 +558,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     marcaDe,
     pastaCrm: process.env.ELITE_CRM_DIR ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'CRM', 'dashboard'),
   })
-  void elite.ligarCrm().catch(() => {}) // a página CRM mostra "Ligar CRM" se isto falhar
+  // A CRM só arranca quando a janela abre (no arranque escondido com o Windows não faz falta).
   app.on('before-quit', () => elite.desligarCrm())
   void elite.importarChaveAmbiente('gemini', process.env.GEMINI_API_KEY)
   void elite.importarChaveAmbiente('youtube', process.env.YOUTUBE_API_KEY)
@@ -665,7 +679,10 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
       const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Vídeo para publicar', properties: ['openFile'], filters: [{ name: 'Vídeo', extensions: ['mp4', 'mov', 'm4v', 'webm'] }] })
       return r.canceled ? null : (r.filePaths[0] ?? null)
     },
-    emitir: (e) => janela?.webContents.send('publicar:evento', e),
+    emitir: (e) => {
+      if (janela && !janela.isDestroyed()) janela.webContents.send('publicar:evento', e)
+    },
+    arranque: { ler: arranqueLigado, definir: definirArranque },
   })
   app.on('before-quit', () => publicar.parar())
 
@@ -687,12 +704,59 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   })
 
   operario.arrancar()
-  janela = criarJanela()
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) janela = criarJanela()
-  })
+  abrirJanelaApp = () => {
+    if (janela && !janela.isDestroyed()) {
+      if (janela.isMinimized()) janela.restore()
+      janela.show()
+      janela.focus()
+      return
+    }
+    janela = criarJanela()
+    janela.on('closed', () => (janela = null))
+    if (!crmLigado) {
+      crmLigado = true
+      void elite.ligarCrm().catch(() => {}) // a página CRM mostra "Ligar CRM" se isto falhar
+    }
+  }
+  // 1.ª vez depois desta versão: liga o arranque com o Windows (o Gui disse que sim a 07/12/2026).
+  if (!repo.lerConfig('arranque_auto_v1')) {
+    repo.gravarConfig('arranque_auto_v1', '1')
+    if (app.isPackaged || process.env['ELECTRON_RENDERER_URL'] === undefined) definirArranque(true)
+  }
+  if (arranqueLigado()) criarTray()
+  if (!OCULTA) abrirJanelaApp()
+  app.on('second-instance', () => abrirJanelaApp())
+  app.on('activate', () => abrirJanelaApp())
 })
 
+/** Abre (ou traz para a frente) a janela principal. Definida quando a app está pronta. */
+let abrirJanelaApp: () => void = () => {}
+let crmLigado = false
+
+function criarTray(): void {
+  if (tray) return
+  const img = nativeImage.createFromPath(join(__dirname, '../../build/icon.png')).resize({ width: 16, height: 16 })
+  tray = new Tray(img)
+  tray.setToolTip('Elite Ecosystem: agendamentos a correr')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Abrir Elite Ecosystem', click: () => abrirJanelaApp() },
+      { type: 'separator' },
+      {
+        label: 'Sair (os agendamentos param)',
+        click: () => {
+          aSair = true
+          app.quit()
+        },
+      },
+    ]),
+  )
+  tray.on('click', () => abrirJanelaApp())
+}
+
+app.on('before-quit', () => (aSair = true))
 app.on('window-all-closed', () => {
+  // com o arranque ligado, fechar a janela deixa a app no tabuleiro a tratar da fila
+  if (tray && !aSair) return
   if (process.platform !== 'darwin') app.quit()
 })

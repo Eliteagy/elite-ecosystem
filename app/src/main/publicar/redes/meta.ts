@@ -48,7 +48,7 @@ export const publicarInstagram: Publicador = async (e) => {
   return { link: str(l['permalink']) || 'https://www.instagram.com/' }
 }
 
-/** Facebook Reels na Página: start → rupload → finish (PUBLISHED) → espera pronto. */
+/** Facebook Reels na Página: start → rupload → finish (PUBLISHED, ou SCHEDULED com hora) → espera pronto. */
 export const publicarFacebook: Publicador = async (e) => {
   const pagina = e.conta.alvo
   const s = await e.f(`${GRAPH}/${pagina}/video_reels`, post(e.conta.token, { upload_phase: 'start' }))
@@ -60,6 +60,11 @@ export const publicarFacebook: Publicador = async (e) => {
 
   e.progresso(100, 'a_processar')
   const params: Record<string, string> = { upload_phase: 'finish', video_id: videoId, video_state: 'PUBLISHED', description: e.texto.texto.slice(0, 63206) }
+  if (e.agendadoPara) {
+    // agendado do lado do Facebook: sai à hora mesmo com o PC desligado
+    params['video_state'] = 'SCHEDULED'
+    params['scheduled_publish_time'] = String(Math.floor(Date.parse(e.agendadoPara) / 1000))
+  }
   if (e.texto.titulo) params['title'] = e.texto.titulo.slice(0, 255)
   const f = await e.f(`${GRAPH}/${pagina}/video_reels`, post(e.conta.token, params))
   const fd = await lerJson(f)
@@ -72,6 +77,7 @@ export const publicarFacebook: Publicador = async (e) => {
       const st = (d['status'] ?? {}) as Record<string, Record<string, unknown> | string>
       if (st['video_status'] === 'error') throw new Error(`Facebook recusou o vídeo: ${str((st['processing_phase'] as Record<string, unknown>)?.['errors']) || 'erro no processamento'}`)
       const pub = (st['publishing_phase'] as Record<string, unknown>)?.['status']
+      if (e.agendadoPara) return (st['processing_phase'] as Record<string, unknown>)?.['status'] === 'complete' || st['video_status'] === 'ready' ? true : null
       return pub === 'complete' || st['video_status'] === 'ready' ? true : null
     },
     { intervaloMs: 5000, maxTentativas: 120, erro: 'Facebook: o reel ficou a processar mais de 10 minutos. Vê na Página se saiu.' },

@@ -1,6 +1,6 @@
-// Elite Ecosystem → Conteúdo → Publicar: um vídeo, publicado pelas APIs oficiais em YouTube, TikTok, Instagram, Facebook e LinkedIn.
+// Elite Ecosystem → Conteúdo → Publicar: um vídeo, publicado pelas APIs oficiais em YouTube, TikTok, Instagram, Facebook, LinkedIn e Pinterest.
 
-export const REDES = ['youtube', 'tiktok', 'instagram', 'facebook', 'linkedin'] as const
+export const REDES = ['youtube', 'tiktok', 'instagram', 'facebook', 'linkedin', 'pinterest'] as const
 export type Rede = (typeof REDES)[number]
 
 export interface InfoRede {
@@ -23,6 +23,25 @@ export const INFO_REDES: Record<Rede, InfoRede> = {
   instagram: { id: 'instagram', nome: 'Instagram', cor: '#e1306c', maxTitulo: 0, maxTexto: 2200, maxDuracao: 900, consola: 'https://developers.facebook.com/apps', ajuda: 'App da Meta (a mesma do Facebook). A conta Instagram tem de ser Profissional e estar ligada à Página.' },
   facebook: { id: 'facebook', nome: 'Facebook', cor: '#1877f2', maxTitulo: 255, maxTexto: 63206, maxDuracao: 90, consola: 'https://developers.facebook.com/apps', ajuda: 'App da Meta em modo de desenvolvimento, contigo como admin. Publica como Reel na tua Página.' },
   linkedin: { id: 'linkedin', nome: 'LinkedIn', cor: '#0a66c2', maxTitulo: 200, maxTexto: 3000, maxDuracao: 1800, consola: 'https://www.linkedin.com/developers/apps', ajuda: 'LinkedIn Developers → app com "Share on LinkedIn" e "Sign In with LinkedIn using OpenID Connect". Publica no teu perfil.' },
+  pinterest: { id: 'pinterest', nome: 'Pinterest', cor: '#e60023', maxTitulo: 100, maxTexto: 800, maxDuracao: 15 * 60, consola: 'https://developers.pinterest.com/apps/', ajuda: 'Pinterest Developers → nova app (precisa de conta Business). Escopos boards:read, pins:read, pins:write, user_accounts:read. Com acesso de teste ("Trial") a publicação pode ficar limitada: pede o acesso "Standard".' },
+}
+
+/**
+ * Redes que agendam do lado delas: o vídeo é enviado já e sai à hora marcada mesmo com o PC desligado.
+ * As outras ficam na fila da app e saem à hora certa só se a app estiver a correr (arranca com o Windows).
+ */
+export const AGENDA_NA_REDE: readonly Rede[] = ['youtube', 'facebook']
+/** O Facebook só aceita agendar entre 10 minutos e 29 dias à frente (fora disso, a fila da app trata). */
+export const FACEBOOK_AGENDA_MIN_MS = 15 * 60_000
+export const FACEBOOK_AGENDA_MAX_MS = 29 * 24 * 3600_000
+
+/** Esta publicação, nesta rede, fica agendada do lado da rede? */
+export function agendaNaRede(rede: Rede, agendadoPara: string | null, agora: number): boolean {
+  if (!agendadoPara || !AGENDA_NA_REDE.includes(rede)) return false
+  const falta = Date.parse(agendadoPara) - agora
+  if (!(falta > 60_000)) return false
+  if (rede === 'facebook') return falta >= FACEBOOK_AGENDA_MIN_MS && falta <= FACEBOOK_AGENDA_MAX_MS
+  return true
 }
 
 /** O endereço que tem de ser registado em todas as apps de programador. */
@@ -49,6 +68,13 @@ export interface OpcoesRede {
   tiktok?: { privacidade: 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'FOLLOWER_OF_CREATOR' | 'SELF_ONLY'; semComentarios: boolean; semDueto: boolean; semStitch: boolean }
   instagram?: { tambemNoFeed: boolean }
   linkedin?: { visibilidade: 'PUBLIC' | 'CONNECTIONS' }
+  /** Sem board escolhido, vai para o primeiro board da conta. */
+  pinterest?: { boardId?: string; link?: string }
+}
+
+export interface BoardPinterest {
+  id: string
+  nome: string
 }
 
 export interface PedidoPublicar {
@@ -60,7 +86,8 @@ export interface PedidoPublicar {
   agendadoPara: string | null
 }
 
-export type EstadoEnvio = 'fila' | 'agendado' | 'a_enviar' | 'a_processar' | 'publicado' | 'erro'
+/** agendado = espera na fila da app; na_rede = enviado e agendado do lado da rede (YouTube, Facebook). */
+export type EstadoEnvio = 'fila' | 'agendado' | 'na_rede' | 'a_enviar' | 'a_processar' | 'publicado' | 'erro'
 
 export interface EnvioRede {
   rede: Rede
@@ -103,6 +130,16 @@ export interface ApiPublicar {
     enviar(p: PedidoPublicar): Promise<Publicacao>
     tentarDeNovo(publicacaoId: number, rede: Rede): Promise<boolean>
     cancelarAgendada(publicacaoId: number): Promise<boolean>
+    /** Publicações com hora marcada ainda por sair (fila da app ou agendadas na rede). */
+    agendadas(): Promise<Publicacao[]>
+    /** Muda a hora (só o que está na fila da app). */
+    reagendar(publicacaoId: number, iso: string): Promise<boolean>
+    /** Tira da fila e publica já (só o que está na fila da app). */
+    publicarJa(publicacaoId: number): Promise<boolean>
+    boardsPinterest(): Promise<BoardPinterest[]>
+    /** Arrancar com o Windows, escondida, para a fila sair à hora certa. */
+    arranque(): Promise<boolean>
+    definirArranque(ligado: boolean): Promise<boolean>
     historico(): Promise<Publicacao[]>
     abrirLink(url: string): Promise<void>
     aoEvento(cb: (e: EventoPublicar) => void): () => void

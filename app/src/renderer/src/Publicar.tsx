@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarClock, ExternalLink, Film, Link2, RotateCcw, Sparkles, Upload, X } from 'lucide-react'
-import { INFO_REDES, REDES, REDIRECT_PUBLICAR, type EnvioRede, type EstadoRede, type InfoVideo, type OpcoesRede, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
+import { AGENDA_NA_REDE, INFO_REDES, REDES, REDIRECT_PUBLICAR, type BoardPinterest, type EnvioRede, type EstadoRede, type InfoVideo, type OpcoesRede, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
 import './publicar.css'
 
-/** Elite Ecosystem, Conteúdo → Publicar: arrasta um vídeo e publica em YouTube, TikTok, Instagram, Facebook e LinkedIn. */
+/** Elite Ecosystem, Conteúdo → Publicar: arrasta um vídeo e publica em YouTube, TikTok, Instagram, Facebook, LinkedIn e Pinterest. */
 
 const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-const ICONE: Record<Rede, string> = { youtube: '▶', tiktok: '♪', instagram: '◎', facebook: 'f', linkedin: 'in' }
-const COR_ICONE: Record<Rede, string> = { youtube: '#ff0033', tiktok: '#111', instagram: 'linear-gradient(45deg,#f58529,#dd2a7b,#8134af)', facebook: '#1877f2', linkedin: '#0a66c2' }
-const NOME_ESTADO: Record<EnvioRede['estado'], string> = { fila: 'Em fila', agendado: 'Agendado', a_enviar: 'A enviar', a_processar: 'A processar', publicado: 'Publicado', erro: 'Erro' }
+const ICONE: Record<Rede, string> = { youtube: '▶', tiktok: '♪', instagram: '◎', facebook: 'f', linkedin: 'in', pinterest: 'P' }
+const COR_ICONE: Record<Rede, string> = { youtube: '#ff0033', tiktok: '#111', instagram: 'linear-gradient(45deg,#f58529,#dd2a7b,#8134af)', facebook: '#1877f2', linkedin: '#0a66c2', pinterest: '#e60023' }
+const NOME_ESTADO: Record<EnvioRede['estado'], string> = { fila: 'Em fila', agendado: 'Agendado', na_rede: 'Agendado na rede', a_enviar: 'A enviar', a_processar: 'A processar', publicado: 'Publicado', erro: 'Erro' }
 const tamanho = (b: number): string => (b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`)
 const dataCurta = (iso: string): string => new Date(iso.includes('T') ? iso : `${iso.replace(' ', 'T')}Z`).toLocaleString('pt-PT', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
@@ -21,6 +21,7 @@ const OPCOES_INICIAIS: OpcoesRede = {
   tiktok: { privacidade: 'PUBLIC_TO_EVERYONE', semComentarios: false, semDueto: false, semStitch: false },
   instagram: { tambemNoFeed: true },
   linkedin: { visibilidade: 'PUBLIC' },
+  pinterest: {},
 }
 
 export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
@@ -108,7 +109,7 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
       const p = await window.api.publicar.enviar({ caminho: video.caminho, redes: escolhidas, textos, opcoes, agendadoPara: agendar && quando ? new Date(quando).toISOString() : null })
       setHistorico((h) => [p, ...h.filter((x) => x.id !== p.id)])
       setAtual(p.id)
-      if (agendar && quando) setInfo(`Agendado para ${dataCurta(new Date(quando).toISOString())}. Deixa a app aberta a essa hora (o YouTube agenda sozinho).`)
+      if (agendar && quando) setInfo(`Agendado para ${dataCurta(new Date(quando).toISOString())}. YouTube e Facebook agendam do lado deles; as outras redes saem deste PC (tem de estar ligado a essa hora). Vê tudo em Ligações → Agendamento.`)
     } catch (e) {
       setErro(msg(e))
     } finally {
@@ -293,7 +294,123 @@ function OpcoesDaRede({ r, o, set }: { r: Rede; o: OpcoesRede; set: (f: (o: Opco
         </select>
       </span>
     )
+  if (r === 'pinterest') return <OpcoesPinterest o={o} set={set} />
   return <span className="pub-opc mut small">Publica como Reel na tua Página (até 90 s).</span>
+}
+
+function OpcoesPinterest({ o, set }: { o: OpcoesRede; set: (f: (o: OpcoesRede) => OpcoesRede) => void }) {
+  const [boards, setBoards] = useState<BoardPinterest[] | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  useEffect(() => {
+    window.api.publicar.boardsPinterest().then(setBoards).catch((e) => setErro(msg(e)))
+  }, [])
+  const p = o.pinterest ?? {}
+  return (
+    <span className="pub-opc">
+      {erro ? (
+        <span className="mut small">{erro}</span>
+      ) : (
+        <select className="inp sm" aria-label="Board" value={p.boardId ?? ''} onChange={(e) => set((x) => ({ ...x, pinterest: { ...x.pinterest, boardId: e.target.value || undefined } }))}>
+          <option value="">{boards ? 'Primeiro board' : 'A carregar boards…'}</option>
+          {boards?.map((b) => <option key={b.id} value={b.id}>{b.nome}</option>)}
+        </select>
+      )}
+      <input className="inp sm" type="url" placeholder="Link do Pin (opcional, https://…)" aria-label="Link do Pin" value={p.link ?? ''} onChange={(e) => set((x) => ({ ...x, pinterest: { ...x.pinterest, link: e.target.value || undefined } }))} />
+    </span>
+  )
+}
+
+/** Ligações → Agendamento: o que está marcado, onde agenda cada rede, e o arranque com o Windows. */
+export function AgendamentoPublicar() {
+  const [lista, setLista] = useState<Publicacao[]>([])
+  const [arranque, setArranque] = useState<boolean | null>(null)
+  const [aMudar, setAMudar] = useState<number | null>(null)
+  const [nova, setNova] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+
+  const carregar = useCallback(() => {
+    window.api.publicar.agendadas().then(setLista).catch((e) => setErro(msg(e)))
+  }, [])
+  useEffect(() => {
+    carregar()
+    window.api.publicar.arranque().then(setArranque).catch(() => setArranque(null))
+    const off = window.api.publicar.aoEvento(() => carregar())
+    const t = setInterval(carregar, 60_000)
+    return () => {
+      off()
+      clearInterval(t)
+    }
+  }, [carregar])
+  const acao = async (f: () => Promise<unknown>): Promise<void> => {
+    setErro(null)
+    try {
+      await f()
+      setAMudar(null)
+      carregar()
+    } catch (e) {
+      setErro(msg(e))
+    }
+  }
+
+  return (
+    <section className="card stack" style={{ marginBottom: 16 }}>
+      <div className="card-h" style={{ marginBottom: 0 }}>
+        <h3><CalendarClock size={16} /> Agendamento</h3>
+      </div>
+      <p className="mut" style={{ margin: 0 }}>
+        Agenda em Conteúdo → Publicar (botão "Agendar"). <b>YouTube</b> e <b>Facebook</b> agendam do lado deles: saem à hora mesmo com o PC desligado.
+        Instagram, TikTok, LinkedIn e Pinterest não deixam agendar pela API: saem deste PC à hora marcada, por isso o PC tem de estar ligado.
+      </p>
+      <div className="pub-agenda-redes">
+        {REDES.map((r) => (
+          <span key={r} className={`pill ${AGENDA_NA_REDE.includes(r) ? 'ok' : 'mute'}`} title={AGENDA_NA_REDE.includes(r) ? 'Agenda na rede' : 'Agenda neste PC'}>
+            {INFO_REDES[r].nome} · {AGENDA_NA_REDE.includes(r) ? 'na rede' : 'no PC'}
+          </span>
+        ))}
+      </div>
+      <label className="pub-opc">
+        <input type="checkbox" checked={arranque === true} disabled={arranque === null} onChange={(e) => void acao(async () => setArranque(await window.api.publicar.definirArranque(e.target.checked)))} />
+        Arrancar com o Windows (escondida, ícone junto ao relógio) para os agendamentos saírem a horas
+      </label>
+
+      {!lista.length && <p className="mut small" style={{ margin: 0 }}>Nada agendado.</p>}
+      {lista.map((p) => {
+        const naFila = p.envios.some((e) => e.estado === 'agendado')
+        const naRede = p.envios.filter((e) => e.estado === 'na_rede')
+        return (
+          <div key={p.id} className="chave-linha pub-lk">
+            <div>
+              <b>{p.agendadoPara ? dataCurta(p.agendadoPara) : '—'}</b> <span className="mut small">{p.ficheiro}</span>
+              <div className="pub-pills">
+                {p.envios.filter((e) => e.estado === 'agendado' || e.estado === 'na_rede').map((e) => (
+                  <span key={e.rede} className={`pub-pill ${e.estado}`}>{INFO_REDES[e.rede].nome} · {e.estado === 'na_rede' ? 'na rede' : 'no PC'}</span>
+                ))}
+              </div>
+              {naRede.length > 0 && <div className="mut small">Para mudar ou cancelar {naRede.map((e) => INFO_REDES[e.rede].nome).join(' e ')}, faz na própria rede (YouTube Studio / Meta Business Suite).</div>}
+              {aMudar === p.id && (
+                <div className="pub-lk-form">
+                  <input className="inp" type="datetime-local" aria-label="Nova data e hora" value={nova} onChange={(e) => setNova(e.target.value)} />
+                  <button type="button" className="btn pri sm" disabled={!nova} onClick={() => void acao(() => window.api.publicar.reagendar(p.id, new Date(nova).toISOString()))}>Guardar</button>
+                  <button type="button" className="btn sm" onClick={() => setAMudar(null)}>Cancelar</button>
+                </div>
+              )}
+            </div>
+            <span />
+            {naFila ? (
+              <>
+                <button type="button" className="btn sm" onClick={() => { setAMudar(aMudar === p.id ? null : p.id); setNova('') }}>Mudar hora</button>
+                <button type="button" className="btn sm" onClick={() => void acao(() => window.api.publicar.publicarJa(p.id))}>Publicar já</button>
+                <button type="button" className="btn sm" onClick={() => void acao(() => window.api.publicar.cancelarAgendada(p.id))}><X size={12} /> Cancelar</button>
+              </>
+            ) : (
+              <span />
+            )}
+          </div>
+        )
+      })}
+      {erro && <p className="err" role="alert">{erro}</p>}
+    </section>
+  )
 }
 
 /** Ligações → Redes para publicar: Client ID/Secret de cada app e o botão Ligar. Os segredos só entram. */
@@ -346,7 +463,8 @@ export function RedesPublicar() {
           <div key={r} className="chave-linha pub-lk">
             <div>
               <b>{INFO_REDES[r].nome}</b>{' '}
-              {e?.ligada ? <span className="pill ok">Ligado · {e.conta}</span> : e?.configurada ? <span className="pill mute">App guardada</span> : <span className="pill mute">Sem app</span>}
+              {e?.ligada ? <span className="pill ok">Ligado · {e.conta}</span> : e?.configurada ? <span className="pill mute">App guardada</span> : <span className="pill mute">Sem app</span>}{' '}
+              <span className="pill mute" title="Onde fica o agendamento">{AGENDA_NA_REDE.includes(r) ? 'agenda na rede' : 'agenda no PC'}</span>
               <div className="mut small">{INFO_REDES[r].ajuda} <a href={INFO_REDES[r].consola} target="_blank" rel="noopener noreferrer">Abrir consola</a></div>
               {aberta === r && (
                 <div className="pub-lk-form">

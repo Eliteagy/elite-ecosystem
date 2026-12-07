@@ -734,4 +734,24 @@ CREATE TABLE IF NOT EXISTS conta_medida (
 CREATE INDEX IF NOT EXISTS idx_conta_medida ON conta_medida(conta_id, medido_em);
 `,
   },
+  {
+    // Publicar v2: Pinterest e o estado 'na_rede' (enviado e agendado do lado da rede: YouTube, Facebook). O CHECK muda: tabela refeita.
+    versao: 21,
+    nome: 'publicar_v2_pinterest',
+    sql: `
+CREATE TABLE publicacao_rede_v2 (
+  publicacao_id INTEGER NOT NULL REFERENCES publicacao(id) ON DELETE CASCADE,
+  rede TEXT NOT NULL CHECK (rede IN ('youtube','tiktok','instagram','facebook','linkedin','pinterest')),
+  estado TEXT NOT NULL CHECK (estado IN ('fila','agendado','na_rede','a_enviar','a_processar','publicado','erro')),
+  progresso INTEGER NOT NULL DEFAULT 0,
+  link TEXT,
+  erro TEXT,
+  PRIMARY KEY (publicacao_id, rede)
+);
+INSERT INTO publicacao_rede_v2 SELECT publicacao_id, rede, estado, progresso, link, erro FROM publicacao_rede;
+DROP TABLE publicacao_rede;
+ALTER TABLE publicacao_rede_v2 RENAME TO publicacao_rede;
+CREATE INDEX IF NOT EXISTS idx_publicacao_rede_estado ON publicacao_rede(estado);
+`,
+  },
 ]

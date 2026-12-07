@@ -1,24 +1,26 @@
-// Elite Ecosystem → Conteúdo → Publicar. Um vídeo, as 5 redes, pelas APIs oficiais.
+// Elite Ecosystem → Conteúdo → Publicar. Um vídeo, as 6 redes, pelas APIs oficiais.
 // Tokens e segredos das apps: cifrados (safeStorage) em config_app; nunca voltam ao renderer.
-// As redes correm uma a uma; uma que falhe não trava as outras. Agendamento: fila verificada a cada minuto
-// (a app tem de estar aberta), menos o YouTube, que agenda do lado deles (privado + publishAt).
+// As redes correm uma a uma; uma que falhe não trava as outras. Agendamento: YouTube e Facebook agendam do lado
+// deles (o vídeo vai já, estado 'na_rede'); as outras esperam na fila, verificada a cada minuto (a app tem de estar
+// a correr: arranca com o Windows, escondida).
 import { statSync } from 'node:fs'
 import { basename, extname } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import type { IpcMain } from 'electron'
-import { INFO_REDES, REDES, type EnvioRede, type EstadoEnvio, type EstadoRede, type EventoPublicar, type InfoVideo, type OpcoesRede, type PedidoPublicar, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
+import { INFO_REDES, REDES, agendaNaRede, type BoardPinterest, type EnvioRede, type EstadoEnvio, type EstadoRede, type EventoPublicar, type InfoVideo, type OpcoesRede, type PedidoPublicar, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
 import { CADEIA_GUIOES, ErroGemini, extrairJson, gerarGemini } from '../elite/gemini'
 import type { Cofre } from '../elite/servico'
 import { esperarCodigo } from './loopback'
-import { descobrirContas, gerarPkce, grupoDe, renovar, trocarCodigo, urlAutorizacao, type AppCred, type Conta, type Fetcher, type Grupo } from './oauth'
+import { PINTEREST, descobrirContas, gerarPkce, grupoDe, renovar, trocarCodigo, urlAutorizacao, type AppCred, type Conta, type Fetcher, type Grupo } from './oauth'
 import type { Envio, Publicador } from './redes/comum'
 import { publicarFacebook, publicarInstagram } from './redes/meta'
 import { publicarLinkedin } from './redes/linkedin'
+import { publicarPinterest } from './redes/pinterest'
 import { publicarTiktok } from './redes/tiktok'
 import { publicarYoutube } from './redes/youtube'
 
-export const PUBLICADORES: Record<Rede, Publicador> = { youtube: publicarYoutube, tiktok: publicarTiktok, instagram: publicarInstagram, facebook: publicarFacebook, linkedin: publicarLinkedin }
+export const PUBLICADORES: Record<Rede, Publicador> = { youtube: publicarYoutube, tiktok: publicarTiktok, instagram: publicarInstagram, facebook: publicarFacebook, linkedin: publicarLinkedin, pinterest: publicarPinterest }
 export const EXTENSOES_VIDEO = ['.mp4', '.mov', '.m4v', '.webm']
 const MAX_BYTES = 4 * 1024 * 1024 * 1024 // 4 GB (limite do Facebook/Instagram; o YouTube aceita mais)
 
@@ -35,6 +37,8 @@ export interface DepsPublicar {
   emitir: (e: EventoPublicar) => void
   esperar?: (ms: number) => Promise<void>
   agora?: () => number
+  /** Arrancar com o Windows (escondida), para a fila sair à hora certa. */
+  arranque?: { ler(): boolean; definir(ligado: boolean): void }
 }
 
 const ehRede = (v: unknown): v is Rede => typeof v === 'string' && (REDES as readonly string[]).includes(v)
@@ -205,7 +209,7 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
           conta,
           texto: pedido.textos[rede] ?? { titulo: '', texto: '' },
           opcoes: pedido.opcoes ?? {},
-          agendadoPara: rede === 'youtube' && p.agendado_para && Date.parse(p.agendado_para) > agora() ? p.agendado_para : null,
+          agendadoPara: agendaNaRede(rede, p.agendado_para, agora()) ? p.agendado_para : null,
           f: d.fetcher,
           esperar,
           progresso: (pct, fase) => {
@@ -215,7 +219,7 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
           },
         }
         const r = await PUBLICADORES[rede](e)
-        mudar(id, rede, { estado: 'publicado', progresso: 100, link: r.link, erro: r.aviso ?? null })
+        mudar(id, rede, { estado: e.agendadoPara ? 'na_rede' : 'publicado', progresso: 100, link: r.link, erro: r.aviso ?? null })
       } catch (x) {
         mudar(id, rede, { estado: 'erro', erro: (x instanceof Error ? x.message : String(x)).slice(0, 400) })
       }
@@ -231,18 +235,63 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
       d.db.prepare('INSERT INTO publicacao (ficheiro, agendado_para, pedido) VALUES (?, ?, ?)').run(caminho, futuro ? pedido.agendadoPara : null, JSON.stringify({ textos: pedido.textos, opcoes: pedido.opcoes })).lastInsertRowid,
     )
     const ins = d.db.prepare('INSERT INTO publicacao_rede (publicacao_id, rede, estado) VALUES (?, ?, ?)')
-    // o YouTube vai já (agenda do lado deles); as outras esperam pela hora
-    for (const r of pedido.redes) ins.run(id, r, futuro && r !== 'youtube' ? 'agendado' : 'fila')
+    // YouTube e Facebook vão já (agendam do lado deles); as outras esperam pela hora
+    for (const r of pedido.redes) ins.run(id, r, futuro && !agendaNaRede(r, pedido.agendadoPara, agora()) ? 'agendado' : 'fila')
     void processar(id)
     return lerPub(id)!
   }
 
   const processarAgendadas = async (): Promise<void> => {
+    const agoraIso = new Date(agora()).toISOString()
+    // o que estava agendado na rede já saiu (a rede publicou à hora)
+    d.db.prepare("UPDATE publicacao_rede SET estado = 'publicado' WHERE estado = 'na_rede' AND publicacao_id IN (SELECT id FROM publicacao WHERE agendado_para <= ?)").run(agoraIso)
     const prontas = d.db.prepare("SELECT DISTINCT p.id FROM publicacao p JOIN publicacao_rede r ON r.publicacao_id = p.id WHERE r.estado = 'agendado' AND p.agendado_para <= ?").all(new Date(agora()).toISOString()) as Array<{ id: number }>
     for (const { id } of prontas) {
       d.db.prepare("UPDATE publicacao_rede SET estado = 'fila' WHERE publicacao_id = ? AND estado = 'agendado'").run(id)
       await processar(id)
     }
+  }
+
+  /**
+   * Tira da publicação as redes que esperam na fila da app e põe-nas numa publicação nova com outra hora
+   * (null = já). As que já estão agendadas na rede ficam onde estão, com a hora delas.
+   */
+  const separar = (id: number, hora: string | null): number | null => {
+    const p = d.db.prepare('SELECT * FROM publicacao WHERE id = ?').get(id) as LinhaPub | undefined
+    if (!p) return null
+    return d.db.transaction((): number | null => {
+      const naFila = d.db.prepare("SELECT COUNT(*) AS n FROM publicacao_rede WHERE publicacao_id = ? AND estado = 'agendado'").get(id) as { n: number }
+      if (!naFila.n) return null
+      const novo = Number(d.db.prepare('INSERT INTO publicacao (ficheiro, agendado_para, pedido) VALUES (?, ?, ?)').run(p.ficheiro, hora, p.pedido).lastInsertRowid)
+      d.db.prepare("UPDATE publicacao_rede SET publicacao_id = ?, estado = ? WHERE publicacao_id = ? AND estado = 'agendado'").run(novo, hora ? 'agendado' : 'fila', id)
+      const resto = d.db.prepare('SELECT COUNT(*) AS n FROM publicacao_rede WHERE publicacao_id = ?').get(id) as { n: number }
+      if (!resto.n) d.db.prepare('DELETE FROM publicacao WHERE id = ?').run(id)
+      return novo
+    })()
+  }
+
+  const agendadas = (): Publicacao[] =>
+    (
+      d.db
+        .prepare("SELECT DISTINCT p.id, p.agendado_para FROM publicacao p JOIN publicacao_rede r ON r.publicacao_id = p.id WHERE r.estado IN ('agendado','na_rede') AND p.agendado_para > ? ORDER BY p.agendado_para LIMIT 100")
+        .all(new Date(agora()).toISOString()) as Array<{ id: number }>
+    )
+      .map((x) => lerPub(x.id)!)
+      .filter(Boolean)
+
+  const boardsPinterest = async (): Promise<BoardPinterest[]> => {
+    const c = await contaValida('pinterest')
+    const out: BoardPinterest[] = []
+    let bookmark = ''
+    for (let i = 0; i < 4; i++) {
+      const r = await d.fetcher(`${PINTEREST}/boards?page_size=100${bookmark ? `&bookmark=${encodeURIComponent(bookmark)}` : ''}`, { headers: { Authorization: `Bearer ${c.token}` } })
+      const j = ((await r.json().catch(() => ({}))) ?? {}) as { items?: Array<{ id?: string; name?: string }>; bookmark?: string }
+      if (!r.ok) throw new Error('Pinterest: não consegui ler os boards. Liga a conta outra vez.')
+      for (const b of j.items ?? []) if (b.id) out.push({ id: b.id, nome: b.name ?? 'Board' })
+      if (!j.bookmark) break
+      bookmark = j.bookmark
+    }
+    return out
   }
 
   // um envio que ficou a meio (app fechada) não fica pendurado para sempre
@@ -338,6 +387,30 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
     if (typeof id !== 'number' || !Number.isInteger(id)) throw new Error('invalid request')
     const n = d.db.prepare("UPDATE publicacao_rede SET estado = 'erro', erro = 'Agendamento cancelado.' WHERE publicacao_id = ? AND estado = 'agendado'").run(id).changes
     return n > 0
+  })
+  const idValido = (id: unknown): number => {
+    if (typeof id !== 'number' || !Number.isInteger(id)) throw new Error('invalid request')
+    return id
+  }
+  d.ipcMain.handle('publicar:agendadas', () => agendadas())
+  d.ipcMain.handle('publicar:reagendar', (_e, id: unknown, iso: unknown) => {
+    const t = Date.parse(String(iso ?? ''))
+    if (Number.isNaN(t)) throw new Error('Data inválida.')
+    if (t < agora() + 60_000) throw new Error('Escolhe uma hora pelo menos 1 minuto à frente.')
+    if (t > agora() + 365 * 24 * 3600_000) throw new Error('No máximo 1 ano à frente.')
+    return separar(idValido(id), new Date(t).toISOString()) !== null
+  })
+  d.ipcMain.handle('publicar:publicarJa', (_e, id: unknown) => {
+    const novo = separar(idValido(id), null)
+    if (novo !== null) void processar(novo)
+    return novo !== null
+  })
+  d.ipcMain.handle('publicar:boardsPinterest', () => boardsPinterest())
+  d.ipcMain.handle('publicar:arranque', () => d.arranque?.ler() ?? false)
+  d.ipcMain.handle('publicar:definirArranque', (_e, v: unknown) => {
+    if (!d.arranque) throw new Error('Só funciona na app instalada no PC.')
+    d.arranque.definir(v === true)
+    return d.arranque.ler()
   })
   d.ipcMain.handle('publicar:historico', () => (d.db.prepare('SELECT id FROM publicacao ORDER BY id DESC LIMIT 30').all() as Array<{ id: number }>).map((x) => lerPub(x.id)!).filter(Boolean))
   d.ipcMain.handle('publicar:abrirLink', async (_e, u: unknown) => {

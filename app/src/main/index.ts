@@ -37,6 +37,7 @@ import { dataUriDe, registarConteudo } from './conteudo/servico'
 import { registarPesquisa } from './pesquisa/servico'
 import { registarReverse } from './reverse/servico'
 import { registarEmails } from './emails/servico'
+import { registarPublicar } from './publicar/servico'
 
 const dev = !app.isPackaged
 
@@ -46,6 +47,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'adscale-rec', privileges: { standard: true, secure: true, supportFetchAPI: true } },
   // Vídeos da Biblioteca da engenharia reversa: elite-rev://video/<id> (só o video.mp4 dessa análise).
   { scheme: 'elite-rev', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  // Pré-visualização do vídeo a publicar: elite-pub://video/<token> (só ficheiros validados pelo serviço Publicar).
+  { scheme: 'elite-pub', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ])
 let janela: BrowserWindow | null = null
 
@@ -150,7 +153,7 @@ function criarJanela(): BrowserWindow {
         responseHeaders: {
           ...d.responseHeaders,
           'Content-Security-Policy': [
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec:; media-src 'self' adscale-video: elite-rev:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec:; media-src 'self' adscale-video: elite-rev: elite-pub:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
           ],
         },
       })
@@ -635,6 +638,34 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
         return ''
       }
     },
+  })
+
+  // ---- Elite Ecosystem: Conteúdo → Publicar (YouTube, TikTok, Instagram, Facebook, LinkedIn; APIs oficiais) ----
+  const publicar = registarPublicar({
+    ipcMain,
+    db: repo.conexao,
+    lerConfig: (c) => repo.lerConfig(c),
+    gravarConfig: (c, v) => repo.gravarConfig(c, v),
+    cofre: {
+      disponivel: () => safeStorage.isAsyncEncryptionAvailable(),
+      cifrar: (t) => safeStorage.encryptStringAsync(t),
+      decifrar: async (b) => (await safeStorage.decryptStringAsync(b)).result,
+    },
+    fetcher: (u, i) => fetch(u, i),
+    chaveGemini: () => elite.chaveGemini(),
+    abrirBrowser: (u) => shell.openExternal(u),
+    escolherFicheiro: async () => {
+      const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Vídeo para publicar', properties: ['openFile'], filters: [{ name: 'Vídeo', extensions: ['mp4', 'mov', 'm4v', 'webm'] }] })
+      return r.canceled ? null : (r.filePaths[0] ?? null)
+    },
+    emitir: (e) => janela?.webContents.send('publicar:evento', e),
+  })
+  app.on('before-quit', () => publicar.parar())
+  protocol.handle('elite-pub', (req) => {
+    const u = new URL(req.url)
+    const f = u.hostname === 'video' ? publicar.videoDe(u.pathname.replace(/^\//, '')) : null
+    if (!f) return new Response('not found', { status: 404 })
+    return net.fetch(pathToFileURL(f).toString(), { headers: req.headers })
   })
 
   operario.arrancar()

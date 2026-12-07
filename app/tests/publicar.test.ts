@@ -1,0 +1,302 @@
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { SqliteRepo } from '../src/main/db/sqlite'
+import { MIGRACOES } from '../src/main/db/migracoes'
+import { desafio, descobrirContas, gerarPkce, limparErro, urlAutorizacao, type Conta, type Fetcher } from '../src/main/publicar/oauth'
+import type { Envio } from '../src/main/publicar/redes/comum'
+import { publicarLinkedin, textoLinkedin } from '../src/main/publicar/redes/linkedin'
+import { publicarFacebook, publicarInstagram } from '../src/main/publicar/redes/meta'
+import { planoPedacos, publicarTiktok } from '../src/main/publicar/redes/tiktok'
+import { PEDACO_YT, publicarYoutube } from '../src/main/publicar/redes/youtube'
+import { lerPedido, registarPublicar, validarVideo } from '../src/main/publicar/servico'
+import type { EventoPublicar } from '../src/shared/publicar'
+
+const pasta = mkdtempSync(join(tmpdir(), 'pub-'))
+function video(bytes: number, nome = 'v.mp4'): string {
+  const f = join(pasta, nome)
+  writeFileSync(f, Buffer.alloc(bytes, 7))
+  return f
+}
+
+type Pedido = { url: string; init?: RequestInit }
+/** fetch falso: cada rota devolve uma Response; regista todos os pedidos. */
+function falso(rotas: Array<[RegExp, (p: Pedido, n: number) => Response]>): { f: Fetcher; pedidos: Pedido[] } {
+  const pedidos: Pedido[] = []
+  const contagem = new Map<RegExp, number>()
+  const f: Fetcher = async (url, init) => {
+    const p = { url, ...(init ? { init } : {}) }
+    pedidos.push(p)
+    for (const [re, fn] of rotas) {
+      if (re.test(url)) {
+        const n = (contagem.get(re) ?? 0) + 1
+        contagem.set(re, n)
+        return fn(p, n)
+      }
+    }
+    return new Response(JSON.stringify({ error: { message: `sem rota ${url}` } }), { status: 404 })
+  }
+  return { f, pedidos }
+}
+const j = (o: unknown, status = 200, headers: Record<string, string> = {}): Response => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...headers } })
+
+const conta = (alvo: string): Conta => ({ token: 'TOKEN-SECRETO-123', refresh: null, expira: null, nome: 'Elite', alvo })
+function envio(f: Fetcher, caminho: string, bytes: number, extra: Partial<Envio> = {}): Envio & { fases: string[]; pcts: number[] } {
+  const fases: string[] = []
+  const pcts: number[] = []
+  return {
+    caminho,
+    bytes,
+    conta: conta('alvo-1'),
+    texto: { titulo: 'Moradia T4 em Cascais', texto: 'Uma casa incrível #imobiliario #cascais' },
+    opcoes: {},
+    agendadoPara: null,
+    f,
+    esperar: async () => {},
+    progresso: (p, fase) => {
+      pcts.push(p)
+      if (fase) fases.push(fase)
+    },
+    fases,
+    pcts,
+    ...extra,
+  }
+}
+
+describe('publicar — regras puras', () => {
+  it('migração 19 é a última e só cria tabelas', () => {
+    const m = MIGRACOES[MIGRACOES.length - 1]!
+    expect(m.versao).toBe(19)
+    expect(m.sql.replace('ON DELETE CASCADE', '')).not.toMatch(/ALTER|DROP|DELETE/i)
+  })
+
+  it('TikTok: pedaços de 10 MB, o último leva o resto; vídeo pequeno vai num só', () => {
+    expect(planoPedacos(3_000_000)).toEqual({ tamanho: 3_000_000, total: 1 })
+    expect(planoPedacos(25 * 1024 * 1024)).toEqual({ tamanho: 10 * 1024 * 1024, total: 2 })
+  })
+
+  it('LinkedIn: escapa caracteres reservados e mantém hashtags clicáveis', () => {
+    expect(textoLinkedin('Olá (teste) @ana #imobiliário')).toBe('Olá \\(teste\\) \\@ana {hashtag|\\#|imobiliário}')
+  })
+
+  it('OAuth: PKCE S256 no Google, hex no TikTok, sem PKCE no LinkedIn', () => {
+    const p = gerarPkce()
+    const app = { clientId: 'cid', clientSecret: 'seg' }
+    const yt = new URL(urlAutorizacao('youtube', app, p))
+    expect(yt.searchParams.get('code_challenge')).toBe(desafio('youtube', p.verifier))
+    expect(yt.searchParams.get('access_type')).toBe('offline')
+    expect(yt.searchParams.get('redirect_uri')).toBe('http://localhost:53690/cb')
+    expect(new URL(urlAutorizacao('tiktok', app, p)).searchParams.get('code_challenge')).toMatch(/^[0-9a-f]{64}$/)
+    expect(new URL(urlAutorizacao('linkedin', app, p)).searchParams.has('code_challenge')).toBe(false)
+    expect(new URL(urlAutorizacao('meta', app, p)).searchParams.get('scope')).toContain('instagram_content_publish')
+  })
+
+  it('limparErro tira tokens das mensagens', () => {
+    expect(limparErro('falhou access_token=abc123 com TOKEN-SECRETO-123', 'TOKEN-SECRETO-123')).toBe('falhou access_token=*** com ***')
+  })
+
+  it('valida o vídeo e o pedido vindos do renderer', () => {
+    expect(() => validarVideo('C:/nao/existe.mp4')).toThrow(/já não existe/)
+    expect(() => validarVideo(video(10, 'x.exe'))).toThrow(/Formato/)
+    expect(validarVideo(video(10)).bytes).toBe(10)
+    expect(() => lerPedido({ redes: ['myspace'] })).toThrow(/pelo menos uma rede/)
+    const p = lerPedido({ caminho: 'a.mp4', redes: ['youtube', 'youtube', 'tiktok'], textos: { youtube: { titulo: 't', texto: 'x' } }, agendadoPara: '2026-12-10T10:00:00Z' })
+    expect(p.redes).toEqual(['youtube', 'tiktok'])
+    expect(p.textos.tiktok).toEqual({ titulo: '', texto: '' })
+    expect(p.agendadoPara).toBe('2026-12-10T10:00:00.000Z')
+  })
+
+  it('Meta: escolhe a Página com Instagram profissional', async () => {
+    const { f } = falso([[/me\/accounts/, () => j({ data: [{ id: 'p1', name: 'Sem IG', access_token: 'a' }, { id: 'p2', name: 'Elite', access_token: 'b', instagram_business_account: { id: 'ig9', username: 'eliteagency' } }] })]])
+    const c = await descobrirContas(f, 'meta', { token: 'u', refresh: null, expira: null })
+    expect(c.facebook).toMatchObject({ alvo: 'p2', token: 'b', expira: null })
+    expect(c.instagram).toMatchObject({ alvo: 'ig9', nome: '@eliteagency' })
+  })
+})
+
+describe('publicar — cada rede com fetch simulado', () => {
+  it('YouTube: upload resumable em pedaços, 308 continua, devolve link do Short e agenda com publishAt', async () => {
+    const bytes = PEDACO_YT + 1000
+    const f0 = video(bytes, 'yt.mp4')
+    const { f, pedidos } = falso([
+      [/uploadType=resumable/, () => new Response('', { status: 200, headers: { Location: 'https://upload.example/sessao' } })],
+      [/upload\.example\/sessao/, (_p, n) => (n === 1 ? new Response('', { status: 308, headers: { Range: `bytes=0-${PEDACO_YT - 1}` } }) : j({ id: 'abc123' }))],
+    ])
+    const e = envio(f, f0, bytes, { opcoes: { youtube: { privacidade: 'public', paraCriancas: false, short: true } }, agendadoPara: '2026-12-10T10:00:00Z' })
+    const r = await publicarYoutube(e)
+    expect(r.link).toBe('https://youtube.com/shorts/abc123')
+    const meta = JSON.parse(String(pedidos[0]!.init!.body))
+    expect(meta.status).toMatchObject({ privacyStatus: 'private', publishAt: '2026-12-10T10:00:00.000Z' })
+    expect(meta.snippet.description).toContain('#Shorts')
+    expect((pedidos[2]!.init!.headers as Record<string, string>)['Content-Range']).toBe(`bytes ${PEDACO_YT}-${bytes - 1}/${bytes}`)
+    expect(e.pcts.at(-1)).toBe(100)
+  })
+
+  it('YouTube: erro da API sai em português e sem o token', async () => {
+    const { f } = falso([[/uploadType=resumable/, () => j({ error: { message: 'quotaExceeded TOKEN-SECRETO-123' } }, 403)]])
+    await expect(publicarYoutube(envio(f, video(100), 100))).rejects.toThrow(/YouTube \(iniciar upload\): quotaExceeded \*\*\*/)
+  })
+
+  it('TikTok: sem auditoria cai para SELF_ONLY, envia pedaços e espera pelo PUBLISH_COMPLETE', async () => {
+    const f0 = video(1000, 'tt.mp4')
+    const { f, pedidos } = falso([
+      [/creator_info/, () => j({ data: { privacy_level_options: ['SELF_ONLY'] } })],
+      [/video\/init/, () => j({ data: { publish_id: 'pub1', upload_url: 'https://tt.example/up' } })],
+      [/tt\.example\/up/, () => new Response('', { status: 201 })],
+      [/status\/fetch/, (_p, n) => j({ data: n < 2 ? { status: 'PROCESSING_UPLOAD' } : { status: 'PUBLISH_COMPLETE', publicaly_available_post_id: [777] } })],
+    ])
+    const e = envio(f, f0, 1000)
+    const r = await publicarTiktok(e)
+    expect(r.link).toBe('https://www.tiktok.com/@/video/777')
+    expect(r.aviso).toMatch(/privado/)
+    const init = JSON.parse(String(pedidos.find((p) => /video\/init/.test(p.url))!.init!.body))
+    expect(init.post_info.privacy_level).toBe('SELF_ONLY')
+    expect(init.source_info).toMatchObject({ video_size: 1000, chunk_size: 1000, total_chunk_count: 1 })
+    expect(e.fases).toContain('a_processar')
+  })
+
+  it('TikTok: FAILED vira erro claro', async () => {
+    const { f } = falso([
+      [/creator_info/, () => j({ data: { privacy_level_options: ['PUBLIC_TO_EVERYONE'] } })],
+      [/video\/init/, () => j({ data: { publish_id: 'p', upload_url: 'https://tt.example/up' } })],
+      [/tt\.example/, () => new Response('', { status: 201 })],
+      [/status\/fetch/, () => j({ data: { status: 'FAILED', fail_reason: 'duration_check' } })],
+    ])
+    await expect(publicarTiktok(envio(f, video(50), 50))).rejects.toThrow(/duration_check/)
+  })
+
+  it('Instagram: contentor resumable → upload do ficheiro (sem link público) → FINISHED → publish → permalink', async () => {
+    const { f, pedidos } = falso([
+      [/ig\.example\/up/, () => j({ success: true })],
+      [/\/alvo-1\/media_publish/, () => j({ id: 'media9' })],
+      [/\/alvo-1\/media$/, () => j({ id: 'cont1', uri: 'https://ig.example/up' })],
+      [/\/cont1\?/, (_p, n) => j({ status_code: n < 2 ? 'IN_PROGRESS' : 'FINISHED' })],
+      [/\/media9\?/, () => j({ permalink: 'https://www.instagram.com/reel/XYZ/' })],
+    ])
+    const r = await publicarInstagram(envio(f, video(300, 'ig.mp4'), 300))
+    expect(r.link).toBe('https://www.instagram.com/reel/XYZ/')
+    const cria = new URLSearchParams(String(pedidos[0]!.init!.body))
+    expect(cria.get('upload_type')).toBe('resumable')
+    expect(cria.get('media_type')).toBe('REELS')
+    expect((pedidos[1]!.init!.headers as Record<string, string>)['file_size']).toBe('300')
+  })
+
+  it('Facebook: start → rupload → finish PUBLISHED → espera pronto', async () => {
+    const { f, pedidos } = falso([
+      [/fb\.example\/up/, () => j({ success: true })],
+      [/video_reels/, (p) => (new URLSearchParams(String(p.init!.body)).get('upload_phase') === 'start' ? j({ video_id: 'v5', upload_url: 'https://fb.example/up' }) : j({ success: true }))],
+      [/\/v5\?/, () => j({ status: { video_status: 'ready' } })],
+    ])
+    const r = await publicarFacebook(envio(f, video(200), 200))
+    expect(r.link).toBe('https://www.facebook.com/reel/v5')
+    const fim = new URLSearchParams(String(pedidos[2]!.init!.body))
+    expect(fim.get('video_state')).toBe('PUBLISHED')
+  })
+
+  it('LinkedIn: partes com ETag, finalize, espera AVAILABLE e cria o post', async () => {
+    const f0 = video(20, 'li.mp4')
+    const { f, pedidos } = falso([
+      [/initializeUpload/, () => j({ value: { video: 'urn:li:video:1', uploadToken: 'tk', uploadInstructions: [{ uploadUrl: 'https://li.example/1', firstByte: 0, lastByte: 9 }, { uploadUrl: 'https://li.example/2', firstByte: 10, lastByte: 19 }] } })],
+      [/li\.example\/(\d)/, (p) => new Response('', { status: 200, headers: { ETag: `etag-${p.url.slice(-1)}` } })],
+      [/finalizeUpload/, () => new Response('', { status: 200 })],
+      [/rest\/videos\/urn/, () => j({ status: 'AVAILABLE' })],
+      [/rest\/posts/, () => new Response('', { status: 201, headers: { 'x-restli-id': 'urn:li:share:99' } })],
+    ])
+    const r = await publicarLinkedin(envio(f, f0, 20))
+    expect(r.link).toBe('https://www.linkedin.com/feed/update/urn:li:share:99')
+    const fin = JSON.parse(String(pedidos.find((p) => /finalizeUpload/.test(p.url))!.init!.body))
+    expect(fin.finalizeUploadRequest.uploadedPartIds).toEqual(['etag-1', 'etag-2'])
+    const post = JSON.parse(String(pedidos.at(-1)!.init!.body))
+    expect(post).toMatchObject({ author: 'alvo-1', lifecycleState: 'PUBLISHED', content: { media: { id: 'urn:li:video:1' } } })
+  })
+})
+
+describe('publicar — serviço (fila, agendamento, cofre)', () => {
+  function montar(f: Fetcher, agora = Date.parse('2026-12-07T10:00:00Z')) {
+    const repo = new SqliteRepo(':memory:')
+    repo.migrar()
+    const handlers = new Map<string, (...a: unknown[]) => unknown>()
+    const eventos: EventoPublicar[] = []
+    const relogio = { t: agora }
+    const s = registarPublicar({
+      ipcMain: { handle: (c: string, h: (...a: unknown[]) => unknown) => handlers.set(c, h) } as never,
+      db: repo.conexao,
+      lerConfig: (c) => repo.lerConfig(c),
+      gravarConfig: (c, v) => repo.gravarConfig(c, v),
+      cofre: { disponivel: async () => true, cifrar: async (t) => Buffer.from(`X${t}`), decifrar: async (b) => b.toString().slice(1) },
+      fetcher: f,
+      chaveGemini: async () => null,
+      abrirBrowser: async () => {},
+      escolherFicheiro: async () => null,
+      emitir: (e) => eventos.push(e),
+      esperar: async () => {},
+      agora: () => relogio.t,
+    })
+    const chamar = (c: string, ...a: unknown[]): unknown => handlers.get(c)!({}, ...a)
+    return { repo, s, chamar, eventos, relogio }
+  }
+
+  it('tokens ficam cifrados e o estado nunca devolve segredos', async () => {
+    const { repo, chamar, s } = montar(falso([]).f)
+    const est = (await chamar('publicar:guardarApp', 'instagram', 'meu-client-id', 'meu-segredo')) as Array<{ rede: string; configurada: boolean }>
+    expect(repo.lerConfig('pub_app_meta')).not.toContain('meu-segredo')
+    expect(est.filter((e) => e.configurada).map((e) => e.rede)).toEqual(['instagram', 'facebook'])
+    expect(JSON.stringify(est)).not.toContain('meu-segredo')
+    s.parar()
+  })
+
+  it('uma rede que falha não trava as outras; tentar de novo volta a enviar', async () => {
+    let ytFalha = true
+    const { f } = falso([
+      [/uploadType=resumable/, () => (ytFalha ? j({ error: { message: 'boom' } }, 500) : new Response('', { status: 200, headers: { Location: 'https://up.example/s' } }))],
+      [/up\.example/, () => j({ id: 'yt1' })],
+      [/fb\.example/, () => j({ success: true })],
+      [/video_reels/, (p) => (new URLSearchParams(String(p.init!.body)).get('upload_phase') === 'start' ? j({ video_id: 'v1', upload_url: 'https://fb.example/u' }) : j({ success: true }))],
+      [/\/v1\?/, () => j({ status: { video_status: 'ready' } })],
+    ])
+    const { repo, chamar, s } = montar(f)
+    const cofre = (t: string): string => Buffer.from(`X${t}`).toString('base64')
+    repo.gravarConfig('pub_conta_youtube', cofre(JSON.stringify(conta('canal'))))
+    repo.gravarConfig('pub_conta_facebook', cofre(JSON.stringify(conta('pag'))))
+    const v = video(100, 'fila.mp4')
+    const pub = chamar('publicar:enviar', { caminho: v, redes: ['youtube', 'facebook', 'linkedin'], textos: {}, opcoes: {} }) as { id: number }
+    await new Promise((r) => setTimeout(r, 30))
+    let h = (await chamar('publicar:historico')) as Array<{ envios: Array<{ rede: string; estado: string; erro: string | null }> }>
+    const porRede = Object.fromEntries(h[0]!.envios.map((e) => [e.rede, e]))
+    expect(porRede['youtube']!.estado).toBe('erro')
+    expect(porRede['facebook']!.estado).toBe('publicado')
+    expect(porRede['linkedin']!.erro).toMatch(/não está ligado/)
+    ytFalha = false
+    expect(await chamar('publicar:tentarDeNovo', pub.id, 'youtube')).toBe(true)
+    await new Promise((r) => setTimeout(r, 30))
+    h = (await chamar('publicar:historico')) as typeof h
+    expect(h[0]!.envios.find((e) => e.rede === 'youtube')!.estado).toBe('publicado')
+    s.parar()
+  })
+
+  it('agendado: YouTube vai já (publishAt), as outras só à hora marcada', async () => {
+    const { f, pedidos } = falso([
+      [/uploadType=resumable/, () => new Response('', { status: 200, headers: { Location: 'https://up.example/s' } })],
+      [/up\.example/, () => j({ id: 'yt1' })],
+      [/creator_info/, () => j({ data: { privacy_level_options: ['PUBLIC_TO_EVERYONE'] } })],
+      [/video\/init/, () => j({ data: { publish_id: 'p', upload_url: 'https://tt.example/up' } })],
+      [/tt\.example/, () => new Response('', { status: 201 })],
+      [/status\/fetch/, () => j({ data: { status: 'PUBLISH_COMPLETE', publicaly_available_post_id: [1] } })],
+    ])
+    const { repo, chamar, s, relogio } = montar(f)
+    const cofre = (t: string): string => Buffer.from(`X${t}`).toString('base64')
+    repo.gravarConfig('pub_conta_youtube', cofre(JSON.stringify(conta('canal'))))
+    repo.gravarConfig('pub_conta_tiktok', cofre(JSON.stringify(conta('open'))))
+    chamar('publicar:enviar', { caminho: video(100, 'ag.mp4'), redes: ['youtube', 'tiktok'], textos: {}, opcoes: {}, agendadoPara: '2026-12-07T18:00:00Z' })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(pedidos.some((p) => /creator_info/.test(p.url))).toBe(false)
+    let h = (await chamar('publicar:historico')) as Array<{ envios: Array<{ rede: string; estado: string }> }>
+    expect(Object.fromEntries(h[0]!.envios.map((e) => [e.rede, e.estado]))).toEqual({ youtube: 'publicado', tiktok: 'agendado' })
+    relogio.t = Date.parse('2026-12-07T18:00:30Z')
+    await s.processarAgendadas()
+    h = (await chamar('publicar:historico')) as typeof h
+    expect(h[0]!.envios.find((e) => e.rede === 'tiktok')!.estado).toBe('publicado')
+    s.parar()
+  })
+})

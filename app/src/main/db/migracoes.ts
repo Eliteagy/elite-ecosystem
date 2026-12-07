@@ -659,4 +659,28 @@ CREATE TABLE IF NOT EXISTS email_check (
 );
 `,
   },
+  {
+    // Conteúdo → Publicar: um vídeo, várias redes. Um estado por rede (fila, agendado, a enviar, publicado, erro). Só tabelas novas.
+    versao: 19,
+    nome: 'publicar_v1',
+    sql: `
+CREATE TABLE IF NOT EXISTS publicacao (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ficheiro TEXT NOT NULL,
+  agendado_para TEXT,
+  pedido TEXT NOT NULL DEFAULT '{}',
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS publicacao_rede (
+  publicacao_id INTEGER NOT NULL REFERENCES publicacao(id) ON DELETE CASCADE,
+  rede TEXT NOT NULL CHECK (rede IN ('youtube','tiktok','instagram','facebook','linkedin')),
+  estado TEXT NOT NULL CHECK (estado IN ('fila','agendado','a_enviar','a_processar','publicado','erro')),
+  progresso INTEGER NOT NULL DEFAULT 0,
+  link TEXT,
+  erro TEXT,
+  PRIMARY KEY (publicacao_id, rede)
+);
+CREATE INDEX IF NOT EXISTS idx_publicacao_rede_estado ON publicacao_rede(estado);
+`,
+  },
 ]

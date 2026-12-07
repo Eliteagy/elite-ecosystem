@@ -5,8 +5,8 @@ import { extrairEmails } from '../src/shared/emails'
 import { lerResposta, paraCsv, RepoEmails } from '../src/main/emails/servico'
 
 describe('verificar emails', () => {
-  it('migração 18 é a última e só cria a tabela', () => {
-    const m = MIGRACOES[MIGRACOES.length - 1]!
+  it('migração 18 só cria a tabela', () => {
+    const m = MIGRACOES.find((x) => x.versao === 18)!
     expect(m.versao).toBe(18)
     expect(m.sql).not.toMatch(/ALTER|DROP|DELETE/i)
   })

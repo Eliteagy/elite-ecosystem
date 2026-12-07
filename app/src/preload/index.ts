@@ -3,6 +3,7 @@ import type { ApiAdscale, EventoOperario } from '../shared/tipos'
 import type { EventoCopiloto } from '../shared/copiloto'
 import type { EventoPesquisa, EventoReverse } from '../shared/pesquisa'
 import type { EventoEmails } from '../shared/emails'
+import type { EventoPublicar } from '../shared/publicar'
 
 const api: ApiAdscale = {
   spy: {
@@ -140,6 +141,28 @@ const api: ApiAdscale = {
       ipcRenderer.on('reverse:evento', h)
       return () => {
         ipcRenderer.removeListener('reverse:evento', h)
+      }
+    },
+  },
+  publicar: {
+    redes: () => ipcRenderer.invoke('publicar:redes'),
+    guardarApp: (r, id, segredo) => ipcRenderer.invoke('publicar:guardarApp', r, id, segredo),
+    ligar: (r) => ipcRenderer.invoke('publicar:ligar', r),
+    desligar: (r) => ipcRenderer.invoke('publicar:desligar', r),
+    video: (c) => ipcRenderer.invoke('publicar:video', c),
+    escolherVideo: () => ipcRenderer.invoke('publicar:escolherVideo'),
+    caminhoDe: (f) => webUtils.getPathForFile(f),
+    adaptar: (base, redes) => ipcRenderer.invoke('publicar:adaptar', base, redes),
+    enviar: (p) => ipcRenderer.invoke('publicar:enviar', p),
+    tentarDeNovo: (id, r) => ipcRenderer.invoke('publicar:tentarDeNovo', id, r),
+    cancelarAgendada: (id) => ipcRenderer.invoke('publicar:cancelarAgendada', id),
+    historico: () => ipcRenderer.invoke('publicar:historico'),
+    abrirLink: (u) => ipcRenderer.invoke('publicar:abrirLink', u),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoPublicar): void => cb(ev)
+      ipcRenderer.on('publicar:evento', h)
+      return () => {
+        ipcRenderer.removeListener('publicar:evento', h)
       }
     },
   },

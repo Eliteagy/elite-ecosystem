@@ -60,9 +60,13 @@ let tray: Tray | null = null
 let aSair = false
 if (!app.requestSingleInstanceLock()) app.quit()
 const argsArranque = (): string[] => (app.isPackaged ? ['--oculta'] : [app.getAppPath(), '--oculta'])
-const arranqueLigado = (): boolean => app.getLoginItemSettings({ path: process.execPath, args: argsArranque() }).openAtLogin
+// Nome próprio na chave Run do Windows: sem ele, as apps Electron não empacotadas (esta e o Agent Floor)
+// gravavam todas em "electron.app.Electron" e apagavam o arranque umas das outras.
+const NOME_ARRANQUE = 'Elite Ecosystem'
+const arranqueLigado = (): boolean =>
+  app.getLoginItemSettings({ path: process.execPath, args: argsArranque() }).launchItems?.some((i) => i.name === NOME_ARRANQUE && i.enabled) ?? false
 function definirArranque(ligado: boolean): void {
-  app.setLoginItemSettings({ openAtLogin: ligado, path: process.execPath, args: argsArranque() })
+  app.setLoginItemSettings({ openAtLogin: ligado, name: NOME_ARRANQUE, path: process.execPath, args: argsArranque() })
   if (ligado) criarTray()
   else if (tray && !janela) app.quit()
 }
@@ -719,8 +723,8 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     }
   }
   // 1.ª vez depois desta versão: liga o arranque com o Windows (o Gui disse que sim a 07/12/2026).
-  if (!repo.lerConfig('arranque_auto_v1')) {
-    repo.gravarConfig('arranque_auto_v1', '1')
+  if (!repo.lerConfig('arranque_auto_v2')) {
+    repo.gravarConfig('arranque_auto_v2', '1')
     if (app.isPackaged || process.env['ELECTRON_RENDERER_URL'] === undefined) definirArranque(true)
   }
   if (arranqueLigado()) criarTray()

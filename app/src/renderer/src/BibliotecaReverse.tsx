@@ -9,7 +9,7 @@ import { MarkdownSeguro } from './MarkdownSeguro'
  * análises antigas da pasta Analises do vault. Clica num cartão para ver o relatório e o vídeo.
  */
 
-const COR: Record<TipoAlvo, string> = { video: 'b', site: 'g', app: 'p', anuncios: 'ok', funil: 'g', comparacao: 'p' }
+const COR: Record<TipoAlvo, string> = { video: 'b', site: 'g', app: 'p', anuncios: 'ok', funil: 'g', comparacao: 'p', perfil: 'b', tiktokAds: 'ok', landing: 'g', thumbnails: 'b', audios: 'p' }
 const dur = (s: number | null): string => (s === null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`)
 const data = (d: string): string => {
   const m = d.match(/^(\d{4})-(\d{2})-(\d{2})/)
@@ -108,6 +108,9 @@ export function BibliotecaReverse({ onIrAnalisar }: { onIrAnalisar: () => void }
           <button type="button" role="radio" aria-checked={tipo === 'anuncios'} className={tipo === 'anuncios' ? 'on' : ''} onClick={() => setTipo('anuncios')}>Anúncios {conta('anuncios')}</button>
           <button type="button" role="radio" aria-checked={tipo === 'funil'} className={tipo === 'funil' ? 'on' : ''} onClick={() => setTipo('funil')}>Funis {conta('funil')}</button>
           <button type="button" role="radio" aria-checked={tipo === 'comparacao'} className={tipo === 'comparacao' ? 'on' : ''} onClick={() => setTipo('comparacao')}>Comparações {conta('comparacao')}</button>
+          {(['perfil', 'tiktokAds', 'landing', 'thumbnails', 'audios'] as const).filter((t) => conta(t) > 0).map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={tipo === t} className={tipo === t ? 'on' : ''} onClick={() => setTipo(t)}>{NOME_TIPO_ALVO[t]} {conta(t)}</button>
+          ))}
         </div>
         <div className="seg" role="radiogroup" aria-label="Origem">
           <button type="button" role="radio" aria-checked={origemF === 'todas'} className={origemF === 'todas' ? 'on' : ''} onClick={() => setOrigemF('todas')}>Todas</button>

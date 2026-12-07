@@ -21,7 +21,7 @@ export interface PedidoAgente {
   /** Ferramentas permitidas (nomes completos, ex.: mcp__obscura__browser_navigate, WebSearch). */
   permitidas: string[]
   /** Ferramentas nativas do Claude Code disponíveis (só WebSearch/WebFetch). */
-  nativas: Array<'WebSearch' | 'WebFetch'>
+  nativas: Array<'WebSearch' | 'WebFetch' | 'Read'>
   modelo?: string
   maxTurnos?: number
   timeoutMs?: number

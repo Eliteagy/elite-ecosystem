@@ -266,3 +266,9 @@ body.glass .app.cristal .pq-input { -webkit-backdrop-filter: blur(24px); backdro
 .dl-tl > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wsmenu .ws-novo { display: flex; gap: 8px; align-items: center; }
 .wsmenu .ws-novo .inp { flex: 1; height: 30px; font-size: 13px; }
+/* Engenharia reversa: 10 tipos, a barra de tipos parte em duas linhas em vez de sair do cartão. */
+.rv-entrada .rv-linha { flex-wrap: wrap; }
+.rv-entrada .seg { flex-wrap: wrap; height: auto; row-gap: 2px; }
+.vg td.ok { color: var(--ok); }
+.vg td.err { color: var(--danger); }
+.rv-entrada .seg { border-radius: 14px; }

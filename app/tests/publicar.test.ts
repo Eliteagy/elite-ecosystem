@@ -65,9 +65,8 @@ function envio(f: Fetcher, caminho: string, bytes: number, extra: Partial<Envio>
 }
 
 describe('publicar — regras puras', () => {
-  it('migração 19 é a última e só cria tabelas', () => {
-    const m = MIGRACOES[MIGRACOES.length - 1]!
-    expect(m.versao).toBe(19)
+  it('migração 19 só cria tabelas', () => {
+    const m = MIGRACOES.find((x) => x.versao === 19)!
     expect(m.sql.replace('ON DELETE CASCADE', '')).not.toMatch(/ALTER|DROP|DELETE/i)
   })
 

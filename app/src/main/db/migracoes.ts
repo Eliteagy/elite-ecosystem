@@ -683,4 +683,55 @@ CREATE TABLE IF NOT EXISTS publicacao_rede (
 CREATE INDEX IF NOT EXISTS idx_publicacao_rede_estado ON publicacao_rede(estado);
 `,
   },
+  {
+    // Engenharia reversa v3: tipos novos (perfil de concorrente, anúncios TikTok, landing → template, thumbnails do
+    // YouTube, áudios em tendência) e contas a acompanhar (seguidores semana a semana). O CHECK do tipo muda: tabela refeita.
+    versao: 20,
+    nome: 'reverse_v3_contas',
+    sql: `
+CREATE TABLE reverse_analise_v3 (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  alvo TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('video','site','app','anuncios','funil','comparacao','perfil','tiktokAds','landing','thumbnails','audios')),
+  nome TEXT NOT NULL DEFAULT '',
+  foco TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'fila' CHECK (estado IN ('fila','a-correr','pronto','erro')),
+  passo TEXT NOT NULL DEFAULT '',
+  relatorio TEXT NOT NULL DEFAULT '',
+  pasta TEXT,
+  erro TEXT,
+  custo_usd REAL,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  acabado_em TEXT,
+  pasta_video TEXT,
+  origem TEXT NOT NULL DEFAULT 'app',
+  miniatura TEXT,
+  duracao_seg INTEGER,
+  descricao TEXT NOT NULL DEFAULT ''
+);
+INSERT INTO reverse_analise_v3 SELECT id, alvo, tipo, nome, foco, estado, passo, relatorio, pasta, erro, custo_usd, criado_em, acabado_em, pasta_video, origem, miniatura, duracao_seg, descricao FROM reverse_analise;
+DROP TABLE reverse_analise;
+ALTER TABLE reverse_analise_v3 RENAME TO reverse_analise;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_reverse_pasta_video ON reverse_analise(pasta_video) WHERE pasta_video IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_reverse_guardado ON reverse_analise(alvo) WHERE origem = 'guardado';
+CREATE TABLE IF NOT EXISTS conta_seguida (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  url TEXT NOT NULL UNIQUE,
+  nome TEXT NOT NULL DEFAULT '',
+  rede TEXT NOT NULL CHECK (rede IN ('youtube','instagram','tiktok')),
+  ativo INTEGER NOT NULL DEFAULT 1,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS conta_medida (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  conta_id INTEGER NOT NULL REFERENCES conta_seguida(id) ON DELETE CASCADE,
+  medido_em TEXT NOT NULL DEFAULT (datetime('now')),
+  seguidores INTEGER,
+  posts INTEGER,
+  views_media INTEGER,
+  erro TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_conta_medida ON conta_medida(conta_id, medido_em);
+`,
+  },
 ]

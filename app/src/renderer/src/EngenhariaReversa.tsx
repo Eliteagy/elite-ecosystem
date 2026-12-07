@@ -4,16 +4,27 @@ import { NOME_TIPO_ALVO, TIPOS_ENTRADA, type Analise, type Ferramenta, type Tipo
 import { copiar, msgErro } from './ConteudoUI'
 import { MarkdownSeguro } from './MarkdownSeguro'
 import { VigiarSites } from './VigiarSites'
+import { AcompanharContas } from './AcompanharContas'
 
 /** O que se escreve na caixa, conforme o tipo escolhido. */
 const DICA: Partial<Record<TipoAlvo, string>> = {
   anuncios: 'Nome da marca (ex.: KW Portugal) ou link da página / da Biblioteca de Anúncios',
   funil: 'Link do anúncio ou da landing page onde o funil começa',
   app: 'Escolhe o ficheiro (.exe, .apk, app Electron…)',
+  perfil: 'Link do perfil (instagram.com/conta, tiktok.com/@conta, youtube.com/@canal) ou @conta',
+  tiktokAds: 'Nome da marca (ex.: RE/MAX Portugal)',
+  landing: 'Link da landing page que converte',
+  thumbnails: 'Link do canal do YouTube (ex.: youtube.com/@canal)',
+  audios: 'Nicho e país (ex.: imobiliário Portugal)',
 }
 const FOCO: Partial<Record<TipoAlvo, string>> = {
   anuncios: 'Foco (opcional): ex. só anúncios de angariação, só vídeo, país Brasil',
   funil: 'Foco (opcional): ex. onde perdem leads, que dados pedem, que tracking usam',
+  perfil: 'Foco (opcional): ex. só reels, só os hooks, como vendem nos posts',
+  tiktokAds: 'Foco (opcional): ex. só anúncios de recrutamento, só vídeo',
+  landing: 'Foco (opcional): ex. para a página de angariação da Marisa',
+  thumbnails: 'Foco (opcional): ex. texto na imagem, uso da cara',
+  audios: 'Foco (opcional): ex. para tours de casas, só sons sem letra',
 }
 
 /**
@@ -138,6 +149,7 @@ export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }
       {info && <p className="mut small" role="status">{info}</p>}
 
       <VigiarSites />
+      <AcompanharContas />
 
       <div className="cnt-grid2 rv-grid">
         <section className="card rv-rel">

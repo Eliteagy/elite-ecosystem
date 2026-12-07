@@ -25,11 +25,11 @@ export type EventoPesquisa =
   | { tipo: 'ferramenta'; conversa: string; nome: string }
   | { tipo: 'fim'; conversa: string; mensagem: MensagemPesquisa | null; erro?: string }
 
-export const TIPOS_ALVO = ['video', 'site', 'app', 'anuncios', 'funil', 'comparacao'] as const
+export const TIPOS_ALVO = ['video', 'site', 'app', 'anuncios', 'funil', 'comparacao', 'perfil', 'tiktokAds', 'landing', 'thumbnails', 'audios'] as const
 /** Os tipos que se escolhem na caixa de entrada (a comparação faz-se na Biblioteca). */
-export const TIPOS_ENTRADA = ['video', 'site', 'app', 'anuncios', 'funil'] as const
+export const TIPOS_ENTRADA = ['video', 'site', 'app', 'perfil', 'anuncios', 'tiktokAds', 'funil', 'landing', 'thumbnails', 'audios'] as const
 export type TipoAlvo = (typeof TIPOS_ALVO)[number]
-export const NOME_TIPO_ALVO: Record<TipoAlvo, string> = { video: 'Vídeo', site: 'Site', app: 'App / programa', anuncios: 'Anúncios', funil: 'Funil', comparacao: 'Comparação' }
+export const NOME_TIPO_ALVO: Record<TipoAlvo, string> = { video: 'Vídeo', site: 'Site', app: 'App / programa', anuncios: 'Anúncios', funil: 'Funil', comparacao: 'Comparação', perfil: 'Perfil', tiktokAds: 'Anúncios TikTok', landing: 'Landing → template', thumbnails: 'Thumbnails YouTube', audios: 'Áudios em tendência' }
 
 export type EstadoAnalise = 'fila' | 'a-correr' | 'pronto' | 'erro'
 
@@ -89,6 +89,23 @@ export interface ResultadoImportacao {
 
 export type EventoReverse = { tipo: 'mudou'; analise: Analise }
 
+export type RedeConta = 'youtube' | 'instagram' | 'tiktok'
+export interface MedidaConta {
+  medidoEm: string
+  seguidores: number | null
+  posts: number | null
+  viewsMedia: number | null
+  erro: string | null
+}
+/** Uma conta acompanhada semana a semana (seguidores, posts, visualizações médias no YouTube). */
+export interface ContaSeguida {
+  id: number
+  url: string
+  nome: string
+  rede: RedeConta
+  medidas: MedidaConta[]
+}
+
 export interface Ferramenta {
   id: string
   nome: string
@@ -126,6 +143,10 @@ export interface ApiPesquisa {
     vigiar(url: string, intervaloDias: number): Promise<Vigia[]>
     deixarDeVigiar(id: number): Promise<Vigia[]>
     verificarAgora(id: number): Promise<Vigia[]>
+    contas(): Promise<ContaSeguida[]>
+    seguirConta(url: string): Promise<ContaSeguida[]>
+    deixarDeSeguir(id: number): Promise<ContaSeguida[]>
+    medirContas(): Promise<ContaSeguida[]>
     aoEvento(cb: (e: EventoReverse) => void): () => void
   }
 }

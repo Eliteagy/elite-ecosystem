@@ -12,6 +12,7 @@ import { correrAgente } from '../agente/claude-agente'
 import { estadoFerramentas, nomesMcp, OBSCURA_EXE, OBSCURA_REVERSE, SERVIDORES, VAULT, envMinimo } from '../agente/ferramentas'
 import { ClienteMcp } from '../agente/mcp-cliente'
 import { correrYtDlp, fichaDeYtDlp, guardarMiniatura, lerExportacao } from './guardados'
+import { dadosCanalYoutube, medirConta, perfilDe, RepoContas, SISTEMA_AUDIOS, SISTEMA_LANDING, SISTEMA_PERFIL, SISTEMA_THUMBNAILS, SISTEMA_TIKTOK_ADS, thumbnailsTop } from './novos'
 import { diferencas, gravarInstantaneo, hashDe, lerInstantaneo, lerPagina, normalizar, pastaInstantaneos, RepoVigia } from './vigia'
 
 // ── Deteção do tipo de alvo ─────────────────────────────────────────────────────────────────────
@@ -23,6 +24,7 @@ const APP_EXT = new Set(['.exe', '.dll', '.apk', '.aab', '.msi', '.asar', '.app'
 /** Link ou caminho → tipo. null = não sei (o ecrã pede ao dono para escolher). */
 export function detetarTipo(alvo: string): TipoAlvo | null {
   const a = alvo.trim()
+  if (perfilDe(a)) return 'perfil'
   if (/^https?:\/\//i.test(a)) return /facebook\.com\/ads\/library/i.test(a) ? 'anuncios' : VIDEO_URL.test(a) ? 'video' : 'site'
   if (isAbsolute(a)) {
     const ext = extname(a).toLowerCase()
@@ -41,6 +43,13 @@ export function detetarTipo(alvo: string): TipoAlvo | null {
 export function validarAlvo(alvo: unknown, tipo?: TipoAlvo): string {
   const a = typeof alvo === 'string' ? alvo.trim().slice(0, 2000) : ''
   // Anúncios de uma marca: aceita o nome da marca (o Claude procura-a na Biblioteca de Anúncios).
+  // Perfil: aceita @nome (Instagram) ou o link do perfil.
+  if (tipo === 'perfil' && /^@[\w.]{2,40}$/.test(a)) return a
+  // Anúncios TikTok e áudios em tendência: texto livre (nome da marca / nicho e país).
+  if ((tipo === 'tiktokAds' || tipo === 'audios') && !/^https?:\/\//i.test(a)) {
+    if (a.length < 2 || a.length > 120 || /[<>\\]/.test(a)) throw new Error(tipo === 'audios' ? 'Escreve o nicho e o país (ex.: imobiliário Portugal).' : 'Escreve o nome da marca.')
+    return a
+  }
   if (tipo === 'anuncios' && !/^https?:\/\//i.test(a)) {
     if (a.length < 2 || a.length > 120 || /[<>\\]/.test(a)) throw new Error('Escreve o nome da marca ou cola o link da página.')
     return a
@@ -411,6 +420,39 @@ export function registarReverse(d: DepsReverse): { videoDe(id: number): string |
         sistema = a.tipo === 'anuncios' ? SISTEMA_ANUNCIOS : SISTEMA_FUNIL
         prompt = a.tipo === 'anuncios' ? `MARCA / PÁGINA: ${a.alvo}${foco}` : `PONTO DE ENTRADA DO FUNIL: ${a.alvo}${foco}`
         mudar(id, { passo: a.tipo === 'anuncios' ? 'A abrir a Biblioteca de Anúncios' : 'A abrir a primeira página do funil' })
+      } else if (a.tipo === 'perfil') {
+        const p = perfilDe(a.alvo)
+        if (!p) throw new Error('Não reconheço este perfil. Cola o link do perfil (Instagram, TikTok ou YouTube) ou @nome.')
+        sistema = SISTEMA_PERFIL
+        if (p.rede === 'youtube') {
+          mudar(id, { passo: 'A ler os últimos vídeos e shorts do canal' })
+          prompt = `PERFIL: ${p.url} (YouTube)${foco}\n\n${await dadosCanalYoutube(p.url)}`
+        } else {
+          const ob = SERVIDORES.obscura()
+          if (!ob) throw new Error('O Obscura não está instalado neste PC.')
+          servidores.obscura = ob
+          permitidas = ['WebSearch', 'WebFetch', ...nomesMcp('obscura', OBSCURA_REVERSE)]
+          prompt = `PERFIL: ${p.url} (${p.rede === 'instagram' ? 'Instagram' : 'TikTok'})${foco}`
+          mudar(id, { passo: `A abrir o perfil ${p.nome}` })
+        }
+      } else if (a.tipo === 'tiktokAds' || a.tipo === 'landing' || a.tipo === 'audios') {
+        const ob = SERVIDORES.obscura()
+        if (!ob) throw new Error('O Obscura não está instalado neste PC.')
+        servidores.obscura = ob
+        permitidas = ['WebSearch', 'WebFetch', ...nomesMcp('obscura', OBSCURA_REVERSE)]
+        sistema = a.tipo === 'tiktokAds' ? SISTEMA_TIKTOK_ADS : a.tipo === 'landing' ? SISTEMA_LANDING : SISTEMA_AUDIOS
+        prompt = a.tipo === 'tiktokAds' ? `MARCA: ${a.alvo}${foco}` : a.tipo === 'landing' ? `LANDING PAGE: ${a.alvo}${foco}` : `NICHO E PAÍS: ${a.alvo}${foco}`
+        mudar(id, { passo: a.tipo === 'tiktokAds' ? 'A abrir a biblioteca de anúncios do TikTok' : a.tipo === 'landing' ? 'A abrir a landing page' : 'A abrir o TikTok Creative Center' })
+      } else if (a.tipo === 'thumbnails') {
+        const p = perfilDe(a.alvo)
+        if (p?.rede !== 'youtube') throw new Error('Cola o link de um canal do YouTube (ex.: youtube.com/@canal).')
+        mudar(id, { passo: 'A descarregar as miniaturas dos vídeos mais vistos' })
+        const pastaA = pastaDe(a)
+        const t = await thumbnailsTop(p.url, pastaA)
+        sistema = SISTEMA_THUMBNAILS
+        prompt = `${t.texto}${foco}`
+        permitidas = ['Read']
+        mudar(id, { passo: 'O Claude está a olhar para as miniaturas' })
       } else if (a.tipo === 'comparacao') {
         sistema = SISTEMA_COMPARAR
         prompt = textoComparacao(a)
@@ -428,8 +470,8 @@ export function registarReverse(d: DepsReverse): { videoDe(id: number): string |
       const r = await correrAgente(
         {
           bin, pasta: d.pasta, sistema, prompt, servidores, permitidas,
-          nativas: a.tipo === 'site' || a.tipo === 'anuncios' || a.tipo === 'funil' ? ['WebSearch', 'WebFetch'] : [],
-          maxTurnos: a.tipo === 'video' || a.tipo === 'comparacao' ? 4 : 45,
+          nativas: a.tipo === 'thumbnails' ? ['Read'] : servidores.obscura || a.tipo === 'site' ? ['WebSearch', 'WebFetch'] : [],
+          maxTurnos: a.tipo === 'video' || a.tipo === 'comparacao' ? 4 : a.tipo === 'thumbnails' ? 20 : a.tipo === 'perfil' && !servidores.obscura ? 4 : 45,
           timeoutMs: 25 * 60_000,
           signal: ac.signal,
           aoFerramenta: (nome) => mudar(id, { passo: `Passo ${++n}: ${nome.replace(/^mcp__\w+__/, '').replace(/_/g, ' ')}` }),
@@ -696,6 +738,46 @@ export function registarReverse(d: DepsReverse): { videoDe(id: number): string |
   setTimeout(() => void rondaVigia(), 60_000)
   setInterval(() => void rondaVigia(), 60 * 60_000)
 
+  // ── Contas a acompanhar: seguidores (e visualizações médias no YouTube) uma vez por semana ──
+  const contas = new RepoContas(d.db)
+  let aMedir = false
+  const rondaContas = async (todas = false): Promise<void> => {
+    if (aMedir) return
+    aMedir = true
+    try {
+      const lista = todas ? contas.listar().map((c) => ({ id: c.id, url: c.url, rede: c.rede })) : contas.devidas()
+      for (const c of lista) {
+        try {
+          contas.registar(c.id, await medirConta(c.rede, c.url, OBSCURA_EXE))
+        } catch (e) {
+          contas.registar(c.id, { seguidores: null, posts: null, viewsMedia: null, erro: e instanceof Error ? e.message.slice(0, 200) : String(e) })
+        }
+      }
+    } finally {
+      aMedir = false
+    }
+  }
+  setTimeout(() => void rondaContas(), 90_000)
+  setInterval(() => void rondaContas(), 6 * 60 * 60_000)
+  d.ipcMain.handle('reverse:contas', () => contas.listar())
+  d.ipcMain.handle('reverse:seguirConta', async (_e, url: unknown) => {
+    const p = perfilDe(typeof url === 'string' ? url : '')
+    if (!p) throw new Error('Cola o link do perfil (Instagram, TikTok ou YouTube) ou @nome.')
+    if (contas.contar() >= 30) throw new Error('Máximo de 30 contas.')
+    const id = contas.adicionar(p.url, p.nome, p.rede)
+    const c = contas.linha(id)
+    if (c) contas.registar(c.id, await medirConta(c.rede, c.url, OBSCURA_EXE).catch((e: unknown) => ({ seguidores: null, posts: null, viewsMedia: null, erro: String(e).slice(0, 200) })))
+    return contas.listar()
+  })
+  d.ipcMain.handle('reverse:deixarDeSeguir', (_e, x: unknown) => {
+    contas.remover(idValido(x))
+    return contas.listar()
+  })
+  d.ipcMain.handle('reverse:medirContas', async () => {
+    await rondaContas(true)
+    return contas.listar()
+  })
+
   d.ipcMain.handle('reverse:vigias', () => vigias.listar())
   d.ipcMain.handle('reverse:vigiar', async (_e, url: unknown, dias: unknown) => {
     const u = validarAlvo(url)
@@ -725,7 +807,17 @@ export function registarReverse(d: DepsReverse): { videoDe(id: number): string |
     const t = pedido ?? detetarTipo(al)
     if (!t) throw new Error('Não sei que tipo de alvo é: escolhe vídeo, site, app, anúncios ou funil.')
     if (t === 'app' && /^https?:\/\//i.test(al)) throw new Error('Para analisar uma app escolhe o ficheiro (.exe, .apk…).')
-    const nome = t === 'anuncios' && !/^https?:\/\//i.test(al) ? `Anúncios · ${al}` : t === 'funil' ? `Funil · ${nomeDoAlvo(al)}` : nomeDoAlvo(al)
+    if (t === 'thumbnails' && perfilDe(al)?.rede !== 'youtube') throw new Error('Cola o link de um canal do YouTube (ex.: youtube.com/@canal).')
+    if (t === 'perfil' && !perfilDe(al)) throw new Error('Cola o link do perfil (Instagram, TikTok ou YouTube) ou @nome.')
+    const nome =
+      t === 'anuncios' && !/^https?:\/\//i.test(al) ? `Anúncios · ${al}`
+      : t === 'funil' ? `Funil · ${nomeDoAlvo(al)}`
+      : t === 'perfil' ? `Perfil · ${perfilDe(al)!.nome}`
+      : t === 'tiktokAds' ? `Anúncios TikTok · ${al}`
+      : t === 'landing' ? `Landing · ${nomeDoAlvo(al)}`
+      : t === 'thumbnails' ? `Thumbnails · ${perfilDe(al)!.nome}`
+      : t === 'audios' ? `Áudios em tendência · ${al}`
+      : nomeDoAlvo(al)
     const a = repo.criar({ alvo: al, tipo: t, nome, foco: typeof foco === 'string' ? foco.trim().slice(0, 500) : '' })
     fila.push(a.id)
     void proximo()
@@ -761,10 +853,11 @@ export function registarReverse(d: DepsReverse): { videoDe(id: number): string |
     const f = estadoFerramentas()
     return [
       { id: 'rea', nome: 'REA', faz: 'Binários, apps Electron/Android, bundles JavaScript (com Ghidra)', tipos: ['app', 'site'], instalada: f.rea },
-      { id: 'obscura', nome: 'Obscura', faz: 'Browser headless: abre o site, lê o DOM, a rede e os scripts', tipos: ['site'], instalada: f.obscura },
+      { id: 'obscura', nome: 'Obscura', faz: 'Browser headless: abre o site, lê o DOM, a rede e os scripts', tipos: ['site', 'anuncios', 'funil', 'perfil', 'tiktokAds', 'landing', 'audios'], instalada: f.obscura },
       { id: 'rea-video', nome: 'rea-video', faz: 'Vídeo plano a plano: real/IA/3D, legendas, SFX, voz e música', tipos: ['video'], instalada: f.referencias },
       { id: 'whisper', nome: 'Whisper', faz: 'Transcrição com tempos (GPU)', tipos: ['video'], instalada: f.referencias },
-      { id: 'claude', nome: 'Claude', faz: 'Junta tudo e escreve o relatório', tipos: ['video', 'site', 'app'], instalada: !!d.claudeBin() },
+      { id: 'claude', nome: 'Claude', faz: 'Junta tudo e escreve o relatório', tipos: ['video', 'site', 'app', 'anuncios', 'funil', 'perfil', 'tiktokAds', 'landing', 'thumbnails', 'audios'], instalada: !!d.claudeBin() },
+      { id: 'ytdlp', nome: 'yt-dlp', faz: 'Lê canais do YouTube (vídeos, visualizações, miniaturas)', tipos: ['perfil', 'thumbnails'], instalada: true },
       { id: 'craft', nome: 'Craft Anything', faz: 'Recria o site ou a app num projeto novo', tipos: ['site', 'app'], instalada: existsSync(CRAFT_CLI) },
     ]
   })

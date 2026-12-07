@@ -93,7 +93,7 @@ export type EventoPublicar =
 export interface ApiPublicar {
   publicar: {
     redes(): Promise<EstadoRede[]>
-    guardarApp(rede: Rede, clientId: string, clientSecret: string): Promise<EstadoRede[]>
+    guardarApp(rede: Rede, clientId: string, clientSecret: string, configId?: string): Promise<EstadoRede[]>
     ligar(rede: Rede): Promise<EstadoRede[]>
     desligar(rede: Rede): Promise<EstadoRede[]>
     video(caminho: string): Promise<InfoVideo>

@@ -295,15 +295,17 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
     return v
   }
   d.ipcMain.handle('publicar:redes', () => estados())
-  d.ipcMain.handle('publicar:guardarApp', async (_e, r: unknown, id: unknown, segredo: unknown) => {
+  d.ipcMain.handle('publicar:guardarApp', async (_e, r: unknown, id: unknown, segredo: unknown, config: unknown) => {
     const clientId = txt(id, 300).trim()
     const clientSecret = txt(segredo, 300).trim()
+    const configId = txt(config, 40).trim()
+    if (configId && !/^\d{6,30}$/.test(configId)) throw new Error('O Configuration ID da Meta é só números.')
     if (clientId.length < 4 || clientSecret.length < 4) throw new Error('Client ID e Client Secret são obrigatórios.')
     if (grupoDe(rede(r)) === 'youtube') {
       if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) throw new Error('Esse não é um Client ID do Google: tem de acabar em .apps.googleusercontent.com (não uses a chave de API "AIza…").')
       if (clientSecret.endsWith('.apps.googleusercontent.com')) throw new Error('Trocaste os campos: o Client ID vai no primeiro, o Client Secret (GOCSPX-…) no segundo.')
     }
-    await gravar(`pub_app_${grupoDe(rede(r))}`, JSON.stringify({ clientId, clientSecret }))
+    await gravar(`pub_app_${grupoDe(rede(r))}`, JSON.stringify({ clientId, clientSecret, ...(configId && grupoDe(rede(r)) === 'meta' ? { configId } : {}) }))
     return estados()
   })
   d.ipcMain.handle('publicar:ligar', async (_e, r: unknown) => {

@@ -146,7 +146,7 @@ const api: ApiAdscale = {
   },
   publicar: {
     redes: () => ipcRenderer.invoke('publicar:redes'),
-    guardarApp: (r, id, segredo) => ipcRenderer.invoke('publicar:guardarApp', r, id, segredo),
+    guardarApp: (r, id, segredo, config) => ipcRenderer.invoke('publicar:guardarApp', r, id, segredo, config ?? ''),
     ligar: (r) => ipcRenderer.invoke('publicar:ligar', r),
     desligar: (r) => ipcRenderer.invoke('publicar:desligar', r),
     video: (c) => ipcRenderer.invoke('publicar:video', c),

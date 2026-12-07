@@ -90,6 +90,9 @@ describe('publicar — regras puras', () => {
     expect(new URL(urlAutorizacao('tiktok', app, p)).searchParams.get('code_challenge')).toMatch(/^[0-9a-f]{64}$/)
     expect(new URL(urlAutorizacao('linkedin', app, p)).searchParams.has('code_challenge')).toBe(false)
     expect(new URL(urlAutorizacao('meta', app, p)).searchParams.get('scope')).toContain('instagram_content_publish')
+    const fl = new URL(urlAutorizacao('meta', { ...app, configId: '123456789' }, p)).searchParams
+    expect(fl.get('config_id')).toBe('123456789')
+    expect(fl.has('scope')).toBe(false)
   })
 
   it('limparErro tira tokens das mensagens', () => {

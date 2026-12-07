@@ -302,6 +302,7 @@ export function RedesPublicar() {
   const [aberta, setAberta] = useState<Rede | null>(null)
   const [id, setId] = useState('')
   const [segredo, setSegredo] = useState('')
+  const [config, setConfig] = useState('')
   const [aLigar, setALigar] = useState<Rede | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -317,9 +318,10 @@ export function RedesPublicar() {
     }
   }
   const guardar = (r: Rede): Promise<void> => correr(async () => {
-    const out = await window.api.publicar.guardarApp(r, id, segredo)
+    const out = await window.api.publicar.guardarApp(r, id, segredo, meta(r) ? config : '')
     setId('')
     setSegredo('')
+    setConfig('')
     setAberta(null)
     return out
   })
@@ -350,6 +352,7 @@ export function RedesPublicar() {
                 <div className="pub-lk-form">
                   <input className="inp" autoComplete="off" placeholder={r === 'tiktok' ? 'Client key' : meta(r) ? 'App ID' : 'Client ID'} value={id} onChange={(x) => setId(x.target.value)} />
                   <input className="inp" type="password" autoComplete="off" placeholder={meta(r) ? 'App secret' : 'Client secret'} value={segredo} onChange={(x) => setSegredo(x.target.value)} />
+                  {meta(r) && <input className="inp" autoComplete="off" placeholder="Configuration ID (Facebook Login for Business)" value={config} onChange={(x) => setConfig(x.target.value)} />}
                   <button type="button" className="btn pri sm" disabled={id.trim().length < 4 || segredo.trim().length < 4} onClick={() => void guardar(r)}>Guardar</button>
                   <button type="button" className="btn sm" onClick={() => setAberta(null)}>Cancelar</button>
                 </div>

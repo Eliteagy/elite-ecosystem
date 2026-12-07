@@ -12,6 +12,8 @@ export const grupoDe = (r: Rede): Grupo => (r === 'instagram' || r === 'facebook
 export interface AppCred {
   clientId: string
   clientSecret: string
+  /** Meta, app do tipo Business: Facebook Login for Business usa um config_id em vez de scope. */
+  configId?: string
 }
 
 /** O que fica no cofre por rede. */
@@ -69,7 +71,8 @@ export function urlAutorizacao(g: Grupo, app: AppCred, p: Pkce, redirect = REDIR
   } else {
     u = new URL('https://www.facebook.com/v21.0/dialog/oauth')
     u.searchParams.set('client_id', app.clientId)
-    u.searchParams.set('scope', ESCOPOS.meta)
+    if (app.configId) u.searchParams.set('config_id', app.configId)
+    else u.searchParams.set('scope', ESCOPOS.meta)
   }
   u.searchParams.set('redirect_uri', redirect)
   u.searchParams.set('response_type', 'code')

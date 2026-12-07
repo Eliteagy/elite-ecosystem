@@ -269,3 +269,5 @@ body.fundo-on .app.mac .card, body.fundo-on .camp-list { background: rgba(255, 2
 .fundo-op.on i { box-shadow: 0 0 0 2px var(--accent); }
 .fundo-op.novo i { display: grid; place-items: center; border-style: dashed; background: rgba(255, 255, 255, 0.03); font-size: 22px; color: var(--m-fg-3); }
 .fundo-op input { display: none; }
+.lnk { border: 0; background: none; padding: 0; color: var(--accent-hi); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.lnk:hover { color: var(--accent); }

@@ -28,7 +28,7 @@ const intercalar = (listas: Tendencia[][]): Tendencia[] => {
   return out
 }
 
-export function Tendencias({ espacoId, onFazerGuiao, onIrValidar }: { espacoId: number | null; onFazerGuiao: (t: Tendencia) => void; onIrValidar: () => void }) {
+export function Tendencias({ espacoId, onFazerGuiao, onIrValidar, onLigacoes }: { espacoId: number | null; onFazerGuiao: (t: Tendencia) => void; onIrValidar: () => void; onLigacoes: () => void }) {
   const [anuncio, setAnuncio] = useState<Tendencia | null>(null)
   const [geo, setGeo] = useState<Geo>('PT')
   const [nicho, setNicho] = useState('geral')
@@ -70,7 +70,10 @@ export function Tendencias({ espacoId, onFazerGuiao, onIrValidar }: { espacoId: 
   const resultados = useMemo(() => [...(feed ?? []), ...ia], [feed, ia])
   const itens = aba === 'all' ? intercalar(resultados.map((r) => r.itens)) : (resultados.find((r) => r.fonte === aba)?.itens ?? [])
   const emBaixo = resultados.filter((r) => !r.ok)
-  const abas: Array<FonteTendencia | 'all'> = ['all', ...FONTES_FEED, ...(ia.length ? FONTES_IA : [])]
+  // Fontes em baixo não ganham aba vazia: aparecem só no aviso por cima dos cartões.
+  const abas: Array<FonteTendencia | 'all'> = ['all', ...FONTES_FEED.filter((f) => !emBaixo.some((d) => d.fonte === f)), ...(ia.length ? FONTES_IA : [])]
+  const porque = (fonte: FonteTendencia, e: string): string =>
+    /chave/i.test(e) ? 'falta a chave' : fonte === 'reddit' && /403/.test(e) ? 'o Reddit bloqueia pedidos sem conta' : /HTTP 429/.test(e) ? 'limite de pedidos, tenta daqui a pouco' : e
 
   return (
     <div className="pad wide tend">
@@ -115,7 +118,12 @@ export function Tendencias({ espacoId, onFazerGuiao, onIrValidar }: { espacoId: 
       </div>
 
       {erro && <p className="err" role="alert">{erro}</p>}
-      {emBaixo.length > 0 && <p className="mut small">Fontes em baixo: {emBaixo.map((d) => `${NOME_FONTE[d.fonte]} (${d.erro})`).join(' · ')}</p>}
+      {emBaixo.length > 0 && (
+        <p className="mut small tend-baixo">
+          Sem dados de {emBaixo.map((d) => `${NOME_FONTE[d.fonte]} (${porque(d.fonte, d.erro ?? '')})`).join(' · ')}.
+          {emBaixo.some((d) => /chave/i.test(d.erro ?? '')) && <> <button type="button" className="lnk" onClick={onLigacoes}>Ligar em Ligações</button></>}
+        </p>
+      )}
 
       {!feed && aCarregar ? (
         <p className="mut"><span className="spin" /> A carregar tendências…</p>

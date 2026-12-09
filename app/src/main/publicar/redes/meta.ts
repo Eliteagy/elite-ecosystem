@@ -1,5 +1,5 @@
 import { GRAPH } from '../oauth'
-import { corpoStream, falhou, lerJson, sondar, str, type Publicador } from './comum'
+import { falhou, lerJson, lerPedaco, sondar, str, type Publicador } from './comum'
 
 const post = (token: string, params: Record<string, string>): RequestInit => ({
   method: 'POST',
@@ -11,7 +11,9 @@ const get = (token: string, caminho: string, fields: string): string => `${GRAPH
 /** Envio direto do ficheiro para rupload.facebook.com (sem precisar de link público). */
 async function enviarRupload(e: Parameters<Publicador>[0], url: string, rede: string): Promise<void> {
   e.progresso(5)
-  const r = await e.f(url, { method: 'POST', headers: { Authorization: `OAuth ${e.conta.token}`, offset: '0', file_size: String(e.bytes), 'Content-Type': 'application/octet-stream' }, ...corpoStream(e.caminho) } as RequestInit)
+  // Corpo inteiro (com Content-Length): o rupload responde 400 a envios em stream (chunked).
+  const b = await lerPedaco(e.caminho, 0, e.bytes)
+  const r = await e.f(url, { method: 'POST', headers: { Authorization: `OAuth ${e.conta.token}`, offset: '0', file_size: String(b.length), 'Content-Type': 'application/octet-stream' }, body: new Uint8Array(b) })
   const d = await lerJson(r)
   if (!r.ok || d['success'] === false) throw falhou(rede, 'enviar vídeo', d, r.status, e.conta.token)
   e.progresso(100)

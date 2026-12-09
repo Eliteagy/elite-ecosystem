@@ -27,15 +27,25 @@ export const publicarTiktok: Publicador = async (e) => {
   }
 
   const { tamanho, total } = planoPedacos(e.bytes)
-  const ini = await e.f(`${API}/post/publish/video/init/`, {
-    method: 'POST',
-    headers: h,
-    body: JSON.stringify({
-      post_info: { title: e.texto.texto.slice(0, 2200), privacy_level: privacidade, disable_comment: o.semComentarios, disable_duet: o.semDueto, disable_stitch: o.semStitch },
-      source_info: { source: 'FILE_UPLOAD', video_size: e.bytes, chunk_size: tamanho, total_chunk_count: total },
-    }),
-  })
-  const id = await lerJson(ini)
+  const iniciar = (priv: string): Promise<Response> =>
+    e.f(`${API}/post/publish/video/init/`, {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({
+        post_info: { title: e.texto.texto.slice(0, 2200), privacy_level: priv, disable_comment: o.semComentarios, disable_duet: o.semDueto, disable_stitch: o.semStitch },
+        source_info: { source: 'FILE_UPLOAD', video_size: e.bytes, chunk_size: tamanho, total_chunk_count: total },
+      }),
+    })
+  let ini = await iniciar(privacidade)
+  let id = await lerJson(ini)
+  // App sem auditoria: o TikTok recusa tudo o que não seja SELF_ONLY, mesmo que o creator_info ofereça PUBLIC.
+  const codigo = str(((id['error'] ?? {}) as Record<string, unknown>)['code'])
+  if (!ini.ok && privacidade !== 'SELF_ONLY' && (codigo.startsWith('unaudited') || /integration guidelines/i.test(JSON.stringify(id)))) {
+    privacidade = 'SELF_ONLY'
+    aviso = 'O TikTok só deixou publicar em privado (a app ainda não foi auditada pelo TikTok).'
+    ini = await iniciar(privacidade)
+    id = await lerJson(ini)
+  }
   const dados = (id['data'] ?? {}) as Record<string, unknown>
   const uploadUrl = str(dados['upload_url'])
   const publishId = str(dados['publish_id'])

@@ -1,7 +1,8 @@
 import { falhou, lerJson, lerPedaco, sondar, str, type Publicador } from './comum'
 
 const API = 'https://api.linkedin.com/rest'
-export const VERSAO_LINKEDIN = '202511'
+/** YYYYMM. O LinkedIn desliga cada versão ~1 ano depois: atualizar quando der "is not active". */
+export const VERSAO_LINKEDIN = '202609'
 
 /**
  * O "commentary" do LinkedIn usa o formato little text: estes caracteres têm de ir com barra.

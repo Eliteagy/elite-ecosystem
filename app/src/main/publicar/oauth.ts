@@ -1,7 +1,7 @@
 // OAuth das 5 apps de programador (Google, TikTok, LinkedIn, Meta, Pinterest). Miolo puro: sem Electron, fetch injectado.
 // Os tokens saem daqui direto para o cofre (servico.ts) e nunca vão ao renderer.
 import { createHash, randomBytes } from 'node:crypto'
-import { REDIRECT_PUBLICAR, type Rede } from '../../shared/publicar'
+import { REDIRECT_PUBLICAR, REDIRECT_TIKTOK, type Rede } from '../../shared/publicar'
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -26,6 +26,8 @@ export interface Conta {
   /** YouTube: canal; TikTok: open_id; LinkedIn: urn:li:person:…; Facebook: page id; Instagram: ig user id. */
   alvo: string
 }
+
+export const redirectDe = (g: Grupo): string => (g === 'tiktok' ? REDIRECT_TIKTOK : REDIRECT_PUBLICAR)
 
 export const GRAPH = 'https://graph.facebook.com/v21.0'
 export const PINTEREST = 'https://api.pinterest.com/v5'
@@ -53,7 +55,7 @@ export const desafio = (g: Grupo, verifier: string): string => {
   return g === 'tiktok' ? h.toString('hex') : b64url(h)
 }
 
-export function urlAutorizacao(g: Grupo, app: AppCred, p: Pkce, redirect = REDIRECT_PUBLICAR): string {
+export function urlAutorizacao(g: Grupo, app: AppCred, p: Pkce, redirect = redirectDe(g)): string {
   let u: URL
   if (g === 'youtube') {
     u = new URL('https://accounts.google.com/o/oauth2/v2/auth')
@@ -128,7 +130,7 @@ interface TokenBruto {
 }
 
 /** Troca o código pelo token (e, na Meta, pelo token de longa duração). */
-export async function trocarCodigo(f: Fetcher, g: Grupo, app: AppCred, code: string, verifier: string, agora = Date.now(), redirect = REDIRECT_PUBLICAR): Promise<TokenBruto> {
+export async function trocarCodigo(f: Fetcher, g: Grupo, app: AppCred, code: string, verifier: string, agora = Date.now(), redirect = redirectDe(g)): Promise<TokenBruto> {
   let r: Response
   if (g === 'youtube') r = await f('https://oauth2.googleapis.com/token', form({ code, client_id: app.clientId, client_secret: app.clientSecret, redirect_uri: redirect, grant_type: 'authorization_code', code_verifier: verifier }))
   else if (g === 'tiktok') r = await f('https://open.tiktokapis.com/v2/oauth/token/', form({ client_key: app.clientId, client_secret: app.clientSecret, code, grant_type: 'authorization_code', redirect_uri: redirect, code_verifier: verifier }))

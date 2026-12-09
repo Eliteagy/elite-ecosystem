@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarClock, ExternalLink, Film, Link2, RotateCcw, Sparkles, Upload, X } from 'lucide-react'
-import { AGENDA_NA_REDE, INFO_REDES, REDES, REDIRECT_PUBLICAR, type BoardPinterest, type EnvioRede, type EstadoRede, type InfoVideo, type OpcoesRede, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
+import { AGENDA_NA_REDE, INFO_REDES, REDES, REDIRECT_PUBLICAR, REDIRECT_TIKTOK, type BoardPinterest, type EnvioRede, type EstadoRede, type InfoVideo, type OpcoesRede, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
 import './publicar.css'
 
 /** Elite Ecosystem, Conteúdo → Publicar: arrasta um vídeo e publica em YouTube, TikTok, Instagram, Facebook, LinkedIn e Pinterest. */
@@ -455,7 +455,7 @@ export function RedesPublicar() {
         <h3>Redes para publicar</h3>
       </div>
       <p className="mut" style={{ margin: 0 }}>
-        Cada rede precisa de uma app de programador tua. Em todas, regista este endereço de retorno: <code>{REDIRECT_PUBLICAR}</code>. Instagram e Facebook usam a mesma app Meta. Os segredos ficam cifrados neste PC.
+        Cada rede precisa de uma app de programador tua. Em todas, regista este endereço de retorno: <code>{REDIRECT_PUBLICAR}</code> (no TikTok, separador Desktop: <code>{REDIRECT_TIKTOK}</code>). Instagram e Facebook usam a mesma app Meta. Os segredos ficam cifrados neste PC.
       </p>
       {REDES.map((r) => {
         const e = redes.find((x) => x.rede === r)

@@ -46,6 +46,8 @@ export function agendaNaRede(rede: Rede, agendadoPara: string | null, agora: num
 
 /** O endereço que tem de ser registado em todas as apps de programador. */
 export const REDIRECT_PUBLICAR = 'http://localhost:53690/cb'
+/** O TikTok recusa "localhost" no Login Kit (Desktop): usa o IP de loopback, que é onde o servidor escuta. */
+export const REDIRECT_TIKTOK = 'http://127.0.0.1:53690/cb'
 
 export interface EstadoRede {
   rede: Rede

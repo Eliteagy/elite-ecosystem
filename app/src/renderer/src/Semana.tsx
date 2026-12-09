@@ -332,7 +332,8 @@ function Contas({ b, onMudar, compacto }: { b: Base; onMudar: Mudar; compacto?: 
 }
 
 function Quadro({ b, onMudar, onAbrir }: { b: Base; onMudar: Mudar; onAbrir: (l: Linha) => void }) {
-  const g = col(b, 'status') ?? col(b, 'select')!
+  // agrupa pela coluna de estado do quadro no Notion (ex.: Estado: Ativo/Possível), não por outra status qualquer
+  const g = colNome(b, /^(estado|status|fase|etapa)/, 'select', 'status') ?? col(b, 'status') ?? col(b, 'select')!
   const titulo = b.colunas[0]!
   const grupos = [...(g.opcoes ?? []).map((o) => o.nome), '']
   const [sobre, setSobre] = useState<string | null>(null)

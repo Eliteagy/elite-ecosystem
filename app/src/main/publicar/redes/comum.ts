@@ -59,7 +59,10 @@ export function mensagemErro(d: Record<string, unknown>, status: number): string
     const o = e as Record<string, unknown>
     return str(o['error_user_msg']) || str(o['message']) || str(o['code']) || `HTTP ${status}`
   }
-  return str(d['message']) || str(e) || str(d['_texto']) || `HTTP ${status}`
+  // rupload (Instagram/Facebook) devolve o motivo em debug_info.message, não em error.
+  const dbg = (d['debug_info'] ?? {}) as Record<string, unknown>
+  const dbgMsg = [str(dbg['type']), str(dbg['message'])].filter(Boolean).join(': ')
+  return str(d['message']) || str(e) || dbgMsg || str(d['_texto']) || (Object.keys(d).length ? `HTTP ${status} ${JSON.stringify(d).slice(0, 200)}` : `HTTP ${status}`)
 }
 
 /** Erro de uma rede, sem o token lá dentro. */

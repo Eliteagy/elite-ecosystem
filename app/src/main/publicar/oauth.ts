@@ -252,7 +252,7 @@ export async function verificarAutorizacao(f: Fetcher, g: Grupo, url: string): P
   if (g === 'linkedin') {
     if (r.status >= 300) return null
     const html = await r.text().catch(() => '')
-    const m = html.match(/The passed in client_id is invalid[^<]*|[^<>]*redirect_uri[^<>]*does not match[^<>]*|[^<>]*not authorized for the requested scope[^<>]*/i)
+    const m = html.match(/The passed in client_id is invalid[^<]*|[^<>]*redirect_uri[^<>]*does not match[^<>]*|[^<>]*not authorized for the requested scope[^<>]*|[^<>]*is not authorized for your application[^<>]*/i)
     if (!m) return null
     const t = m[0].replace(/&quot;/g, '"').trim()
     if (/client_id/i.test(t)) return `LinkedIn recusou: o Client ID não existe (${t.slice(0, 120)}). Copia-o de Auth → Client ID na app do LinkedIn e carrega em "Trocar app".`

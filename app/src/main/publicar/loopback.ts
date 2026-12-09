@@ -7,7 +7,7 @@ export const PORTA_PUBLICAR = 53690
 
 export type Retorno = { ok: true; code: string } | { ok: false; erro: string }
 
-const esc = (t: string): string => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+const esc = (t: string): string => t.replace(/&(quot|#34|#39|amp|lt|gt);/g, (_m, e: string) => ({ quot: '"', '#34': '"', '#39': "'", amp: '&', lt: '<', gt: '>' })[e] ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const pagina = (ok: boolean, motivo = ''): string =>
   `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Elite Ecosystem</title><style>html,body{height:100%;margin:0;background:#0b0b0c;color:#ececec;font:16px system-ui,sans-serif}main{height:100%;display:grid;place-content:center;text-align:center;gap:8px}h1{margin:0;font-size:22px;font-weight:600}p{margin:0;color:#8a8a8f}i{display:block;width:10px;height:10px;border-radius:50%;margin:0 auto 12px;background:${ok ? '#d3a874' : '#e5484d'}}</style></head><body><main><i></i><h1>${ok ? 'Conta ligada — podes fechar este separador.' : 'Não foi possível ligar.'}</h1><p>${motivo ? esc(motivo) + '<br>' : ''}Volta ao Elite Ecosystem.</p></main></body></html>`
 

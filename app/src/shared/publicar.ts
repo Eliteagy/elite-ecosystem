@@ -123,6 +123,7 @@ export interface ApiPublicar {
     guardarApp(rede: Rede, clientId: string, clientSecret: string, configId?: string): Promise<EstadoRede[]>
     ligar(rede: Rede): Promise<EstadoRede[]>
     desligar(rede: Rede): Promise<EstadoRede[]>
+    cancelarLogin(): Promise<boolean>
     video(caminho: string): Promise<InfoVideo>
     escolherVideo(): Promise<InfoVideo | null>
     caminhoDe(f: File): string

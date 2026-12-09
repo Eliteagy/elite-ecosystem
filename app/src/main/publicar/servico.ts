@@ -12,7 +12,7 @@ import { INFO_REDES, REDES, agendaNaRede, type BoardPinterest, type EnvioRede, t
 import { CADEIA_GUIOES, ErroGemini, extrairJson, gerarGemini } from '../elite/gemini'
 import type { Cofre } from '../elite/servico'
 import { esperarCodigo } from './loopback'
-import { PINTEREST, descobrirContas, gerarPkce, grupoDe, renovar, trocarCodigo, urlAutorizacao, type AppCred, type Conta, type Fetcher, type Grupo } from './oauth'
+import { PINTEREST, descobrirContas, gerarPkce, grupoDe, renovar, trocarCodigo, urlAutorizacao, verificarAutorizacao, type AppCred, type Conta, type Fetcher, type Grupo } from './oauth'
 import type { Envio, Publicador } from './redes/comum'
 import { publicarFacebook, publicarInstagram } from './redes/meta'
 import { publicarLinkedin } from './redes/linkedin'
@@ -151,23 +151,30 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
       }),
     )
 
-  let loginAberto = false
+  let loginAberto: AbortController | null = null
+  const cancelarLogin = (): void => loginAberto?.abort()
   const ligar = async (r: Rede): Promise<void> => {
     const g = grupoDe(r)
     const app = await lerApp(g)
     if (!app) throw new Error(`Primeiro guarda o Client ID e o Client Secret da app ${g === 'meta' ? 'Meta' : INFO_REDES[r].nome}.`)
-    if (loginAberto) throw new Error('Já há um login aberto no browser: termina-o primeiro.')
-    loginAberto = true
+    // um login esquecido no browser não pode bloquear o seguinte: cancela-o e começa de novo
+    loginAberto?.abort()
+    const ctl = new AbortController()
+    loginAberto = ctl
     try {
       const p = gerarPkce()
-      const ret = await esperarCodigo(urlAutorizacao(g, app, p), p.state, { abrir: d.abrirBrowser })
+      const url = urlAutorizacao(g, app, p)
+      const problema = await verificarAutorizacao(d.fetcher, g, url)
+      if (problema) throw new Error(problema)
+      if (ctl.signal.aborted) throw new Error('Login cancelado.')
+      const ret = await esperarCodigo(url, p.state, { abrir: d.abrirBrowser, sinal: ctl.signal })
       if (!ret.ok) throw new Error(ret.erro)
       const t = await trocarCodigo(d.fetcher, g, app, ret.code, p.verifier, agora())
       const contas = await descobrirContas(d.fetcher, g, t)
       for (const [rede, c] of Object.entries(contas)) await gravarConta(rede as Rede, c)
       if (g === 'meta' && !contas.instagram && r === 'instagram') throw new Error('Facebook ligado, mas a Página não tem Instagram profissional ligado.')
     } finally {
-      loginAberto = false
+      if (loginAberto === ctl) loginAberto = null
     }
   }
 
@@ -360,6 +367,10 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
   d.ipcMain.handle('publicar:ligar', async (_e, r: unknown) => {
     await ligar(rede(r))
     return estados()
+  })
+  d.ipcMain.handle('publicar:cancelarLogin', () => {
+    cancelarLogin()
+    return true
   })
   d.ipcMain.handle('publicar:desligar', async (_e, r: unknown) => {
     await gravarConta(rede(r), null)

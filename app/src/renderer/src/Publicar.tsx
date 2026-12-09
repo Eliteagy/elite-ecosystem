@@ -481,7 +481,11 @@ export function RedesPublicar() {
             {e?.ligada ? (
               <button type="button" className="btn sm" onClick={() => void correr(() => window.api.publicar.desligar(r))}>Desligar</button>
             ) : (
-              <button type="button" className="btn pri sm" disabled={!e?.configurada || aLigar !== null} onClick={() => void ligar(r)}>{aLigar === r ? 'A aguardar o browser…' : 'Ligar'}</button>
+              aLigar === r ? (
+                <button type="button" className="btn sm" title="Fecha o login no browser e cancela" onClick={() => void window.api.publicar.cancelarLogin()}>A aguardar o browser… Cancelar</button>
+              ) : (
+                <button type="button" className="btn pri sm" disabled={!e?.configurada || aLigar !== null} onClick={() => void ligar(r)}>Ligar</button>
+              )
             )}
           </div>
         )

@@ -219,3 +219,45 @@ export async function descobrirContas(f: Fetcher, g: Grupo, t: TokenBruto): Prom
   if (ig?.id) out.instagram = { token: p.access_token!, refresh: null, expira: null, nome: ig.username ? `@${ig.username}` : 'Instagram', alvo: ig.id }
   return out
 }
+
+/** Antes de abrir o browser: pede o URL de login sem sessão e lê o erro que a rede mostra logo (cliente errado,
+ *  endereço de retorno não registado…). Devolve a mensagem em português, ou null se parecer bem ou não der para saber. */
+export async function verificarAutorizacao(f: Fetcher, g: Grupo, url: string): Promise<string | null> {
+  let r: Response
+  try {
+    r = await f(url, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Accept-Language': 'en' } })
+  } catch {
+    return null
+  }
+  const loc = r.headers.get('location') ?? ''
+  if (g === 'youtube') {
+    if (!loc.includes('/signin/oauth/error')) return null
+    const bruto = new URL(loc, 'https://accounts.google.com').searchParams.get('authError') ?? ''
+    const txt = Buffer.from(bruto.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('latin1')
+    const partes = txt.match(/[\x20-\x7e]{4,}/g) ?? []
+    const codigo = partes.find((p) => /^[a-z_]+$/.test(p)) ?? 'erro'
+    const dica: Record<string, string> = {
+      invalid_client: 'o Client ID não existe nesse projeto Google. Copia-o outra vez de Credenciais → ID do cliente OAuth e carrega em "Trocar app".',
+      redirect_uri_mismatch: 'falta registar http://localhost:53690/cb em "URIs de redirecionamento autorizados" no cliente OAuth (tipo Aplicação Web).',
+      unauthorized_client: 'o cliente OAuth não é do tipo "Aplicação Web" ou não tem este fluxo autorizado.',
+      access_denied: 'a app está em modo de teste: adiciona o teu email em Ecrã de consentimento OAuth → Utilizadores de teste.',
+    }
+    return `Google recusou (${codigo}): ${dica[codigo] ?? partes.join(' ').slice(0, 200)}`
+  }
+  if (g === 'tiktok') {
+    if (!/[?&]error=/.test(loc)) return null
+    const q = new URL(loc, 'https://www.tiktok.com').searchParams
+    return `TikTok recusou (${q.get('error_type') ?? q.get('error')}): confirma a Client key, o produto Login Kit e o endereço de retorno http://localhost:53690/cb na app do TikTok.`
+  }
+  if (g === 'linkedin') {
+    if (r.status >= 300) return null
+    const html = await r.text().catch(() => '')
+    const m = html.match(/The passed in client_id is invalid[^<]*|[^<>]*redirect_uri[^<>]*does not match[^<>]*|[^<>]*not authorized for the requested scope[^<>]*/i)
+    if (!m) return null
+    const t = m[0].replace(/&quot;/g, '"').trim()
+    if (/client_id/i.test(t)) return `LinkedIn recusou: o Client ID não existe (${t.slice(0, 120)}). Copia-o de Auth → Client ID na app do LinkedIn e carrega em "Trocar app".`
+    if (/redirect_uri/i.test(t)) return 'LinkedIn recusou: falta http://localhost:53690/cb em Auth → Authorized redirect URLs.'
+    return 'LinkedIn recusou os acessos: adiciona os produtos "Sign In with LinkedIn using OpenID Connect" e "Share on LinkedIn" na app.'
+  }
+  return null
+}

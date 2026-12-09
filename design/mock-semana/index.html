@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><title>Mock Semana</title>
+<style>
+:root{--bg:#000;--side:#0b0b0c;--panel:#050505;--raise:#111113;--raise2:#1a1a1d;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.13);--fg:#f2f2f4;--fg2:#c4c4c9;--fg3:#8e8e94;--gold:#D3A874;--goldbg:rgba(211,168,116,.3);
+--f:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:13px;height:100vh;overflow:hidden}
+.app{display:grid;grid-template-columns:236px 1fr;grid-template-rows:52px 1fr;gap:0 10px;padding:10px;height:100vh}
+.side{grid-row:1/3;background:var(--side);border:1px solid var(--line);border-radius:16px;padding:14px 8px 8px;display:flex;flex-direction:column}
+.brand{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;padding:4px 10px 12px}
+.esp{border:1px solid var(--line2);background:var(--raise);border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.esp b{width:20px;height:20px;border-radius:5px;background:#fff;color:#000;display:grid;place-items:center;font-size:11px}
+.it{padding:7px 10px;border-radius:8px;color:var(--fg2);display:flex;gap:9px;align-items:center}
+.it.area{color:var(--fg);background:var(--raise)}
+.sub{padding-left:22px}
+.sub .it{color:var(--fg3)}
+.sub .it.on{background:var(--goldbg);color:#fff;border:1px solid rgba(211,168,116,.45)}
+.ico{width:15px;height:15px;border:1.5px solid currentColor;border-radius:4px;opacity:.8}
+.fill{flex:1}
+.top{display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+.crumb{color:var(--fg3);font-size:14px}.crumb b{color:var(--fg);font-weight:600}
+.sync{display:flex;gap:8px;align-items:center;color:var(--fg3);font-size:12px}
+.dot{width:7px;height:7px;border-radius:50%;background:#34c759;box-shadow:0 0 8px #34c759}
+.btn{border:1px solid var(--line2);background:var(--raise);color:var(--fg);border-radius:8px;padding:6px 11px;font-size:12px}
+.btn.pri{background:var(--gold);color:#111;border-color:var(--gold);font-weight:600}
+.main{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;overflow:hidden;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;align-items:center;gap:10px}
+.seg{display:inline-flex;background:var(--raise);border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg span{padding:5px 12px;border-radius:7px;color:var(--fg3)}
+.seg span.on{background:var(--raise2);color:var(--fg)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpi{background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi small{color:var(--fg3);font-size:11px}.kpi div{font-size:22px;font-weight:600;margin-top:4px}
+.kpi em{font-style:normal;font-size:11px;color:var(--fg3)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;min-height:0;flex:1}
+.card{background:var(--raise);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.card h3{font-size:13px;font-weight:600;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.card h3 span{color:var(--fg3);font-weight:400;font-size:11px}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;color:var(--fg3);font-size:11px;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--fg2);white-space:nowrap}
+td.t{color:var(--fg);white-space:normal}
+td.t small{display:block;color:var(--fg3);font-size:11px;margin-top:2px}
+.chk{width:15px;height:15px;border:1.5px solid var(--fg3);border-radius:50%;display:inline-block;vertical-align:middle}
+.chk.ok{background:#34c759;border-color:#34c759}
+tr.done td.t{color:var(--fg3);text-decoration:line-through}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;border:1px solid var(--line2)}
+.alta{color:#ff8a80;border-color:rgba(255,138,128,.35)}.media{color:#ffd60a;border-color:rgba(255,214,10,.3)}.baixa{color:var(--fg3)}
+.av{display:inline-flex;align-items:center;gap:6px}.av i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-style:normal;background:#2c2c30;color:#fff}
+.nb{display:inline-flex;align-items:center;gap:5px;color:var(--fg3);font-size:11px}
+.nlogo{width:13px;height:13px;border:1.4px solid var(--fg3);border-radius:3px;font-size:8px;display:grid;place-items:center;font-weight:700}
+.calls td,.calls th{text-align:right}.calls td:first-child,.calls th:first-child{text-align:left}
+.calls tfoot td{color:var(--fg);font-weight:600;border-bottom:0}
+.bar{height:5px;border-radius:3px;background:var(--gold);display:inline-block;vertical-align:middle;margin-right:6px;opacity:.8}
+.add{color:var(--fg3);padding:10px 14px}
+.toast{position:fixed;right:30px;bottom:26px;background:var(--raise2);border:1px solid var(--line2);border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 20px 40px -10px #000}
+</style></head><body>
+<div class="app">
+ <aside class="side">
+  <div class="brand">⛳ Elite Ecosystem</div>
+  <div class="esp"><b>E</b>Elite Agency</div>
+  <div class="it"><span class="ico"></span>Marketing</div>
+  <div class="it"><span class="ico"></span>Engenharia reversa</div>
+  <div class="it area"><span class="ico"></span>Agência</div>
+  <div class="sub">
+   <div class="it on"><span class="ico"></span>Semana</div>
+   <div class="it"><span class="ico"></span>CRM</div>
+   <div class="it"><span class="ico"></span>Verificar emails</div>
+   <div class="it"><span class="ico"></span>Agent Floor</div>
+  </div>
+  <div class="it"><span class="ico"></span>Anúncios</div>
+  <div class="it"><span class="ico"></span>Conta</div>
+  <div class="fill"></div>
+  <div class="it"><span class="ico"></span>Agent Floor</div>
+  <div class="it"><span class="ico"></span>Call</div>
+  <div class="it"><span class="ico"></span>Copiloto</div>
+ </aside>
+ <header class="top">
+  <div class="crumb">Agência &nbsp;/&nbsp; <b>Semana</b></div>
+  <div class="sync"><span class="dot"></span>Ligado ao Notion · "Preparação da semana" · sincronizado há 12 s <span class="btn">Abrir no Notion ↗</span></div>
+ </header>
+ <main class="main">
+  <div class="row">
+   <div class="seg"><span class="on">Tarefas</span><span>Contas das calls</span><span>Clientes</span></div>
+   <div class="fill"></div>
+   <div class="seg"><span class="on">Hoje</span><span>Semana</span><span>Todas</span></div>
+   <div class="seg"><span class="on">Todos</span><span>Gonçalo</span><span>Gui</span></div>
+   <span class="btn pri">+ Nova tarefa</span>
+  </div>
+  <div class="kpis">
+   <div class="kpi"><small>Tarefas hoje</small><div>2 / 6</div><em>feitas</em></div>
+   <div class="kpi"><small>Cold calls (total)</small><div>1421</div><em>16 semanas</em></div>
+   <div class="kpi"><small>Atenderam</small><div>125</div><em>8,8 %</em></div>
+   <div class="kpi"><small>Meets marcadas</small><div>93</div><em>74 % dos que atendem</em></div>
+   <div class="kpi"><small>Vendas fechadas</small><div>5</div><em>10,8 % das sales calls</em></div>
+  </div>
+  <div class="grid">
+   <section class="card">
+    <h3>Tarefas do dia a dia <span>9 de dezembro · 6 tarefas</span></h3>
+    <table>
+     <thead><tr><th></th><th>Tarefa</th><th>Responsável</th><th>Tipo</th><th>Prioridade</th><th>Esforço</th></tr></thead>
+     <tbody>
+      <tr><td><span class="chk"></span></td><td class="t">40 chamadas frias<small>Ligar a leads novos da CRM e marcar meets</small></td><td><span class="av"><i>GR</i>Gonçalo</span></td><td>Vendas</td><td><span class="pill alta">Alta</span></td><td>Alto</td></tr>
+      <tr><td><span class="chk"></span></td><td class="t">20 mensagens<small>DMs a leads no Instagram</small></td><td><span class="av"><i>GR</i>Gonçalo</span></td><td>Vendas</td><td><span class="pill alta">Alta</span></td><td>Médio</td></tr>
+      <tr><td><span class="chk"></span></td><td class="t">Confirmar meets do dia seguinte<small>Mensagem de confirmação aos leads com meet amanhã</small></td><td><span class="av"><i>GR</i>Gonçalo</span></td><td>Vendas</td><td><span class="pill alta">Alta</span></td><td>Baixo</td></tr>
+      <tr><td><span class="chk"></span></td><td class="t">Organizar pipeline<small>Atualizar estado dos leads na CRM</small></td><td><span class="av"><i>GR</i>Gonçalo</span></td><td>Vendas</td><td><span class="pill media">Média</span></td><td>Médio</td></tr>
+      <tr class="done"><td><span class="chk ok"></span></td><td class="t">Ir a meets<small>Meets marcadas para hoje</small></td><td><span class="av"><i>GG</i>Gui</span></td><td>Reunião</td><td><span class="pill alta">Alta</span></td><td>Médio</td></tr>
+      <tr class="done"><td><span class="chk ok"></span></td><td class="t">Editar vídeo da The Elite Agency<small>Vídeo para as redes da agency</small></td><td><span class="av"><i>GG</i>Gui</span></td><td>Conteúdo</td><td><span class="pill media">Média</span></td><td>Alto</td></tr>
+     </tbody>
+    </table>
+    <div class="add">+ Adicionar tarefa</div>
+   </section>
+   <section class="card">
+    <h3>Contas das calls <span>últimas semanas</span></h3>
+    <table class="calls">
+     <thead><tr><th>Semana</th><th>Calls</th><th>Atend.</th><th>Meets</th><th>Fecho</th></tr></thead>
+     <tbody>
+      <tr><td>22–28 Nov</td><td><span class="bar" style="width:52px"></span>131</td><td>12</td><td>2</td><td>0</td></tr>
+      <tr><td>8–14 Nov</td><td><span class="bar" style="width:26px"></span>65</td><td>10</td><td>7</td><td>0</td></tr>
+      <tr><td>1–7 Nov</td><td><span class="bar" style="width:41px"></span>102</td><td>7</td><td>8</td><td>2</td></tr>
+      <tr><td>25–31 Out</td><td><span class="bar" style="width:54px"></span>135</td><td>10</td><td>6</td><td>0</td></tr>
+      <tr><td>18–24 Out</td><td><span class="bar" style="width:52px"></span>129</td><td>9</td><td>9</td><td>1</td></tr>
+      <tr><td>11–16 Out</td><td><span class="bar" style="width:33px"></span>83</td><td>7</td><td>6</td><td>0</td></tr>
+      <tr><td>5–10 Out</td><td><span class="bar" style="width:49px"></span>122</td><td>9</td><td>8</td><td>0</td></tr>
+     </tbody>
+     <tfoot><tr><td>SOMA (16)</td><td>1421</td><td>125</td><td>93</td><td>5</td></tr></tfoot>
+    </table>
+   </section>
+  </div>
+ </main>
+</div>
+<div class="toast"><span class="nb"><span class="nlogo">N</span></span>"Ir a meets" marcada como Concluído · enviado para o Notion</div>
+</body></html>

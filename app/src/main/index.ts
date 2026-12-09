@@ -38,6 +38,7 @@ import { registarPesquisa } from './pesquisa/servico'
 import { registarReverse } from './reverse/servico'
 import { registarEmails } from './emails/servico'
 import { registarPublicar } from './publicar/servico'
+import { registarNotion } from './notion/servico'
 import { registarDescarregar } from './descarregar/servico'
 
 const dev = !app.isPackaged
@@ -689,6 +690,25 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     arranque: { ler: arranqueLigado, definir: definirArranque },
   })
   app.on('before-quit', () => publicar.parar())
+
+  // ---- Elite Ecosystem: Agência → Semana (página "Preparação da semana" do Notion, nos dois sentidos) ----
+  const notion = registarNotion({
+    ipcMain,
+    lerConfig: (c) => repo.lerConfig(c),
+    gravarConfig: (c, v) => repo.gravarConfig(c, v),
+    cofre: {
+      disponivel: () => safeStorage.isAsyncEncryptionAvailable(),
+      cifrar: (t) => safeStorage.encryptStringAsync(t),
+      decifrar: async (b) => (await safeStorage.decryptStringAsync(b)).result,
+    },
+    fetcher: (u, i) => fetch(u, i),
+    abrirBrowser: (u) => shell.openExternal(u),
+    emitir: (e) => {
+      if (janela && !janela.isDestroyed()) janela.webContents.send('notion:evento', e)
+    },
+    janelaVisivel: () => !!janela && !janela.isDestroyed() && janela.isVisible(),
+  })
+  app.on('before-quit', () => notion.parar())
 
   // ---- Elite Ecosystem: Conteúdo → Descarregar vídeos (yt-dlp + ffmpeg locais) ----
   const descarregar = registarDescarregar({

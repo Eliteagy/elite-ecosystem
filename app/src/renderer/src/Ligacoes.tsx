@@ -6,6 +6,7 @@ import type { IdsLigacao, LigacaoMeta, ResultadoLeitura, ResultadoLogin, Resulta
 import type { ChaveElite, EstadoChaves } from '../../shared/elite'
 import { useT } from './i18n'
 import { AgendamentoPublicar, RedesPublicar } from './Publicar'
+import { LigacaoNotion } from './Semana'
 
 const COR: Record<string, string> = { sem_conta: 'var(--faint)', sem_chave: 'var(--warn)', guardada: 'var(--warn)', ligada: 'var(--ok)', erro: 'var(--no)' }
 const CAMPOS: Array<[keyof IdsLigacao, string]> = [['businessId', 'lk.col.bm'], ['contaId', 'lk.col.act'], ['paginaId', 'lk.col.page'], ['instagramId', 'lk.col.ig'], ['pixelId', 'lk.col.pix']]
@@ -108,6 +109,7 @@ export function Ligacoes({ espacoId }: { espacoId: number }) {
       {demo && <p className="lk-demo" data-lk-demo>{t('lk.demo')}</p>}
 
       <ChavesElite />
+      <LigacaoNotion />
       <RedesPublicar />
       <AgendamentoPublicar />
 

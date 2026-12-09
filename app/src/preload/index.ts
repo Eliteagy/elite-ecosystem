@@ -5,6 +5,7 @@ import type { EventoPesquisa, EventoReverse } from '../shared/pesquisa'
 import type { EventoEmails } from '../shared/emails'
 import type { EventoPublicar } from '../shared/publicar'
 import type { EventoDownload } from '../shared/descarregar'
+import type { EventoNotion } from '../shared/notion'
 
 const api: ApiAdscale = {
   spy: {
@@ -175,6 +176,23 @@ const api: ApiAdscale = {
       ipcRenderer.on('publicar:evento', h)
       return () => {
         ipcRenderer.removeListener('publicar:evento', h)
+      }
+    },
+  },
+  notion: {
+    estado: () => ipcRenderer.invoke('notion:estado'),
+    ligar: (token, pagina) => ipcRenderer.invoke('notion:ligar', token, pagina),
+    desligar: () => ipcRenderer.invoke('notion:desligar'),
+    sincronizar: () => ipcRenderer.invoke('notion:sincronizar'),
+    atualizar: (b, l, c, v) => ipcRenderer.invoke('notion:atualizar', b, l, c, v),
+    criar: (b, v) => ipcRenderer.invoke('notion:criar', b, v),
+    arquivar: (b, l) => ipcRenderer.invoke('notion:arquivar', b, l),
+    abrir: (u) => ipcRenderer.invoke('notion:abrir', u),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoNotion): void => cb(ev)
+      ipcRenderer.on('notion:evento', h)
+      return () => {
+        ipcRenderer.removeListener('notion:evento', h)
       }
     },
   },

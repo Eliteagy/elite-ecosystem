@@ -24,6 +24,7 @@ export const DIC = {
   'nav.emails': { pt: 'Verificar emails', en: 'Verify emails' },
   'sec.reverse': { pt: 'Engenharia reversa', en: 'Reverse engineering' },
   'nav.crm': { pt: 'CRM', en: 'CRM' },
+  'nav.week': { pt: 'Semana', en: 'Week' },
   'nav.clientContent': { pt: 'Conteúdos dos clientes', en: 'Client content' },
   'nav.agents': { pt: 'Agent Floor', en: 'Agent Floor' },
   'sec.library': { pt: 'Biblioteca', en: 'Library' },

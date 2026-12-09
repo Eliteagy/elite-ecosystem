@@ -18,7 +18,7 @@ function Icone({ r }: { r: Rede }) {
 
 const OPCOES_INICIAIS: OpcoesRede = {
   youtube: { privacidade: 'public', paraCriancas: false, short: true },
-  tiktok: { privacidade: 'PUBLIC_TO_EVERYONE', semComentarios: false, semDueto: false, semStitch: false },
+  tiktok: { privacidade: '', semComentarios: false, semDueto: false, semStitch: false, comercial: false, tuaMarca: false, deMarca: false },
   instagram: { tambemNoFeed: true },
   linkedin: { visibilidade: 'PUBLIC' },
   pinterest: {},
@@ -119,7 +119,10 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
 
   const limite = INFO_REDES[separador]
   const tr = textoDe(separador)
-  const podePublicar = !!video && escolhidas.length > 0 && aFazer === null && (!agendar || !!quando) && (escolhidas.every((r) => textoDe(r).texto.trim() || textoDe(r).titulo.trim()))
+  const tt = opcoes.tiktok!
+  const tiktokEscolhido = escolhidas.includes('tiktok')
+  const tiktokOk = !tiktokEscolhido || (!!tt.privacidade && (!tt.comercial || !!tt.tuaMarca || !!tt.deMarca))
+  const podePublicar = !!video && escolhidas.length > 0 && aFazer === null && (!agendar || !!quando) && tiktokOk && (escolhidas.every((r) => textoDe(r).texto.trim() || textoDe(r).titulo.trim()))
 
   return (
     <div className="pad wide pub">
@@ -139,6 +142,16 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
           </button>
         </div>
       </header>
+
+      {tiktokEscolhido && (
+        <p className="pub-aviso small">
+          {!tt.privacidade && <>TikTok: escolhe <b>quem pode ver</b> no separador TikTok. </>}
+          {tt.comercial && !tt.tuaMarca && !tt.deMarca && <>TikTok: escolhe se o conteúdo comercial é sobre a tua marca ou de marca. </>}
+          Ao publicar no TikTok, aceitas a{' '}
+          {tt.comercial && tt.deMarca && <><a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noreferrer">Branded Content Policy</a> e a{' '}</>}
+          <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noreferrer">Music Usage Confirmation</a> do TikTok.
+        </p>
+      )}
 
       {!ligadas.length && redes.length > 0 && (
         <p className="pub-aviso">Ainda não tens nenhuma rede ligada. <button type="button" className="btn sm" onClick={onLigacoes}><Link2 size={14} /> Ligar contas em Ligações</button></p>
@@ -226,7 +239,7 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
             <label className="pub-lbl" htmlFor="pub-x-rede">{separador === 'youtube' ? 'Descrição' : 'Legenda'}</label>
             <textarea id="pub-x-rede" className="inp pub-ta pequena" maxLength={limite.maxTexto} value={tr.texto} onChange={(e) => editarRede(separador, 'texto', e.target.value)} />
             <div className="pub-cnt">
-              <OpcoesDaRede r={separador} o={opcoes} set={setOpcoes} />
+              <OpcoesDaRede r={separador} o={opcoes} set={setOpcoes} conta={redes.find((x) => x.rede === separador)?.conta ?? undefined} />
               <span className={tr.texto.length > limite.maxTexto ? 'err' : ''}>{tr.texto.length} / {limite.maxTexto}</span>
             </div>
             {porRede[separador] && <button type="button" className="pub-link" onClick={() => setPorRede((p) => { const n = { ...p }; delete n[separador]; return n })}>Voltar à legenda comum</button>}
@@ -257,7 +270,7 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
   )
 }
 
-function OpcoesDaRede({ r, o, set }: { r: Rede; o: OpcoesRede; set: (f: (o: OpcoesRede) => OpcoesRede) => void }) {
+function OpcoesDaRede({ r, o, set, conta }: { r: Rede; o: OpcoesRede; set: (f: (o: OpcoesRede) => OpcoesRede) => void; conta?: string }) {
   if (r === 'youtube') {
     const y = o.youtube!
     const mudar = (m: Partial<typeof y>): void => set((x) => ({ ...x, youtube: { ...x.youtube!, ...m } }))
@@ -276,12 +289,23 @@ function OpcoesDaRede({ r, o, set }: { r: Rede; o: OpcoesRede; set: (f: (o: Opco
     const mudar = (m: Partial<typeof t>): void => set((x) => ({ ...x, tiktok: { ...x.tiktok!, ...m } }))
     return (
       <span className="pub-opc">
+        {conta && <span className="small">Publicar em <b>{conta}</b></span>}
         <select className="inp sm" aria-label="Quem pode ver" value={t.privacidade} onChange={(e) => mudar({ privacidade: e.target.value as typeof t.privacidade })}>
-          <option value="PUBLIC_TO_EVERYONE">Todos</option><option value="FOLLOWER_OF_CREATOR">Seguidores</option><option value="MUTUAL_FOLLOW_FRIENDS">Amigos</option><option value="SELF_ONLY">Só eu</option>
+          <option value="" disabled>Quem pode ver…</option>
+          <option value="PUBLIC_TO_EVERYONE">Todos</option><option value="FOLLOWER_OF_CREATOR">Seguidores</option><option value="MUTUAL_FOLLOW_FRIENDS">Amigos</option>
+          <option value="SELF_ONLY" disabled={!!(t.comercial && t.deMarca)}>Só eu</option>
         </select>
         <label><input type="checkbox" checked={!t.semComentarios} onChange={(e) => mudar({ semComentarios: !e.target.checked })} /> Comentários</label>
         <label><input type="checkbox" checked={!t.semDueto} onChange={(e) => mudar({ semDueto: !e.target.checked })} /> Dueto</label>
         <label><input type="checkbox" checked={!t.semStitch} onChange={(e) => mudar({ semStitch: !e.target.checked })} /> Stitch</label>
+        <label><input type="checkbox" checked={!!t.comercial} onChange={(e) => mudar({ comercial: e.target.checked, ...(e.target.checked ? {} : { tuaMarca: false, deMarca: false }) })} /> Conteúdo comercial</label>
+        {t.comercial && (
+          <>
+            <label><input type="checkbox" checked={!!t.tuaMarca} onChange={(e) => mudar({ tuaMarca: e.target.checked })} /> A tua marca</label>
+            <label><input type="checkbox" checked={!!t.deMarca} onChange={(e) => mudar({ deMarca: e.target.checked, ...(e.target.checked && t.privacidade === 'SELF_ONLY' ? { privacidade: '' } : {}) })} /> Conteúdo de marca (parceria paga)</label>
+            <span className="small mut">{t.deMarca ? 'Vai ser marcado como "Paid partnership".' : t.tuaMarca ? 'Vai ser marcado como "Promotional content".' : ''}</span>
+          </>
+        )}
       </span>
     )
   }

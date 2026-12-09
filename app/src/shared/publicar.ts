@@ -67,7 +67,8 @@ export interface TextoRede {
 
 export interface OpcoesRede {
   youtube?: { privacidade: 'public' | 'unlisted' | 'private'; paraCriancas: boolean; short: boolean }
-  tiktok?: { privacidade: 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'FOLLOWER_OF_CREATOR' | 'SELF_ONLY'; semComentarios: boolean; semDueto: boolean; semStitch: boolean }
+  /** privacidade '' = ainda não escolhida (o TikTok proíbe valor por defeito). comercial/tuaMarca/deMarca = divulgação de conteúdo comercial. */
+  tiktok?: { privacidade: '' | 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'FOLLOWER_OF_CREATOR' | 'SELF_ONLY'; semComentarios: boolean; semDueto: boolean; semStitch: boolean; comercial?: boolean; tuaMarca?: boolean; deMarca?: boolean }
   instagram?: { tambemNoFeed: boolean }
   linkedin?: { visibilidade: 'PUBLIC' | 'CONNECTIONS' }
   /** Sem board escolhido, vai para o primeiro board da conta. */

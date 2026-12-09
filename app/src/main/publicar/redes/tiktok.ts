@@ -13,6 +13,8 @@ export function planoPedacos(bytes: number, pedaco = PEDACO_TT): { tamanho: numb
 /** Content Posting API v2 (Direct Post). Sem auditoria da app, o TikTok só deixa publicar em privado (SELF_ONLY). */
 export const publicarTiktok: Publicador = async (e) => {
   const o = e.opcoes.tiktok ?? { privacidade: 'PUBLIC_TO_EVERYONE', semComentarios: false, semDueto: false, semStitch: false }
+  if (!o.privacidade) throw new Error('TikTok: escolhe quem pode ver o vídeo antes de publicar.')
+  if (o.comercial && !o.tuaMarca && !o.deMarca) throw new Error('TikTok: indica se o conteúdo comercial é sobre a tua marca ou de marca.')
   const h = { Authorization: `Bearer ${e.conta.token}`, 'Content-Type': 'application/json; charset=UTF-8' }
 
   const ci = await e.f(`${API}/post/publish/creator_info/query/`, { method: 'POST', headers: h, body: '{}' })
@@ -32,7 +34,7 @@ export const publicarTiktok: Publicador = async (e) => {
       method: 'POST',
       headers: h,
       body: JSON.stringify({
-        post_info: { title: e.texto.texto.slice(0, 2200), privacy_level: priv, disable_comment: o.semComentarios, disable_duet: o.semDueto, disable_stitch: o.semStitch },
+        post_info: { title: e.texto.texto.slice(0, 2200), privacy_level: priv, disable_comment: o.semComentarios, disable_duet: o.semDueto, disable_stitch: o.semStitch, brand_organic_toggle: !!(o.comercial && o.tuaMarca), brand_content_toggle: !!(o.comercial && o.deMarca) },
         source_info: { source: 'FILE_UPLOAD', video_size: e.bytes, chunk_size: tamanho, total_chunk_count: total },
       }),
     })

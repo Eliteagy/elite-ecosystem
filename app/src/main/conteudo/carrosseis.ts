@@ -27,6 +27,20 @@ export interface SlideGerado extends Slide {
   consulta: string
 }
 
+/** Openverse demora 10-20 s numa pesquisa nova e às vezes devolve 502/504: espera mais e tenta outra vez. */
+async function pedirOpenverse(url: string, fetcher: typeof fetch): Promise<Response | null> {
+  for (let t = 0; t < 2; t++) {
+    try {
+      const res = await fetcher(url, { headers: { 'User-Agent': 'EliteEcosystem/1.0' }, signal: AbortSignal.timeout(45_000) })
+      if (res.ok) return res
+      if (res.status < 500 && res.status !== 429) return null
+    } catch {
+      // timeout ou rede: tenta mais uma vez
+    }
+  }
+  return null
+}
+
 export async function escreverCarrossel(p: PedidoCarrossel, d: DepsIA & { marca?: string; exemplos: string[] }): Promise<SlideGerado[]> {
   const t = TEMPLATES_CARROSSEL.find((x) => x.id === p.template)!
   const prompt = `${descricaoCliente(p)}
@@ -86,12 +100,20 @@ export function caminhoImagem(dir: string, nome: string): string | null {
 export async function procurarImagem(consulta: string, dir: string, fetcher: typeof fetch = fetch): Promise<Credito | null> {
   const q = consulta.trim()
   if (!q) return null
-  const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license_type=commercial&category=photograph&aspect_ratio=tall,square&size=large&page_size=8&mature=false`
-  const res = await fetcher(url, { headers: { 'User-Agent': 'EliteEcosystem/1.0' }, signal: AbortSignal.timeout(15_000) })
-  if (!res.ok) return null
-  const j = (await res.json()) as { results?: Array<{ id: string; url: string; title?: string; creator?: string; license?: string; license_version?: string; foreign_landing_url?: string }> }
+  type Resultado = { id: string; url: string; title?: string; creator?: string; license?: string; license_version?: string; foreign_landing_url?: string }
+  const pesquisar = async (termos: string, filtros: string): Promise<Resultado[]> => {
+    const res = await pedirOpenverse(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(termos)}&license_type=commercial&category=photograph${filtros}&page_size=8&mature=false`, fetcher)
+    if (!res) return []
+    const j = (await res.json().catch(() => ({}))) as { results?: Resultado[] }
+    return j.results ?? []
+  }
+  // Pesquisa exata primeiro; sem resultados, alarga (sem filtro de formato e só as 2 primeiras palavras).
+  let resultados = await pesquisar(q, '&aspect_ratio=tall,square&size=large')
+  if (!resultados.length) resultados = await pesquisar(q, '')
+  const curta = q.split(/\s+/).slice(0, 2).join(' ')
+  if (!resultados.length && curta !== q) resultados = await pesquisar(curta, '')
   mkdirSync(dir, { recursive: true })
-  for (const r of j.results ?? []) {
+  for (const r of resultados) {
     if (!/^https:\/\//.test(r.url)) continue
     try {
       const img = await fetcher(r.url, { signal: AbortSignal.timeout(20_000) })

@@ -46,7 +46,8 @@ export function validarSlides(x: unknown): Slide[] {
   if (!Array.isArray(x) || x.length < 1 || x.length > 12) throw new Error('Um carrossel tem de 1 a 12 slides.')
   return x.map((s) => {
     const o = (s ?? {}) as Record<string, unknown>
-    return { titulo: txt(o['titulo'], 160), texto: txt(o['texto'], 400), imagem: txt(o['imagem'], 300) }
+    const consulta = txt(o['consulta'], 60)
+    return { titulo: txt(o['titulo'], 160), texto: txt(o['texto'], 400), imagem: txt(o['imagem'], 300), ...(consulta ? { consulta } : {}) }
   })
 }
 

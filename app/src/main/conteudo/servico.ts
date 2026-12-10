@@ -92,14 +92,19 @@ export function registarConteudo(d: DepsConteudo): ConteudoRepo {
   /** Consultas de imagem por carrossel, guardadas à parte (não fazem parte do slide). */
   const consultas = new Map<number, string[]>()
   const preencher = async (c: Carrossel): Promise<Carrossel> => {
-    const qs = consultas.get(c.id) ?? c.slides.map((s) => s.titulo)
+    const qs = consultas.get(c.id) ?? []
     const slides = [...c.slides]
-    // A capa e metade dos slides do meio levam foto; o último (CTA) fica limpo.
-    for (let i = 0; i < slides.length - 1; i++) {
-      if (slides[i]!.imagem || (i > 0 && i % 2 === 1)) continue
-      const cr = await procurarImagem(qs[i] ?? slides[i]!.titulo, d.pastaImagens).catch(() => null)
-      if (cr) slides[i] = { ...slides[i]!, imagem: cr.ficheiro }
-    }
+    // A capa e metade dos slides do meio levam foto; o último (CTA) fica limpo. Em paralelo: cada pesquisa nova no Openverse demora 10-20 s.
+    const alvos = slides.map((s, i) => i).filter((i) => i < slides.length - 1 && !slides[i]!.imagem && !(i > 0 && i % 2 === 1))
+    const usadas = new Set(slides.map((s) => s.imagem).filter(Boolean))
+    const achados = await Promise.all(alvos.map((i) => procurarImagem(slides[i]!.consulta || qs[i] || slides[i]!.titulo, d.pastaImagens).catch(() => null)))
+    alvos.forEach((i, k) => {
+      const cr = achados[k]
+      if (cr && !usadas.has(cr.ficheiro)) {
+        usadas.add(cr.ficheiro)
+        slides[i] = { ...slides[i]!, imagem: cr.ficheiro }
+      }
+    })
     return repo.guardarSlides(c.id, slides, c.handle)
   }
 
@@ -107,7 +112,7 @@ export function registarConteudo(d: DepsConteudo): ConteudoRepo {
   d.ipcMain.handle('carrosseis:escrever', async (_e, pedido: unknown) => {
     const p = lerPedidoCarrossel(pedido)
     const gerados = await escreverCarrossel(p, { ...ia, ...comMarca(p.cliente), exemplos: repo.exemplosHooks(p.cliente, 5) })
-    const c = repo.criarCarrossel({ template: p.template, cliente: p.cliente, tema: p.tema, handle: p.handle, slides: gerados.map(({ titulo, texto, imagem }) => ({ titulo, texto, imagem })) })
+    const c = repo.criarCarrossel({ template: p.template, cliente: p.cliente, tema: p.tema, handle: p.handle, slides: gerados.map(({ titulo, texto, imagem, consulta }) => ({ titulo, texto, imagem, ...(consulta ? { consulta } : {}) })) })
     consultas.set(c.id, gerados.map((g) => g.consulta))
     return c
   })

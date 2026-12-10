@@ -192,6 +192,8 @@ export interface Slide {
   texto: string
   /** Imagem do slide: caminho relativo na pasta imgs/ ou vazio. */
   imagem: string
+  /** Pesquisa de imagem em inglês (Openverse). Guardada para sobreviver a um reinício da app. */
+  consulta?: string
 }
 
 export interface Carrossel {

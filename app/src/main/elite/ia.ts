@@ -103,6 +103,23 @@ export function registarIA(ipcMain: IpcMain, pastaAgentFloor: string): void {
     return af('/guide/open', { id: txt(id, 120), target: alvo })
   })
   ipcMain.handle('ia:agentes', () => agentesAtivos())
+  // Rotinas 24h: ordens que o Diretor IA corre sozinho (o servidor valida nome, ordem, IAs e horário).
+  ipcMain.handle('ia:rotinas', () => af('/routines'))
+  ipcMain.handle('ia:rotinaGuardar', (_e, r: unknown) => {
+    const o = (r ?? {}) as Record<string, unknown>
+    const s = (o['schedule'] ?? {}) as Record<string, unknown>
+    return af('/routines', {
+      ...(typeof o['id'] === 'string' ? { id: txt(o['id'], 40) } : {}),
+      name: txt(o['name'], 80),
+      text: txt(o['text'], 4000),
+      mode: o['mode'] === 'comparar' ? 'comparar' : 'diretor',
+      workers: lista(o['workers'], 40, 80),
+      enabled: o['enabled'] !== false,
+      schedule: s['type'] === 'intervalo' ? { type: 'intervalo', hours: Number(s['hours']) } : { type: 'diario', time: txt(s['time'], 5), days: Array.isArray(s['days']) ? s['days'].map(Number).filter((d) => Number.isInteger(d)).slice(0, 7) : [] },
+    })
+  })
+  ipcMain.handle('ia:rotinaApagar', (_e, id: unknown) => af('/routines/delete', { id: txt(id, 40) }))
+  ipcMain.handle('ia:rotinaCorrer', (_e, id: unknown) => af('/routines/run', { id: txt(id, 40) }))
   ipcMain.handle('ia:ligar', (_e, f: unknown) => {
     if (f !== 'whatsapp' && f !== 'automacoes') throw new Error('invalid tool')
     return ligarFerramenta(f)

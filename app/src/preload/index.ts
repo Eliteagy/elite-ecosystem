@@ -78,6 +78,10 @@ const api: ApiAdscale = {
     guia: () => ipcRenderer.invoke('ia:guia'),
     guiaAbrir: (id, alvo) => ipcRenderer.invoke('ia:guiaAbrir', id, alvo),
     agentes: () => ipcRenderer.invoke('ia:agentes'),
+    rotinas: () => ipcRenderer.invoke('ia:rotinas'),
+    rotinaGuardar: (r) => ipcRenderer.invoke('ia:rotinaGuardar', r),
+    rotinaApagar: (id) => ipcRenderer.invoke('ia:rotinaApagar', id),
+    rotinaCorrer: (id) => ipcRenderer.invoke('ia:rotinaCorrer', id),
   },
   elite: {
     chaves: () => ipcRenderer.invoke('elite:chaves'),

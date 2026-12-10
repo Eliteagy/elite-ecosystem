@@ -66,7 +66,40 @@ export interface AgenteAtivo {
   atividade: string
 }
 
+export interface HorarioRotina {
+  type: 'diario' | 'intervalo'
+  time?: string
+  /** 0 = domingo … 6 = sábado; vazio = todos os dias. */
+  days?: number[]
+  hours?: number
+}
+
+export interface Rotina {
+  id: string
+  name: string
+  text: string
+  mode: ModoIA
+  workers: string[]
+  schedule: HorarioRotina
+  enabled: boolean
+  lastRunAt: number
+  lastStatus: string
+  nextAt?: number
+  running?: boolean
+}
+
+export interface EstadoRotinas {
+  routines: Rotina[]
+  history: Array<OrdemIA & { source?: string; routineId?: string; name?: string }>
+  usedToday: number
+  maxPerDay: number
+}
+
 export interface ApiIA {
+  rotinas(): Promise<EstadoRotinas>
+  rotinaGuardar(r: Partial<Rotina> & { name: string; text: string; schedule: HorarioRotina }): Promise<{ routine: Rotina }>
+  rotinaApagar(id: string): Promise<unknown>
+  rotinaCorrer(id: string): Promise<unknown>
   comando(): Promise<EstadoComando>
   comandoEnviar(p: { text: string; workers: string[]; paths: string[]; mode: ModoIA; full: boolean }): Promise<{ run: OrdemIA }>
   comandoCancelar(): Promise<unknown>

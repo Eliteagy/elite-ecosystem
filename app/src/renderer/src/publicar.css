@@ -64,3 +64,18 @@
 .pub-lk-form .inp{flex:1;min-width:160px}
 .pub-pill.na_rede{background:rgb(127 197 138 / .14);color:var(--ok, #7fc58a)}
 .pub-agenda-redes{display:flex;flex-wrap:wrap;gap:6px}
+
+/* Thumbnail e capa */
+.pub-thumb{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.pub-thumb .pub-lbl-h{margin-top:0}
+.pub-thumb-grelha{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.pub-thumb-op{position:relative;display:flex;gap:6px;align-items:flex-end;padding:6px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);cursor:pointer;transition:border-color .15s,background .15s}
+.pub-thumb-op:hover{border-color:rgba(211,168,116,.5)}
+.pub-thumb-op.on{border-color:#D3A874;background:rgba(211,168,116,.08)}
+.pub-thumb-op:focus-visible{outline:2px solid #D3A874;outline-offset:2px}
+.pub-thumb-op img{display:block;border-radius:6px;min-width:0}
+.pub-thumb-op img.h{flex:16 1 0;aspect-ratio:16/9;object-fit:cover}
+.pub-thumb-op img.v{flex:3.2 1 0;aspect-ratio:9/16;object-fit:cover}
+.pub-thumb-ok{position:absolute;top:10px;left:10px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#D3A874;color:#111}
+.pub-thumb-edit{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pub-thumb-edit .inp{flex:1 1 160px}

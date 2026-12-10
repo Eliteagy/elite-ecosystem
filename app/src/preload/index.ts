@@ -6,6 +6,7 @@ import type { EventoEmails } from '../shared/emails'
 import type { EventoPublicar } from '../shared/publicar'
 import type { EventoDownload } from '../shared/descarregar'
 import type { EventoNotion } from '../shared/notion'
+import type { EventoStoryboard } from '../shared/storyboard'
 
 const api: ApiAdscale = {
   spy: {
@@ -67,6 +68,17 @@ const api: ApiAdscale = {
     testar: (motor) => ipcRenderer.invoke('motores:testar', motor),
     registo: () => ipcRenderer.invoke('motores:registo'),
   },
+  ia: {
+    comando: () => ipcRenderer.invoke('ia:comando'),
+    comandoEnviar: (p) => ipcRenderer.invoke('ia:comandoEnviar', p),
+    comandoCancelar: () => ipcRenderer.invoke('ia:comandoCancelar'),
+    comandoAquecer: () => ipcRenderer.invoke('ia:comandoAquecer'),
+    transcrever: (a) => ipcRenderer.invoke('ia:transcrever', a),
+    escolherAnexos: (t) => ipcRenderer.invoke('ia:escolherAnexos', t),
+    guia: () => ipcRenderer.invoke('ia:guia'),
+    guiaAbrir: (id, alvo) => ipcRenderer.invoke('ia:guiaAbrir', id, alvo),
+    agentes: () => ipcRenderer.invoke('ia:agentes'),
+  },
   elite: {
     chaves: () => ipcRenderer.invoke('elite:chaves'),
     guardarChave: (nome, valor) => ipcRenderer.invoke('elite:guardarChave', nome, valor),
@@ -78,6 +90,8 @@ const api: ApiAdscale = {
     abrirCrm: () => ipcRenderer.invoke('elite:abrirCrm'),
     abrirCall: () => ipcRenderer.invoke('elite:abrirCall'),
     abrirAgentFloor: () => ipcRenderer.invoke('elite:abrirAgentFloor'),
+    ligarFerramentaIA: (f) => ipcRenderer.invoke('ia:ligar', f),
+    ligarAgentFloor: () => ipcRenderer.invoke('ia:ligarAgentFloor'),
   },
   hooks: {
     listar: () => ipcRenderer.invoke('hooks:listar'),
@@ -151,6 +165,28 @@ const api: ApiAdscale = {
       }
     },
   },
+  storyboard: {
+    listar: () => ipcRenderer.invoke('storyboard:listar'),
+    abrir: (id) => ipcRenderer.invoke('storyboard:abrir', id),
+    deLink: (url) => ipcRenderer.invoke('storyboard:deLink', url),
+    deAnalise: (id) => ipcRenderer.invoke('storyboard:deAnalise', id),
+    dePlanos: (ficheiros, nome) => ipcRenderer.invoke('storyboard:dePlanos', ficheiros, nome),
+    analises: () => ipcRenderer.invoke('storyboard:analises'),
+    guardar: (s) => ipcRenderer.invoke('storyboard:guardar', s),
+    adaptar: (id, para, briefing) => ipcRenderer.invoke('storyboard:adaptar', id, para, briefing),
+    apagar: (id) => ipcRenderer.invoke('storyboard:apagar', id),
+    exportar: (id, formato) => ipcRenderer.invoke('storyboard:exportar', id, formato),
+    paraFigma: (id) => ipcRenderer.invoke('storyboard:paraFigma', id),
+    textoGuiao: (id) => ipcRenderer.invoke('storyboard:textoGuiao', id),
+    caminhoDe: (f) => webUtils.getPathForFile(f),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoStoryboard): void => cb(ev)
+      ipcRenderer.on('storyboard:evento', h)
+      return () => {
+        ipcRenderer.removeListener('storyboard:evento', h)
+      }
+    },
+  },
   publicar: {
     redes: () => ipcRenderer.invoke('publicar:redes'),
     guardarApp: (r, id, segredo, config) => ipcRenderer.invoke('publicar:guardarApp', r, id, segredo, config ?? ''),
@@ -170,7 +206,11 @@ const api: ApiAdscale = {
     boardsPinterest: () => ipcRenderer.invoke('publicar:boardsPinterest'),
     arranque: () => ipcRenderer.invoke('publicar:arranque'),
     definirArranque: (v) => ipcRenderer.invoke('publicar:definirArranque', v),
+    nuvem: () => ipcRenderer.invoke('publicar:nuvem'),
     historico: () => ipcRenderer.invoke('publicar:historico'),
+    gerarThumbs: (c) => ipcRenderer.invoke('publicar:gerarThumbs', c),
+    recomporThumb: (ref, t, dest) => ipcRenderer.invoke('publicar:recomporThumb', ref, t, dest),
+    guardarThumb: (ref, c) => ipcRenderer.invoke('publicar:guardarThumb', ref, c),
     abrirLink: (u) => ipcRenderer.invoke('publicar:abrirLink', u),
     aoEvento: (cb) => {
       const h = (_e: unknown, ev: EventoPublicar): void => cb(ev)

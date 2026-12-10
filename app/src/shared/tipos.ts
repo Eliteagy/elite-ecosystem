@@ -1,3 +1,5 @@
+import type { ApiStoryboard } from './storyboard'
+import type { ApiIA } from './ia'
 import type { Ficha } from './ficha'
 import type { ApiConteudo } from './conteudo'
 import type { ApiPesquisa } from './pesquisa'
@@ -275,7 +277,9 @@ export interface AnexoRec {
   caminho?: string
 }
 
-export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPublicar, ApiDescarregar, ApiNotion {
+export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPublicar, ApiDescarregar, ApiNotion, ApiStoryboard {
+  /** Área IA: Comando, 4 IAs, Guia e agentes ativos do Agent Floor (via main). */
+  ia: ApiIA
   /** Elite Ecosystem: Tendências, Guiões virais (Gemini), CRM e Agent Floor. As chaves só entram; nunca voltam. */
   elite: {
     chaves(): Promise<EstadoChaves>
@@ -289,6 +293,10 @@ export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPubl
     /** Abre o copiloto de chamadas do Agent Floor (janela por cima do Meet). */
     abrirCall(): Promise<void>
     abrirAgentFloor(): Promise<void>
+    /** Área IA: arranca o WhatsApp Pro (WA-AKG) ou as Automações (n8n) e devolve o endereço loopback. */
+    ligarFerramentaIA(f: 'whatsapp' | 'automacoes'): Promise<string>
+    /** Liga o servidor do Agent Floor na bandeja, sem janela. */
+    ligarAgentFloor(): Promise<void>
   }
   spy: {
     estilos(): Promise<string[]>

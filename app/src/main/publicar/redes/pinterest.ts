@@ -40,7 +40,7 @@ export const publicarPinterest: Publicador = async (e) => {
     board_id: o.boardId || e.conta.alvo,
     title: e.texto.titulo.slice(0, 100),
     description: e.texto.texto.slice(0, 800),
-    media_source: { source_type: 'video_id', media_id: mediaId, cover_image_key_frame_time: 1 },
+    media_source: { source_type: 'video_id', media_id: mediaId, cover_image_key_frame_time: e.thumb ? Math.max(1, Math.round(e.thumb.tempoSeg)) : 1 },
   }
   if (o.link && /^https:\/\//.test(o.link)) corpoPin['link'] = o.link.slice(0, 2048)
   const p = await e.f(`${PINTEREST}/pins`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(corpoPin) })

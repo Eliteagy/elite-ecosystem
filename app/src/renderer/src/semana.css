@@ -1,5 +1,5 @@
 /* Agência → Semana (mock aprovado 09/12/2026, design/mock-semana). Tons do mac.css; dourado só no ativo e no botão. */
-.sm {
+.sm-pag {
   --s-raise: var(--m-raise, #111113);
   --s-raise2: var(--m-raise-2, #1a1a1d);
   --s-line: var(--m-line, rgba(255, 255, 255, 0.09));
@@ -12,9 +12,9 @@
   padding: 18px 22px; height: 100%; min-height: 0; overflow: auto;
   color: var(--s-fg); font-size: 13px;
 }
-.sm .sp { flex: 1; }
-.sm .mut { color: var(--s-fg3); }
-.sm .small { font-size: 11px; }
+.sm-pag .sp { flex: 1; }
+.sm-pag .mut { color: var(--s-fg3); }
+.sm-pag .small { font-size: 11px; }
 
 /* barra de cima */
 .sm-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

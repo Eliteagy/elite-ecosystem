@@ -500,7 +500,7 @@ export function Semana({ onLigacoes }: { onLigacoes: () => void }) {
   }
 
   return (
-    <div className="sm">
+    <div className="sm-pag">
       <div className="sm-barra">
         <span className="segmento sm-seg">
           <button type="button" className={abaAtual === 'resumo' ? 'on' : ''} onClick={() => setAba('resumo')}>Resumo</button>

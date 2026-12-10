@@ -3,17 +3,18 @@
 // As redes correm uma a uma; uma que falhe não trava as outras. Agendamento: YouTube e Facebook agendam do lado
 // deles (o vídeo vai já, estado 'na_rede'); as outras esperam na fila, verificada a cada minuto (a app tem de estar
 // a correr: arranca com o Windows, escondida).
-import { statSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { basename, extname } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import type { IpcMain } from 'electron'
+import { REDES_NUVEM, clienteNuvem, idTarefa, idVideo, lerConfigNuvem, type ConfigNuvem } from './nuvem'
 import { INFO_REDES, REDES, agendaNaRede, type BoardPinterest, type EnvioRede, type EstadoEnvio, type EstadoRede, type EventoPublicar, type InfoVideo, type OpcoesRede, type PedidoPublicar, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
 import { CADEIA_GUIOES, ErroGemini, extrairJson, gerarGemini } from '../elite/gemini'
 import type { Cofre } from '../elite/servico'
 import { esperarCodigo } from './loopback'
 import { PINTEREST, descobrirContas, gerarPkce, grupoDe, renovar, trocarCodigo, urlAutorizacao, verificarAutorizacao, type AppCred, type Conta, type Fetcher, type Grupo } from './oauth'
-import type { Envio, Publicador } from './redes/comum'
+import type { Envio, Publicador, ThumbEnvio } from './redes/comum'
 import { publicarFacebook, publicarInstagram } from './redes/meta'
 import { publicarLinkedin } from './redes/linkedin'
 import { publicarPinterest } from './redes/pinterest'
@@ -39,6 +40,10 @@ export interface DepsPublicar {
   agora?: () => number
   /** Arrancar com o Windows (escondida), para a fila sair à hora certa. */
   arranque?: { ler(): boolean; definir(ligado: boolean): void }
+  /** Ficheiro com a configuração do agendador na nuvem ({url, segredo, prefixo}); importado e apagado no arranque. */
+  ficheiroAgendador?: string
+  /** Resolve a thumbnail escolhida ({lote, id}) para os ficheiros no disco. */
+  thumbs?: { ficheiros(ref: unknown): ThumbEnvio | null }
 }
 
 const ehRede = (v: unknown): v is Rede => typeof v === 'string' && (REDES as readonly string[]).includes(v)
@@ -75,7 +80,9 @@ export function lerPedido(v: unknown): PedidoPublicar {
     if (Number.isNaN(d.getTime())) throw new Error('Data de agendamento inválida.')
     agendadoPara = d.toISOString()
   }
-  return { caminho: String(o['caminho'] ?? ''), redes, textos, opcoes: (o['opcoes'] ?? {}) as OpcoesRede, agendadoPara }
+  const th = (o['thumb'] ?? null) as Record<string, unknown> | null
+  const thumb = th && typeof th['lote'] === 'string' && typeof th['id'] === 'string' ? { lote: th['lote'].slice(0, 40), id: th['id'].slice(0, 10) } : null
+  return { caminho: String(o['caminho'] ?? ''), redes, textos, opcoes: (o['opcoes'] ?? {}) as OpcoesRede, agendadoPara, thumb }
 }
 
 type LinhaPub = { id: number; ficheiro: string; criado_em: string; agendado_para: string | null; pedido: string }
@@ -202,7 +209,8 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
   const correr = async (id: number): Promise<void> => {
     const p = d.db.prepare('SELECT * FROM publicacao WHERE id = ?').get(id) as LinhaPub | undefined
     if (!p) return
-    const pedido = JSON.parse(p.pedido) as Pick<PedidoPublicar, 'textos' | 'opcoes'>
+    const pedido = JSON.parse(p.pedido) as Pick<PedidoPublicar, 'textos' | 'opcoes'> & { thumb?: ThumbEnvio | null }
+    const thumb = pedido.thumb && [pedido.thumb.img16x9, pedido.thumb.img9x16].every((f) => typeof f === 'string' && existsSync(f)) ? pedido.thumb : null
     const redes = (d.db.prepare("SELECT rede FROM publicacao_rede WHERE publicacao_id = ? AND estado = 'fila' ORDER BY rowid").all(id) as Array<{ rede: Rede }>).map((x) => x.rede)
     for (const rede of redes) {
       mudar(id, rede, { estado: 'a_enviar', progresso: 0, erro: null })
@@ -219,6 +227,7 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
           agendadoPara: agendaNaRede(rede, p.agendado_para, agora()) ? p.agendado_para : null,
           f: d.fetcher,
           esperar,
+          thumb,
           progresso: (pct, fase) => {
             if (pct === ultimo && !fase) return
             ultimo = pct
@@ -234,21 +243,86 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
     d.emitir({ tipo: 'fim', publicacaoId: id })
   }
 
+  // ---- agendador na nuvem (Instagram, LinkedIn com o PC desligado) ----
+  const lerNuvem = async (): Promise<ConfigNuvem | null> => lerConfigNuvem(await ler('pub_agendador'))
+  const tentadasNuvem = new Set<number>()
+  /** Passa as redes 'agendado' (Instagram/LinkedIn) desta publicação para a nuvem. Se falhar, ficam na fila do PC. */
+  const paraNuvem = async (id: number): Promise<void> => {
+    const c = await lerNuvem()
+    if (!c) return
+    const p = d.db.prepare('SELECT * FROM publicacao WHERE id = ?').get(id) as LinhaPub | undefined
+    if (!p?.agendado_para || Date.parse(p.agendado_para) < agora() + 120_000) return
+    const redes = (d.db.prepare("SELECT rede FROM publicacao_rede WHERE publicacao_id = ? AND estado = 'agendado'").all(id) as Array<{ rede: Rede }>).map((x) => x.rede).filter((r) => REDES_NUVEM.includes(r))
+    if (!redes.length) return
+    tentadasNuvem.add(id)
+    const pedido = JSON.parse(p.pedido) as Pick<PedidoPublicar, 'textos' | 'opcoes'>
+    const tarefas = []
+    for (const rede of redes) {
+      const conta = await contaValida(rede).catch(() => null)
+      // token que expira antes da hora: fica no PC (aí ainda pode pedir para ligar outra vez)
+      if (!conta || (conta.expira && conta.expira < Date.parse(p.agendado_para) + 2 * 3600_000)) continue
+      tarefas.push({ id: idTarefa(c, id, rede), rede, texto: pedido.textos[rede] ?? { titulo: '', texto: '' }, opcoes: pedido.opcoes ?? {}, conta: { token: conta.token, alvo: conta.alvo } })
+    }
+    if (!tarefas.length) return
+    try {
+      const cli = clienteNuvem(c, d.fetcher)
+      await cli.enviarVideo(idVideo(c, id), p.ficheiro)
+      await cli.criar(idVideo(c, id), p.agendado_para, tarefas)
+      for (const t of tarefas) mudar(id, t.rede, { estado: 'na_nuvem', erro: null })
+    } catch (x) {
+      for (const t of tarefas) mudar(id, t.rede, { erro: `Ficou no PC (o agendador na nuvem falhou: ${(x instanceof Error ? x.message : String(x)).slice(0, 200)})` })
+    }
+  }
+  /** Lê da nuvem o resultado das redes 'na_nuvem'. */
+  const sincronizarNuvem = async (): Promise<void> => {
+    const c = await lerNuvem()
+    if (!c) return
+    const linhas = d.db.prepare("SELECT publicacao_id, rede FROM publicacao_rede WHERE estado = 'na_nuvem' LIMIT 100").all() as Array<{ publicacao_id: number; rede: Rede }>
+    if (linhas.length) {
+      const est = new Map((await clienteNuvem(c, d.fetcher).estados(linhas.map((l) => idTarefa(c, l.publicacao_id, l.rede))).catch(() => [])).map((e) => [e.id, e]))
+      for (const l of linhas) {
+        const e = est.get(idTarefa(c, l.publicacao_id, l.rede))
+        if (!e) continue
+        if (e.estado === 'publicado') mudar(l.publicacao_id, l.rede, { estado: 'publicado', progresso: 100, link: e.link, erro: null })
+        else if (e.estado === 'erro' || e.estado === 'cancelado') mudar(l.publicacao_id, l.rede, { estado: 'erro', erro: e.erro ?? 'Cancelado na nuvem.' })
+      }
+    }
+    // agendamentos ainda no PC que podem subir (ex.: feitos antes de ligar o agendador): uma tentativa por sessão
+    const pendentes = d.db
+      .prepare("SELECT DISTINCT p.id FROM publicacao p JOIN publicacao_rede r ON r.publicacao_id = p.id WHERE r.estado = 'agendado' AND r.rede IN ('instagram','linkedin') AND p.agendado_para > ?")
+      .all(new Date(agora() + 120_000).toISOString()) as Array<{ id: number }>
+    for (const { id } of pendentes) if (!tentadasNuvem.has(id)) await paraNuvem(id)
+  }
+  /** Tira da nuvem (cancela lá) e devolve à fila do PC, para mudar a hora ou publicar já. */
+  const puxarDaNuvem = async (id: number): Promise<void> => {
+    const linhas = d.db.prepare("SELECT rede FROM publicacao_rede WHERE publicacao_id = ? AND estado = 'na_nuvem'").all(id) as Array<{ rede: Rede }>
+    if (!linhas.length) return
+    const c = await lerNuvem()
+    if (!c) throw new Error('O agendador na nuvem não está configurado.')
+    const cli = clienteNuvem(c, d.fetcher)
+    for (const { rede } of linhas) {
+      await cli.cancelar(idTarefa(c, id, rede))
+      d.db.prepare("UPDATE publicacao_rede SET estado = 'agendado', erro = NULL WHERE publicacao_id = ? AND rede = ?").run(id, rede)
+    }
+  }
+
   const enviar = (v: unknown): Publicacao => {
     const pedido = lerPedido(v)
     const { caminho } = validarVideo(pedido.caminho)
     const futuro = pedido.agendadoPara && Date.parse(pedido.agendadoPara) > agora() + 60_000
     const id = Number(
-      d.db.prepare('INSERT INTO publicacao (ficheiro, agendado_para, pedido) VALUES (?, ?, ?)').run(caminho, futuro ? pedido.agendadoPara : null, JSON.stringify({ textos: pedido.textos, opcoes: pedido.opcoes })).lastInsertRowid,
+      d.db.prepare('INSERT INTO publicacao (ficheiro, agendado_para, pedido) VALUES (?, ?, ?)').run(caminho, futuro ? pedido.agendadoPara : null, JSON.stringify({ textos: pedido.textos, opcoes: pedido.opcoes, thumb: pedido.thumb ? (d.thumbs?.ficheiros(pedido.thumb) ?? null) : null })).lastInsertRowid,
     )
     const ins = d.db.prepare('INSERT INTO publicacao_rede (publicacao_id, rede, estado) VALUES (?, ?, ?)')
     // YouTube e Facebook vão já (agendam do lado deles); as outras esperam pela hora
     for (const r of pedido.redes) ins.run(id, r, futuro && !agendaNaRede(r, pedido.agendadoPara, agora()) ? 'agendado' : 'fila')
     void processar(id)
+    if (futuro) void paraNuvem(id)
     return lerPub(id)!
   }
 
   const processarAgendadas = async (): Promise<void> => {
+    await sincronizarNuvem().catch(() => {})
     const agoraIso = new Date(agora()).toISOString()
     // o que estava agendado na rede já saiu (a rede publicou à hora)
     d.db.prepare("UPDATE publicacao_rede SET estado = 'publicado' WHERE estado = 'na_rede' AND publicacao_id IN (SELECT id FROM publicacao WHERE agendado_para <= ?)").run(agoraIso)
@@ -280,7 +354,7 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
   const agendadas = (): Publicacao[] =>
     (
       d.db
-        .prepare("SELECT DISTINCT p.id, p.agendado_para FROM publicacao p JOIN publicacao_rede r ON r.publicacao_id = p.id WHERE r.estado IN ('agendado','na_rede') AND p.agendado_para > ? ORDER BY p.agendado_para LIMIT 100")
+        .prepare("SELECT DISTINCT p.id, p.agendado_para FROM publicacao p JOIN publicacao_rede r ON r.publicacao_id = p.id WHERE r.estado IN ('agendado','na_rede','na_nuvem') AND p.agendado_para > ? ORDER BY p.agendado_para LIMIT 100")
         .all(new Date(agora()).toISOString()) as Array<{ id: number }>
     )
       .map((x) => lerPub(x.id)!)
@@ -394,8 +468,9 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
     if (n) void processar(id)
     return n > 0
   })
-  d.ipcMain.handle('publicar:cancelarAgendada', (_e, id: unknown) => {
+  d.ipcMain.handle('publicar:cancelarAgendada', async (_e, id: unknown) => {
     if (typeof id !== 'number' || !Number.isInteger(id)) throw new Error('invalid request')
+    await puxarDaNuvem(id)
     const n = d.db.prepare("UPDATE publicacao_rede SET estado = 'erro', erro = 'Agendamento cancelado.' WHERE publicacao_id = ? AND estado = 'agendado'").run(id).changes
     return n > 0
   })
@@ -404,14 +479,18 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
     return id
   }
   d.ipcMain.handle('publicar:agendadas', () => agendadas())
-  d.ipcMain.handle('publicar:reagendar', (_e, id: unknown, iso: unknown) => {
+  d.ipcMain.handle('publicar:reagendar', async (_e, id: unknown, iso: unknown) => {
     const t = Date.parse(String(iso ?? ''))
     if (Number.isNaN(t)) throw new Error('Data inválida.')
     if (t < agora() + 60_000) throw new Error('Escolhe uma hora pelo menos 1 minuto à frente.')
     if (t > agora() + 365 * 24 * 3600_000) throw new Error('No máximo 1 ano à frente.')
-    return separar(idValido(id), new Date(t).toISOString()) !== null
+    await puxarDaNuvem(idValido(id))
+    const novo = separar(idValido(id), new Date(t).toISOString())
+    if (novo !== null) void paraNuvem(novo)
+    return novo !== null
   })
-  d.ipcMain.handle('publicar:publicarJa', (_e, id: unknown) => {
+  d.ipcMain.handle('publicar:publicarJa', async (_e, id: unknown) => {
+    await puxarDaNuvem(idValido(id))
     const novo = separar(idValido(id), null)
     if (novo !== null) void processar(novo)
     return novo !== null
@@ -423,13 +502,31 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
     d.arranque.definir(v === true)
     return d.arranque.ler()
   })
+  d.ipcMain.handle('publicar:nuvem', async () => {
+    const c = await lerNuvem()
+    if (!c) return { ligado: false, ok: false }
+    try {
+      return { ligado: true, ok: await clienteNuvem(c, d.fetcher).saude() }
+    } catch (x) {
+      return { ligado: true, ok: false, erro: (x instanceof Error ? x.message : String(x)).slice(0, 200) }
+    }
+  })
   d.ipcMain.handle('publicar:historico', () => (d.db.prepare('SELECT id FROM publicacao ORDER BY id DESC LIMIT 30').all() as Array<{ id: number }>).map((x) => lerPub(x.id)!).filter(Boolean))
   d.ipcMain.handle('publicar:abrirLink', async (_e, u: unknown) => {
     if (typeof u !== 'string' || !/^https:\/\//.test(u)) throw new Error('invalid link')
     await d.abrirBrowser(u)
   })
 
+  // configuração do agendador entregue num ficheiro (nunca pelo chat nem pela UI): cifra no cofre e apaga o ficheiro
+  const importarNuvem = async (): Promise<void> => {
+    if (!d.ficheiroAgendador || !existsSync(d.ficheiroAgendador)) return
+    const t = readFileSync(d.ficheiroAgendador, 'utf8')
+    if (lerConfigNuvem(t)) {
+      await gravar('pub_agendador', t)
+      rmSync(d.ficheiroAgendador, { force: true })
+    }
+  }
   const relogio = setInterval(() => void processarAgendadas(), 60_000)
-  void processarAgendadas()
+  void importarNuvem().catch(() => {}).then(() => processarAgendadas())
   return { processarAgendadas, parar: () => clearInterval(relogio), videoDe: (t) => previas.get(t) ?? null }
 }

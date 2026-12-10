@@ -1,0 +1,79 @@
+/** Área IA da Elite Ecosystem: o que o servidor do Agent Floor devolve ao Comando, às 4 IAs e ao Guia. */
+
+export interface TrabalhadorIA {
+  id: string
+  kind: 'gpt' | 'gemini' | 'deepseek' | 'claude' | 'agent'
+  label: string
+  description?: string
+}
+
+export interface PassoIA {
+  n: number
+  worker: string
+  kind: TrabalhadorIA['kind']
+  label: string
+  task: string
+  status: 'queued' | 'working' | 'done' | 'error' | 'cancelled'
+  output: string
+  error: string
+  startedAt?: number
+  endedAt?: number
+}
+
+export type ModoIA = 'diretor' | 'comparar'
+
+export interface OrdemIA {
+  id: string
+  text: string
+  mode?: ModoIA
+  full?: boolean
+  phase: 'planning' | 'working' | 'synth' | 'done' | 'error' | 'cancelled'
+  plan: string
+  open?: string[]
+  attachments?: { path: string; kind: 'folder' | 'file' }[]
+  steps: PassoIA[]
+  final: string
+  error: string
+  startedAt: number
+  endedAt?: number
+  updatedAt: number
+}
+
+export interface EstadoComando {
+  run: OrdemIA | null
+  workers: TrabalhadorIA[]
+}
+
+export interface ProjetoGuia {
+  id: string
+  name: string
+  type: 'site' | 'app' | 'video' | 'departamento'
+  client: string
+  status: string
+  url: string
+  local: string
+  repo: string
+  notes: string
+  folder: string
+  folderName: string
+}
+
+export interface AgenteAtivo {
+  id: string
+  nome: string
+  papel: string
+  estado: string
+  atividade: string
+}
+
+export interface ApiIA {
+  comando(): Promise<EstadoComando>
+  comandoEnviar(p: { text: string; workers: string[]; paths: string[]; mode: ModoIA; full: boolean }): Promise<{ run: OrdemIA }>
+  comandoCancelar(): Promise<unknown>
+  comandoAquecer(): Promise<unknown>
+  transcrever(audioBase64: string): Promise<{ text: string }>
+  escolherAnexos(tipo: 'pasta' | 'ficheiro'): Promise<string[]>
+  guia(): Promise<{ projects: ProjetoGuia[] }>
+  guiaAbrir(id: string, alvo: 'url' | 'local' | 'repo' | 'folder'): Promise<unknown>
+  agentes(): Promise<AgenteAtivo[]>
+}

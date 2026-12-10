@@ -1,5 +1,6 @@
 import { GRAPH } from '../oauth'
-import { falhou, lerJson, lerPedaco, sondar, str, type Publicador } from './comum'
+import { readFileSync } from 'node:fs'
+import { falhou, lerJson, lerPedaco, mensagemErro, sondar, str, type Envio, type Publicador } from './comum'
 
 const post = (token: string, params: Record<string, string>): RequestInit => ({
   method: 'POST',
@@ -22,7 +23,7 @@ async function enviarRupload(e: Parameters<Publicador>[0], url: string, rede: st
 /** Instagram Reels: contentor resumable → upload do ficheiro → espera FINISHED → media_publish. */
 export const publicarInstagram: Publicador = async (e) => {
   const ig = e.conta.alvo
-  const c = await e.f(`${GRAPH}/${ig}/media`, post(e.conta.token, { media_type: 'REELS', upload_type: 'resumable', caption: e.texto.texto.slice(0, 2200), share_to_feed: String(e.opcoes.instagram?.tambemNoFeed ?? true) }))
+  const c = await e.f(`${GRAPH}/${ig}/media`, post(e.conta.token, { media_type: 'REELS', upload_type: 'resumable', caption: e.texto.texto.slice(0, 2200), share_to_feed: String(e.opcoes.instagram?.tambemNoFeed ?? true), ...(e.thumb ? { thumb_offset: String(Math.round(e.thumb.tempoSeg * 1000)) } : {}) }))
   const cd = await lerJson(c)
   const contentor = str(cd['id'])
   const uri = str(cd['uri']) || `https://rupload.facebook.com/ig-api-upload/v21.0/${contentor}`
@@ -84,5 +85,20 @@ export const publicarFacebook: Publicador = async (e) => {
     },
     { intervaloMs: 5000, maxTentativas: 120, erro: 'Facebook: o reel ficou a processar mais de 10 minutos. Vê na Página se saiu.' },
   )
-  return { link: `https://www.facebook.com/reel/${videoId}` }
+  const aviso = e.thumb ? await thumbFacebook(e, videoId) : undefined
+  return { link: `https://www.facebook.com/reel/${videoId}`, ...(aviso ? { aviso } : {}) }
+}
+
+/** Capa personalizada (9:16) do reel. Nunca faz falhar a publicação: devolve um aviso. */
+async function thumbFacebook(e: Envio, videoId: string): Promise<string | undefined> {
+  try {
+    const fd = new FormData()
+    fd.append('source', new Blob([new Uint8Array(readFileSync(e.thumb!.img9x16))], { type: 'image/jpeg' }), 'capa.jpg')
+    fd.append('is_preferred', 'true')
+    fd.append('access_token', e.conta.token)
+    const r = await e.f(`${GRAPH}/${videoId}/thumbnails`, { method: 'POST', body: fd })
+    return r.ok ? undefined : `Reel publicado, mas o Facebook não aceitou a capa: ${mensagemErro(await lerJson(r), r.status)}`
+  } catch (x) {
+    return `Reel publicado, mas a capa falhou: ${x instanceof Error ? x.message : String(x)}`
+  }
 }

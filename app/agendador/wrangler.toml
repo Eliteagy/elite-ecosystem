@@ -1,0 +1,21 @@
+name = "elite-agendador"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+URL_PUBLICO = "https://elite-agendador.goldrajchbusiness.workers.dev"
+
+[[r2_buckets]]
+binding = "VIDEOS"
+bucket_name = "elite-agendador-videos"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "elite-agendador"
+database_id = "PREENCHER_DEPOIS_DO_D1_CREATE"
+
+# Secrets (wrangler secret put): SEGREDO, CHAVE_TOKENS

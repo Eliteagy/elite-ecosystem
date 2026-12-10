@@ -1,0 +1,116 @@
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { BrowserWindow, dialog, type IpcMain } from 'electron'
+
+/**
+ * Elite Ecosystem, área "IA" (10/12/2026): as ferramentas do Agent Floor dentro da app.
+ * O Agent Floor (127.0.0.1:4317) continua a ser o servidor: hooks do Claude Code, respostas
+ * automáticas do WhatsApp, ronda das 10h, WA-AKG e n8n. Aqui só se arranca e se mostra.
+ */
+
+export const AGENT_FLOOR = 'http://127.0.0.1:4317'
+/** O WhatsApp Pro e as Automações só podem mostrar estas páginas (loopback, porta fixa). */
+export const ORIGENS_IA = { whatsapp: 'http://127.0.0.1:4330', automacoes: 'http://127.0.0.1:5678' } as const
+export type FerramentaIA = keyof typeof ORIGENS_IA
+export const PARTICOES_IA: Record<FerramentaIA, string> = { whatsapp: 'persist:waakg', automacoes: 'persist:n8n' }
+
+const ROTA: Record<FerramentaIA, string> = { whatsapp: 'waakg', automacoes: 'n8n' }
+
+async function json(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
+  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(init?.method === 'POST' ? 180_000 : 5_000) })
+  const j = (await r.json().catch(() => ({}))) as Record<string, unknown>
+  if (!r.ok) throw new Error(typeof j['error'] === 'string' ? j['error'] : `HTTP ${r.status}`)
+  return j
+}
+
+/** Arranca o WA-AKG ou o n8n (pelo servidor do Agent Floor) e devolve o endereço a mostrar. */
+export async function ligarFerramenta(f: FerramentaIA): Promise<string> {
+  const base = `${AGENT_FLOOR}/${ROTA[f]}`
+  let st = await json(`${base}/status`).catch(() => {
+    throw new Error('O Agent Floor está desligado. Liga-o primeiro.')
+  })
+  if (!st['running']) {
+    st = await json(`${base}/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    if (!st['running']) throw new Error(typeof st['error'] === 'string' && st['error'] ? st['error'] : 'Não arrancou. O Docker está ligado?')
+  }
+  return `${ORIGENS_IA[f]}/`
+}
+
+/** Liga o servidor do Agent Floor na bandeja (sem janela), como faz o arranque com o Windows. */
+export function ligarAgentFloor(pasta: string): void {
+  const electron = join(pasta, 'node_modules', 'electron', 'dist', 'electron.exe')
+  const main = join(pasta, 'desktop', 'main.cjs')
+  if (!existsSync(electron) || !existsSync(main)) throw new Error(`Agent Floor não encontrado em ${pasta}`)
+  const env = { ...process.env }
+  delete env['ELECTRON_RUN_AS_NODE']
+  spawn(electron, [main, '--tray'], { cwd: pasta, detached: true, stdio: 'ignore', env, windowsHide: true }).unref()
+}
+
+// ── Comando, 4 IAs, Guia e Agentes ativos (fase 2, ecrãs React) ─────────────────────────────
+// O servidor só aceita estas rotas da página dele ou de clientes sem Origin: o renderer (file://)
+// não fala com ele diretamente; passa sempre por aqui, com os dados validados.
+
+const txt = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '')
+const lista = (v: unknown, max: number, maxLen: number): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= maxLen).slice(0, max) : [])
+
+async function af(caminho: string, corpo?: unknown, timeoutMs = 10_000): Promise<unknown> {
+  const r = await fetch(`${AGENT_FLOOR}${caminho}`, {
+    ...(corpo === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }),
+    signal: AbortSignal.timeout(timeoutMs),
+  }).catch(() => {
+    throw new Error('Sem ligação ao Agent Floor.')
+  })
+  const j = (await r.json().catch(() => ({}))) as Record<string, unknown>
+  if (!r.ok) throw new Error(typeof j['error'] === 'string' ? j['error'] : `Erro ${r.status}`)
+  return j
+}
+
+/** Quem está a trabalhar agora no Agent Floor (sem os residentes, que são só skills paradas). */
+async function agentesAtivos(): Promise<Array<{ id: string; nome: string; papel: string; estado: string; atividade: string }>> {
+  const s = (await af('/state')) as { agents?: Record<string, { id: string; name?: string; role?: string; status?: string; activity?: string; resident?: boolean; lastSeen?: number }> }
+  const agora = Date.now()
+  return Object.values(s.agents ?? {})
+    .filter((a) => !a.resident && (a.status === 'working' || a.status === 'waiting' || agora - (a.lastSeen ?? 0) < 10 * 60_000))
+    .sort((a, b) => (b.lastSeen ?? 0) - (a.lastSeen ?? 0))
+    .slice(0, 12)
+    .map((a) => ({ id: a.id, nome: txt(a.name, 80) || a.id, papel: txt(a.role, 60), estado: txt(a.status, 20), atividade: txt(a.activity, 200) }))
+}
+
+export function registarIA(ipcMain: IpcMain, pastaAgentFloor: string): void {
+  ipcMain.handle('ia:comando', () => af('/command'))
+  ipcMain.handle('ia:comandoEnviar', (_e, p: unknown) => {
+    const o = (p ?? {}) as Record<string, unknown>
+    const text = txt(o['text'], 8000).trim()
+    if (!text) throw new Error('Escreve a ordem.')
+    return af('/command', { text, workers: lista(o['workers'], 40, 80), paths: lista(o['paths'], 20, 600), mode: o['mode'] === 'comparar' ? 'comparar' : 'diretor', full: o['full'] === true })
+  })
+  ipcMain.handle('ia:comandoCancelar', () => af('/command/cancel', {}))
+  ipcMain.handle('ia:comandoAquecer', () => af('/command/warm', {}).catch(() => null))
+  ipcMain.handle('ia:transcrever', (_e, audio: unknown) => {
+    if (typeof audio !== 'string' || audio.length < 100 || audio.length > 17 * 1024 * 1024) throw new Error('Gravação inválida.')
+    return af('/command/transcribe', { audio, language: 'pt' }, 120_000)
+  })
+  ipcMain.handle('ia:escolherAnexos', async (e, tipo: unknown) => {
+    const janela = BrowserWindow.fromWebContents(e.sender)
+    const opcoes = { title: tipo === 'pasta' ? 'Escolher pastas' : 'Escolher ficheiros', properties: tipo === 'pasta' ? (['openDirectory', 'multiSelections'] as const) : (['openFile', 'multiSelections'] as const) }
+    const r = janela ? await dialog.showOpenDialog(janela, { ...opcoes, properties: [...opcoes.properties] }) : await dialog.showOpenDialog({ ...opcoes, properties: [...opcoes.properties] })
+    return r.canceled ? [] : r.filePaths.slice(0, 20)
+  })
+  ipcMain.handle('ia:guia', () => af('/guide'))
+  ipcMain.handle('ia:guiaAbrir', (_e, id: unknown, alvo: unknown) => {
+    if (alvo !== 'url' && alvo !== 'local' && alvo !== 'repo' && alvo !== 'folder') throw new Error('invalid target')
+    return af('/guide/open', { id: txt(id, 120), target: alvo })
+  })
+  ipcMain.handle('ia:agentes', () => agentesAtivos())
+  ipcMain.handle('ia:ligar', (_e, f: unknown) => {
+    if (f !== 'whatsapp' && f !== 'automacoes') throw new Error('invalid tool')
+    return ligarFerramenta(f)
+  })
+  ipcMain.handle('ia:ligarAgentFloor', () => ligarAgentFloor(pastaAgentFloor))
+}
+
+/** Um <webview> da área IA só pode ficar na sua origem loopback, com a sua partição. */
+export function webviewIAPermitido(particao: string | undefined, src: string | undefined): boolean {
+  return (Object.keys(ORIGENS_IA) as FerramentaIA[]).some((f) => particao === PARTICOES_IA[f] && !!src && (src === ORIGENS_IA[f] || src.startsWith(`${ORIGENS_IA[f]}/`)))
+}

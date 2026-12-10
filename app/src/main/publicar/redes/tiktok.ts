@@ -34,7 +34,7 @@ export const publicarTiktok: Publicador = async (e) => {
       method: 'POST',
       headers: h,
       body: JSON.stringify({
-        post_info: { title: e.texto.texto.slice(0, 2200), privacy_level: priv, disable_comment: o.semComentarios, disable_duet: o.semDueto, disable_stitch: o.semStitch, brand_organic_toggle: !!(o.comercial && o.tuaMarca), brand_content_toggle: !!(o.comercial && o.deMarca) },
+        post_info: { title: e.texto.texto.slice(0, 2200), privacy_level: priv, disable_comment: o.semComentarios, disable_duet: o.semDueto, disable_stitch: o.semStitch, brand_organic_toggle: !!(o.comercial && o.tuaMarca), brand_content_toggle: !!(o.comercial && o.deMarca), ...(e.thumb ? { video_cover_timestamp_ms: Math.round(e.thumb.tempoSeg * 1000) } : {}) },
         source_info: { source: 'FILE_UPLOAD', video_size: e.bytes, chunk_size: tamanho, total_chunk_count: total },
       }),
     })

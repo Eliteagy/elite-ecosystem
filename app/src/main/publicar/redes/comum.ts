@@ -15,6 +15,14 @@ export interface Envio {
   f: Fetcher
   progresso: (pct: number, fase?: 'a_enviar' | 'a_processar') => void
   esperar: (ms: number) => Promise<void>
+  /** Thumbnail escolhida: JPEGs no disco + segundo do frame (capa por tempo no TikTok/Instagram/Pinterest). */
+  thumb?: ThumbEnvio | null
+}
+
+export interface ThumbEnvio {
+  img16x9: string
+  img9x16: string
+  tempoSeg: number
 }
 
 export interface Resultado {

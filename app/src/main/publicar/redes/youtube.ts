@@ -1,4 +1,5 @@
-import { falhou, lerJson, lerPedaco, str, type Publicador } from './comum'
+import { readFileSync } from 'node:fs'
+import { falhou, lerJson, lerPedaco, mensagemErro, str, type Envio, type Publicador } from './comum'
 
 /** Múltiplo de 256 KiB, como pede o upload resumable da Google. */
 export const PEDACO_YT = 32 * 256 * 1024 // 8 MiB
@@ -37,5 +38,23 @@ export const publicarYoutube: Publicador = async (e) => {
     e.progresso(Math.round((enviados / e.bytes) * 100))
   }
   if (!id) throw new Error('YouTube: o upload terminou sem ID do vídeo.')
-  return { link: o.short ? `https://youtube.com/shorts/${id}` : `https://youtu.be/${id}` }
+  const aviso = e.thumb ? await thumbYoutube(e, id) : undefined
+  return { link: o.short ? `https://youtube.com/shorts/${id}` : `https://youtu.be/${id}`, ...(aviso ? { aviso } : {}) }
+}
+
+/** Thumbnail personalizada (16:9). Nunca faz falhar a publicação: devolve um aviso. */
+async function thumbYoutube(e: Envio, id: string): Promise<string | undefined> {
+  try {
+    const img = readFileSync(e.thumb!.img16x9)
+    const r = await e.f(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(id)}&uploadType=media`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${e.conta.token}`, 'Content-Type': 'image/jpeg', 'Content-Length': String(img.length) },
+      body: new Uint8Array(img),
+    })
+    if (r.ok) return undefined
+    const msg = mensagemErro(await lerJson(r), r.status)
+    return r.status === 403 ? `Vídeo publicado, mas o YouTube não aceitou a thumbnail (o canal tem de estar verificado): ${msg}` : `Vídeo publicado, mas a thumbnail falhou: ${msg}`
+  } catch (x) {
+    return `Vídeo publicado, mas a thumbnail falhou: ${x instanceof Error ? x.message : String(x)}`
+  }
 }

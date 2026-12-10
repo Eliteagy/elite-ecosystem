@@ -33,13 +33,16 @@ import { ServicoSpy } from './spy/servico'
 import { fichaParaTexto } from '../shared/ficha'
 import { criarHandlerGanchos, gerarViaFila, N_MAX, TIPO_TAREFA_GANCHOS } from './ganchos'
 import { registarElite } from './elite/servico'
+import { ORIGENS_IA, PARTICOES_IA, registarIA, webviewIAPermitido } from './elite/ia'
 import { dataUriDe, registarConteudo } from './conteudo/servico'
 import { registarPesquisa } from './pesquisa/servico'
-import { registarReverse } from './reverse/servico'
+import { registarReverse, RepoReverse } from './reverse/servico'
+import { registarStoryboard } from './storyboard/servico'
 import { registarEmails } from './emails/servico'
-import { registarPublicar } from './publicar/servico'
+import { registarPublicar, validarVideo } from './publicar/servico'
+import { registarThumbnails } from './publicar/thumbnail'
 import { registarNotion } from './notion/servico'
-import { registarDescarregar } from './descarregar/servico'
+import { FFMPEG, registarDescarregar } from './descarregar/servico'
 
 const dev = !app.isPackaged
 
@@ -51,6 +54,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'elite-rev', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
   // Pré-visualização do vídeo a publicar: elite-pub://video/<token> (só ficheiros validados pelo serviço Publicar).
   { scheme: 'elite-pub', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  // Frames do Storyboard: elite-sb://f/<quadro>/<ficheiro.jpg> (só ficheiros da pasta desse quadro).
+  { scheme: 'elite-sb', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ])
 let janela: BrowserWindow | null = null
 
@@ -98,9 +103,26 @@ function endurecerSpy(win: BrowserWindow): void {
     prefs.contextIsolation = true
     prefs.sandbox = true
     prefs.webSecurity = true
+    // Spy: só https na partição dele. Área IA: WhatsApp Pro e Automações, cada um só na sua origem loopback.
+    if (webviewIAPermitido(params.partition, params.src)) return
     if (params.partition !== PARTICAO_SPY || !/^https:\/\//i.test(params.src ?? '')) e.preventDefault()
   })
   win.webContents.on('did-attach-webview', (_e, wc) => {
+    // No attach o URL ainda pode estar vazio: a sessão (partição) diz qual é a ferramenta.
+    const fIA = (Object.keys(PARTICOES_IA) as Array<keyof typeof PARTICOES_IA>).find((f) => wc.session === session.fromPartition(PARTICOES_IA[f]))
+    const origemIA = fIA ? ORIGENS_IA[fIA] : undefined
+    if (origemIA) {
+      // WhatsApp Pro / n8n: ficam na origem deles; links para fora abrem no browser, nunca dentro da app.
+      wc.setWindowOpenHandler(({ url }) => {
+        if (url.startsWith(`${origemIA}/`)) void wc.loadURL(url)
+        else if (/^https:\/\//i.test(url)) void shell.openExternal(url)
+        return { action: 'deny' }
+      })
+      wc.on('will-navigate', (ev, url) => {
+        if (!url.startsWith(`${origemIA}/`)) ev.preventDefault()
+      })
+      return
+    }
     // zoom 70%: a Biblioteca ve uma janela mais larga (layout de computador, cabecalho curto) e o anuncio inteiro cabe na vista para a captura
     wc.on('dom-ready', () => wc.setZoomFactor(0.7))
     // janelas novas abrem na MESMA vista (nunca uma janela solta); so http(s)
@@ -175,7 +197,7 @@ function criarJanela(): BrowserWindow {
         responseHeaders: {
           ...d.responseHeaders,
           'Content-Security-Policy': [
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec:; media-src 'self' adscale-video: elite-rev: elite-pub:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec: elite-sb:; media-src 'self' adscale-video: elite-rev: elite-pub:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
           ],
         },
       })
@@ -563,6 +585,8 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     marcaDe,
     pastaCrm: process.env.ELITE_CRM_DIR ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'CRM', 'dashboard'),
   })
+  // Área IA: as ferramentas do Agent Floor (Comando, 4 IAs, Guia, Fluxo IA, WhatsApp Pro, Automações).
+  registarIA(ipcMain, process.env.AGENT_FLOOR_DIR ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'Apollo OB Memoria', 'agent-floor'))
   // A CRM só arranca quando a janela abre (no arranque escondido com o Windows não faz falta).
   app.on('before-quit', () => elite.desligarCrm())
   void elite.importarChaveAmbiente('gemini', process.env.GEMINI_API_KEY)
@@ -619,6 +643,34 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     },
   })
 
+  // ---- Engenharia reversa → Storyboard (quadro livre a partir de um link, análise ou planos soltos) ----
+  const repoRev = new RepoReverse(repo.conexao)
+  const storyboard = registarStoryboard({
+    ipcMain,
+    pasta: join(dados, 'storyboards'),
+    ffmpeg: FFMPEG,
+    chaveGemini: () => elite.chaveGemini(),
+    analises: () => repoRev.todas(),
+    emitir: (e) => janela?.webContents.send('storyboard:evento', e),
+    escolherFicheiros: async () => {
+      const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Planos para o storyboard', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Vídeos e imagens', extensions: ['mp4', 'mov', 'm4v', 'webm', 'mkv', 'avi', 'jpg', 'jpeg', 'png', 'webp'] }] })
+      return r.canceled ? [] : r.filePaths
+    },
+    escolherDestino: async (nome, ext) => {
+      const r = await dialog.showSaveDialog(janela ?? undefined!, { title: 'Exportar storyboard', defaultPath: join(app.getPath('documents'), `${nome}.${ext}`), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] })
+      return r.canceled || !r.filePath ? null : r.filePath
+    },
+    abrirPasta: (p) => shell.openPath(p),
+    janela: (o) => new BrowserWindow(o),
+  })
+  protocol.handle('elite-sb', (req) => {
+    const u = new URL(req.url)
+    const [id, nome] = u.pathname.replace(/^\//, '').split('/').map((x) => decodeURIComponent(x))
+    const f = u.hostname === 'f' && id && nome ? storyboard.ficheiroFrame(id, nome) : null
+    if (!f) return new Response('not found', { status: 404 })
+    return net.fetch(pathToFileURL(f).toString())
+  })
+
   protocol.handle('elite-rev', (req) => {
     const u = new URL(req.url)
     const id = Number(u.pathname.replace(/^\//, ''))
@@ -667,8 +719,18 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   })
 
   // ---- Elite Ecosystem: Conteúdo → Publicar (YouTube, TikTok, Instagram, Facebook, LinkedIn; APIs oficiais) ----
+  const thumbs = registarThumbnails({
+    ipcMain,
+    pasta: join(app.getPath('userData'), 'thumbs'),
+    ffmpeg: FFMPEG,
+    chaveGemini: () => elite.chaveGemini(),
+    janela: (o) => new BrowserWindow(o),
+    validarVideo,
+  })
   const publicar = registarPublicar({
     ipcMain,
+    thumbs,
+    ficheiroAgendador: join(app.getPath('userData'), 'agendador.json'),
     db: repo.conexao,
     lerConfig: (c) => repo.lerConfig(c),
     gravarConfig: (c, v) => repo.gravarConfig(c, v),

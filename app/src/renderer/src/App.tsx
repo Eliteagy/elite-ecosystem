@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Bot, Building2, Headphones, ChevronsLeft, ChevronsRight, ChevronsUpDown, ChartColumn, Check, CircleUserRound, ClipboardCheck, Clock, FileText, Flame, Link2, LayoutGrid, Megaphone, PanelsTopLeft, PenLine, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Users, Wallet, Zap, CalendarDays, GalleryHorizontal, Globe, Library, MailCheck, ScanSearch, Clapperboard, Upload, Download as DownloadIco, ListChecks } from 'lucide-react'
+import { Bot, Building2, Headphones, ChevronsLeft, ChevronsRight, ChevronsUpDown, ChartColumn, Check, CircleUserRound, ClipboardCheck, Clock, FileText, Flame, Link2, LayoutGrid, Megaphone, PanelsTopLeft, PenLine, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Users, Wallet, Zap, CalendarDays, GalleryHorizontal, Globe, Library, MailCheck, ScanSearch, Clapperboard, Upload, Download as DownloadIco, ListChecks, Film, Columns3, Compass, Workflow, MessageCircle, Cpu, Box } from 'lucide-react'
 import type { Criativo, EstadoValidacao, Espaco, LinhaPlacar, Marca, MeuTemplate } from '../../shared/tipos'
 import { Settings } from './Settings'
 import { Copiloto } from './Copiloto'
@@ -23,15 +23,19 @@ import { Carrosseis } from './Carrosseis'
 import { Pesquisa } from './Pesquisa'
 import { EngenhariaReversa } from './EngenhariaReversa'
 import { BibliotecaReverse } from './BibliotecaReverse'
+import { Storyboard } from './Storyboard'
 import { VerificarEmails } from './VerificarEmails'
 import { Viral } from './Viral'
 import { Publicar } from './Publicar'
 import { Descarregar } from './Descarregar'
 import { AgentFloor, Crm } from './Local'
+import { ComAgentFloor, FerramentaIA, PainelAgentFloor } from './IA'
+import { IAComando } from './IAComando'
+import { IAGuia } from './IAGuia'
 import { Semana } from './Semana'
 import type { Tendencia } from '../../shared/elite'
 
-type Tela = 'review' | 'campaigns' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'hooks' | 'strategies' | 'carousels' | 'research' | 'reverse' | 'reverseLib' | 'emails' | 'crm' | 'agents' | 'clientContent' | 'publish' | 'download' | 'week'
+type Tela = 'review' | 'campaigns' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'hooks' | 'strategies' | 'carousels' | 'research' | 'reverse' | 'reverseLib' | 'storyboard' | 'emails' | 'crm' | 'agents' | 'clientContent' | 'publish' | 'download' | 'week' | 'iaComando' | 'iaTres' | 'iaGuia' | 'iaFluxo' | 'iaWhatsapp' | 'iaAutomacoes' | 'iaPredio'
 type EspacoComMarcas = Espaco & { marcas: Marca[] }
 
 const LOGOS: Record<string, string> = { 'Elite Agency': golfista }
@@ -39,19 +43,23 @@ const CAMPS_VAZIOS: Record<string, string[]> = { 'Espaço Terceiro': ['Student f
 const ICO: Record<string, ReactNode> = {
   review: <ClipboardCheck />, campaigns: <Megaphone />, ads: <LayoutGrid />, performance: <ChartColumn />, create: <Plus />, scripts: <FileText />,
   templates: <PanelsTopLeft />, winners: <Trophy />, spy: <Search />, brand: <Clock />, costs: <Wallet />, links: <Link2 />, settings: <SettingsIcon />,
-  trends: <Flame />, viral: <PenLine />, hooks: <Zap />, strategies: <CalendarDays />, carousels: <GalleryHorizontal />, research: <Globe />, reverse: <ScanSearch />, reverseLib: <Library />, emails: <MailCheck />, crm: <Users />, agents: <Bot />, clientContent: <Clapperboard />, publish: <Upload />, download: <DownloadIco />, week: <ListChecks />,
+  trends: <Flame />, viral: <PenLine />, hooks: <Zap />, strategies: <CalendarDays />, carousels: <GalleryHorizontal />, research: <Globe />, reverse: <ScanSearch />, reverseLib: <Library />, storyboard: <Film />, emails: <MailCheck />, crm: <Users />, agents: <Bot />, clientContent: <Clapperboard />, publish: <Upload />, download: <DownloadIco />, week: <ListChecks />,
+  iaComando: <Bot />, iaTres: <Columns3 />, iaGuia: <Compass />, iaFluxo: <Workflow />, iaWhatsapp: <MessageCircle />, iaAutomacoes: <Zap />, iaPredio: <Box />,
 }
 const NAME_KEY: Record<Tela, string> = {
   review: 'nav.review', campaigns: 'nav.campaigns', ads: 'nav.ads', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
-  trends: 'nav.trends', viral: 'nav.viral', hooks: 'nav.hooks', strategies: 'nav.strategies', carousels: 'nav.carousels', research: 'nav.research', reverse: 'nav.reverse', reverseLib: 'nav.reverseLib', emails: 'nav.emails', crm: 'nav.crm', agents: 'nav.agents', clientContent: 'nav.clientContent', publish: 'nav.publish', download: 'nav.download', week: 'nav.week',
+  trends: 'nav.trends', viral: 'nav.viral', hooks: 'nav.hooks', strategies: 'nav.strategies', carousels: 'nav.carousels', research: 'nav.research', reverse: 'nav.reverse', reverseLib: 'nav.reverseLib', storyboard: 'nav.storyboard', emails: 'nav.emails', crm: 'nav.crm', agents: 'nav.agents', clientContent: 'nav.clientContent', publish: 'nav.publish', download: 'nav.download', week: 'nav.week',
+  iaComando: 'nav.iaComando', iaTres: 'nav.iaTres', iaGuia: 'nav.iaGuia', iaFluxo: 'nav.iaFluxo', iaWhatsapp: 'nav.iaWhatsapp', iaAutomacoes: 'nav.iaAutomacoes', iaPredio: 'nav.iaPredio',
 }
 // Navegação em dois níveis (opção D, 24/11): o menu principal mostra as 4 áreas com nome; o menu ao lado só as telas da área escolhida.
-type Area = 'conteudo' | 'reverse' | 'agencia' | 'anuncios' | 'conta'
+type Area = 'conteudo' | 'reverse' | 'agencia' | 'anuncios' | 'ia' | 'conta'
 const AREAS: { id: Area; label: string; ico: ReactNode; telas: Tela[] }[] = [
   { id: 'conteudo', label: 'sec.content', ico: <Flame />, telas: ['trends', 'viral', 'hooks', 'strategies', 'carousels', 'publish', 'download', 'research', 'clientContent'] },
-  { id: 'reverse', label: 'sec.reverse', ico: <ScanSearch />, telas: ['reverse', 'reverseLib'] },
+  { id: 'reverse', label: 'sec.reverse', ico: <ScanSearch />, telas: ['reverse', 'storyboard', 'reverseLib'] },
   { id: 'agencia', label: 'sec.agency', ico: <Building2 />, telas: ['week', 'crm', 'emails', 'agents'] },
   { id: 'anuncios', label: 'sec.ads', ico: <Megaphone />, telas: ['campaigns', 'ads', 'review', 'performance', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs'] },
+  // 10/12/2026: as ferramentas de IA do Agent Floor (o servidor dele continua em fundo, na bandeja).
+  { id: 'ia', label: 'sec.ia', ico: <Cpu />, telas: ['iaComando', 'iaTres', 'iaGuia', 'iaFluxo', 'iaWhatsapp', 'iaAutomacoes', 'iaPredio'] },
   { id: 'conta', label: 'sec.account', ico: <CircleUserRound />, telas: ['links', 'settings'] },
 ]
 const areaDe = (x: Tela): Area => AREAS.find((a) => a.telas.includes(x))?.id ?? 'anuncios'
@@ -103,6 +111,9 @@ function Shell() {
   const [abrirId, setAbrirId] = useState<number | null>(null)
   // Elite Ecosystem: tendência levada para o gerador e guião gerado a abrir no editor.
   const [tendencia, setTendencia] = useState<Tendencia | null>(null)
+  // Engenharia reversa → "Abrir storyboard" de uma análise de vídeo.
+  const [sbAnalise, setSbAnalise] = useState<number | null>(null)
+  const sbConsumido = useCallback(() => setSbAnalise(null), [])
   const [abrirScriptId, setAbrirScriptId] = useState<number | null>(null)
   const [preset, setPreset] = useState<MeuTemplate | null>(null)
   const [picked, setPicked] = useState<Set<number>>(new Set())
@@ -203,7 +214,7 @@ function Shell() {
   }
   const area = areaDe(tela)
   // Última tela de cada área: carregar no ícone da área volta para onde estava.
-  const [ultima, setUltima] = useState<Record<Area, Tela>>({ conteudo: 'trends', reverse: 'reverse', agencia: 'crm', anuncios: 'campaigns', conta: 'links' })
+  const [ultima, setUltima] = useState<Record<Area, Tela>>({ conteudo: 'trends', reverse: 'reverse', agencia: 'crm', anuncios: 'campaigns', ia: 'iaComando', conta: 'links' })
   useEffect(() => setUltima((u) => (u[areaDe(tela)] === tela ? u : { ...u, [areaDe(tela)]: tela })), [tela])
   // Um hook ou uma ideia da área Conteúdo vira tema em Guiões virais (o mesmo caminho das Tendências).
   const usarEmGuiao = (texto: string): void => {
@@ -401,7 +412,7 @@ function Shell() {
 
       {/* O painel de vidro com o ecrã. */}
       <main className="main cr-box">
-        <div className={`view ${tela === 'review' || tela === 'create' || tela === 'crm' || tela === 'agents' ? 'flush' : ''}`}>
+        <div className={`view ${tela === 'review' || tela === 'create' || tela === 'crm' || tela === 'agents' || tela === 'storyboard' || (tela.startsWith('ia') && tela !== 'iaGuia') ? 'flush' : ''}`}>
           {erro && <p className="err pad" role="alert">{erro}</p>}
           {espaco && tela === 'review' && <Review espacoId={espaco.id} espacoNome={nome} selId={selId} onMudou={recarregar} onCriar={() => criar()} onAtual={setAtualReview} />}
           {espaco && tela === 'ads' && <Ads espacoId={espaco.id} espacoNome={nome} criativos={criativos} estados={estados} camp={camp} picked={picked} setPicked={setPicked} msg={lote} onAbrir={abrirAd} onCriar={() => criar()} onCamp={(n) => ir('ads', n)} onTodos={() => ir('ads')} onVoltar={() => ir('campaigns')} />}
@@ -417,13 +428,21 @@ function Shell() {
           {tela === 'publish' && <Publicar onLigacoes={() => ir('links')} />}
           {tela === 'download' && <Descarregar />}
           {tela === 'research' && <Pesquisa onMandarHooks={(x) => { setTendencia({ id: `pq-${Date.now()}`, fonte: 'web', titulo: x.slice(0, 400), meta: 'Pesquisa', geo: 'PT' }); ir('viral') }} />}
-          {tela === 'reverse' && <EngenhariaReversa onBiblioteca={() => ir('reverseLib')} />}
+          {tela === 'reverse' && <EngenhariaReversa onBiblioteca={() => ir('reverseLib')} onStoryboard={(id) => { setSbAnalise(id); ir('storyboard') }} />}
+          {tela === 'storyboard' && <Storyboard analiseInicial={sbAnalise} onConsumido={sbConsumido} onRelatorio={() => ir('reverse')} onGuiao={(tema, contexto) => { setTendencia({ id: `sb-${Date.now()}`, fonte: 'web', titulo: tema, meta: contexto, geo: 'PT' }); ir('viral') }} />}
           {tela === 'reverseLib' && <BibliotecaReverse onIrAnalisar={() => ir('reverse')} />}
           {tela === 'week' && <Semana onLigacoes={() => ir('links')} />}
           {tela === 'crm' && <Crm />}
           {tela === 'clientContent' && <Crm caminho="/conteudos" descricao="Conteúdos dos clientes (vêm da CRM)." />}
           {tela === 'emails' && <VerificarEmails />}
           {tela === 'agents' && <AgentFloor />}
+          {tela === 'iaComando' && <ComAgentFloor><IAComando modoInicial="diretor" /></ComAgentFloor>}
+          {tela === 'iaTres' && <ComAgentFloor><IAComando modoInicial="comparar" /></ComAgentFloor>}
+          {tela === 'iaGuia' && <ComAgentFloor><IAGuia /></ComAgentFloor>}
+          {tela === 'iaFluxo' && <PainelAgentFloor painel="fluxo" />}
+          {tela === 'iaWhatsapp' && <FerramentaIA ferramenta="whatsapp" />}
+          {tela === 'iaAutomacoes' && <FerramentaIA ferramenta="automacoes" />}
+          {tela === 'iaPredio' && <AgentFloor />}
           {espaco && tela === 'templates' && <Templates espacoId={espaco.id} onAbrirMeu={abrirMeu} espacoNome={nome} criativos={criativos} estados={estados} onCriar={() => criar()} onAbrir={(c) => criar(c.id)} />}
           {espaco && tela === 'winners' && <Winners criativos={criativos} />}
           {espaco && tela === 'brand' && <Brand espacoId={espaco.id} espacoNome={nome} marcas={espaco.marcas} logo={LOGOS[nome] ?? null} placar={placar} />}

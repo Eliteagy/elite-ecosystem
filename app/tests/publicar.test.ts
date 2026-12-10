@@ -13,6 +13,7 @@ import { planoPedacos, publicarTiktok } from '../src/main/publicar/redes/tiktok'
 import { PEDACO_YT, publicarYoutube } from '../src/main/publicar/redes/youtube'
 import { lerPedido, registarPublicar, validarVideo } from '../src/main/publicar/servico'
 import { agendaNaRede, type EventoPublicar } from '../src/shared/publicar'
+import { enquadrar, linhasTitulo, tamanhoJpeg } from '../src/main/publicar/thumbnail'
 
 const pasta = mkdtempSync(join(tmpdir(), 'pub-'))
 function video(bytes: number, nome = 'v.mp4'): string {
@@ -352,6 +353,43 @@ describe('publicar — serviço (fila, agendamento, cofre)', () => {
     expect(await chamar('publicar:publicarJa', pub.id)).toBe(false) // o YouTube não sai da rede
     s.parar()
   })
+
+  it('agendador na nuvem: Instagram/LinkedIn sobem para a nuvem; falha cai na fila do PC', async () => {
+    let falhar = false
+    const { f, pedidos } = falso([
+      [/ag\.example\/video\//, () => (falhar ? j({ erro: 'boom' }, 500) : j({ ok: true }))],
+      [/ag\.example\/tarefas$/, () => j({ ok: true })],
+      [/ag\.example\/tarefas\?ids=/, () => j({ tarefas: [{ id: 'abc123-p1-instagram', estado: 'publicado', link: 'https://www.instagram.com/reel/x/', erro: null }] })],
+    ])
+    const { repo, chamar, s, relogio } = montar(f)
+    const cofre = (t: string): string => Buffer.from(`X${t}`).toString('base64')
+    repo.gravarConfig('pub_agendador', cofre(JSON.stringify({ url: 'https://ag.example', segredo: 'x'.repeat(32), prefixo: 'abc123' })))
+    repo.gravarConfig('pub_conta_instagram', cofre(JSON.stringify(conta('178'))))
+    repo.gravarConfig('pub_conta_linkedin', cofre(JSON.stringify(conta('urn:li:person:1'))))
+    const v = video(100, 'nuvem.mp4')
+    const quando = new Date(relogio.t + 3600_000).toISOString()
+    chamar('publicar:enviar', { caminho: v, redes: ['instagram', 'linkedin'], textos: {}, opcoes: {}, agendadoPara: quando })
+    await new Promise((r) => setTimeout(r, 30))
+    let h = (await chamar('publicar:historico')) as Array<{ envios: Array<{ rede: string; estado: string; link: string | null; erro: string | null }> }>
+    console.log('DBG', JSON.stringify(h[0]!.envios), pedidos.map((p) => p.url))
+    expect(h[0]!.envios.map((e) => e.estado)).toEqual(['na_nuvem', 'na_nuvem'])
+    const criar = pedidos.find((p) => p.url.endsWith('/tarefas'))!
+    expect(JSON.parse(String(criar.init!.body)).tarefas.map((t: { id: string }) => t.id)).toEqual(['abc123-p1-instagram', 'abc123-p1-linkedin'])
+    // a nuvem diz que o Instagram saiu
+    await s.processarAgendadas()
+    h = (await chamar('publicar:historico')) as typeof h
+    const ig = h[0]!.envios.find((e) => e.rede === 'instagram')!
+    expect(ig.estado).toBe('publicado')
+    expect(ig.link).toBe('https://www.instagram.com/reel/x/')
+    // agendador em baixo: fica na fila do PC com aviso
+    falhar = true
+    chamar('publicar:enviar', { caminho: v, redes: ['linkedin'], textos: {}, opcoes: {}, agendadoPara: quando })
+    await new Promise((r) => setTimeout(r, 30))
+    h = (await chamar('publicar:historico')) as typeof h
+    expect(h[0]!.envios[0]!.estado).toBe('agendado')
+    expect(h[0]!.envios[0]!.erro).toMatch(/Ficou no PC/)
+    s.parar()
+  })
 })
 
 describe('Pinterest', () => {
@@ -410,5 +448,75 @@ describe('agendaNaRede', () => {
     expect(agendaNaRede('facebook', '2027-02-01T10:00:00Z', agora)).toBe(false)
     for (const r of ['instagram', 'tiktok', 'linkedin', 'pinterest'] as const) expect(agendaNaRede(r, '2026-12-08T10:00:00Z', agora)).toBe(false)
     expect(agendaNaRede('youtube', null, agora)).toBe(false)
+  })
+})
+
+describe('Thumbnail', () => {
+  const thumbs = (): { img16x9: string; img9x16: string; tempoSeg: number } => ({ img16x9: video(500, 'th16.jpg'), img9x16: video(400, 'th9.jpg'), tempoSeg: 12.34 })
+
+  it('YouTube: depois do upload envia a 16:9 para thumbnails/set', async () => {
+    const { f, pedidos } = falso([
+      [/uploadType=resumable/, () => new Response('', { status: 200, headers: { Location: 'https://upload.example/s' } })],
+      [/upload\.example\/s/, () => j({ id: 'vid9' })],
+      [/thumbnails\/set\?videoId=vid9/, () => j({ items: [] })],
+    ])
+    const r = await publicarYoutube(envio(f, video(100, 'yt2.mp4'), 100, { thumb: thumbs() }))
+    expect(r.aviso).toBeUndefined()
+    const t = pedidos.find((p) => p.url.includes('thumbnails/set'))!
+    expect((t.init!.headers as Record<string, string>)['Content-Type']).toBe('image/jpeg')
+    expect((t.init!.body as Uint8Array).length).toBe(500)
+  })
+
+  it('YouTube: thumbnail recusada não faz falhar o vídeo, fica aviso', async () => {
+    const { f } = falso([
+      [/uploadType=resumable/, () => new Response('', { status: 200, headers: { Location: 'https://upload.example/s' } })],
+      [/upload\.example\/s/, () => j({ id: 'vid9' })],
+      [/thumbnails\/set/, () => j({ error: { message: 'forbidden' } }, 403)],
+    ])
+    const r = await publicarYoutube(envio(f, video(100, 'yt3.mp4'), 100, { thumb: thumbs() }))
+    expect(r.link).toMatch(/vid9$/)
+    expect(r.aviso).toMatch(/verificado/)
+  })
+
+  it('TikTok e Instagram levam o segundo do frame como capa', async () => {
+    const { f, pedidos } = falso([
+      [/creator_info/, () => j({ data: { privacy_level_options: ['SELF_ONLY'] }, error: { code: 'ok' } })],
+      [/publish\/video\/init/, () => j({ data: { publish_id: 'p1', upload_url: 'https://up.example/x' }, error: { code: 'ok' } })],
+      [/up\.example/, () => new Response('', { status: 201 })],
+      [/status\/fetch/, () => j({ data: { status: 'PUBLISH_COMPLETE' }, error: { code: 'ok' } })],
+    ])
+    await publicarTiktok(envio(f, video(100, 'tk.mp4'), 100, { thumb: thumbs(), opcoes: { tiktok: { privacidade: 'SELF_ONLY', semComentarios: false, semDueto: false, semStitch: false, comercial: false, tuaMarca: false, deMarca: false } } })).catch(() => null)
+    const ini = pedidos.find((p) => p.url.includes('publish/video/init'))!
+    expect(JSON.parse(String(ini.init!.body)).post_info.video_cover_timestamp_ms).toBe(12340)
+
+    const g = falso([[/\/media$/, () => j({ error: { message: 'parar aqui' } }, 400)]])
+    await publicarInstagram(envio(g.f, video(100, 'ig.mp4'), 100, { thumb: thumbs() })).catch(() => null)
+    expect(new URLSearchParams(String(g.pedidos[0]!.init!.body)).get('thumb_offset')).toBe('12340')
+  })
+
+  it('lerPedido aceita só {lote, id} como thumbnail', () => {
+    const base = { caminho: 'x', redes: ['youtube'], textos: {}, opcoes: {}, agendadoPara: null }
+    expect(lerPedido({ ...base, thumb: { lote: 'tabc', id: 'p1' } }).thumb).toEqual({ lote: 'tabc', id: 'p1' })
+    expect(lerPedido({ ...base, thumb: { img16x9: 'C:/Windows/x.jpg' } }).thumb).toBeNull()
+    expect(lerPedido(base).thumb).toBeNull()
+  })
+
+  it('título em linhas, destaque a dourado sem acentos a atrapalhar', () => {
+    const l = linhasTitulo('O erro que custa leads', 'Custa', 10)
+    expect(l.map((x) => x.map((p) => p.t).join(' '))).toEqual(['O ERRO QUE', 'CUSTA', 'LEADS'])
+    expect(l[1]![0]!.ouro).toBe(true)
+    expect(linhasTitulo('Já não vendes', 'nao', 20)[0]![1]!.ouro).toBe(true)
+  })
+
+  it('enquadrar põe a cara no alvo sem deixar bordas vazias', () => {
+    const e = enquadrar(1080, 1920, 1280, 720, 0.5, 0.3, 0.28, 0.45, 1)
+    expect(e.x).toBeLessThanOrEqual(0)
+    expect(e.x + 1080 * e.s).toBeGreaterThanOrEqual(1280)
+    expect(e.y + 1920 * e.s).toBeGreaterThanOrEqual(720)
+  })
+
+  it('tamanhoJpeg lê o SOF', () => {
+    const b = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0xd0, 0x05, 0x00, 0x03, 0, 0, 0, 0, 0, 0])
+    expect(tamanhoJpeg(b)).toEqual({ w: 1280, h: 720 })
   })
 })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Download, FolderOpen, Hammer, Paperclip, Square, Trash2 } from 'lucide-react'
+import { Download, Film, FolderOpen, Hammer, Paperclip, Square, Trash2 } from 'lucide-react'
 import { NOME_TIPO_ALVO, TIPOS_ENTRADA, type Analise, type Ferramenta, type TipoAlvo } from '../../shared/pesquisa'
 import { copiar, msgErro } from './ConteudoUI'
 import { MarkdownSeguro } from './MarkdownSeguro'
@@ -39,7 +39,7 @@ const ESTADO: Record<Analise['estado'], { t: string; c: string }> = {
   erro: { t: 'Erro', c: 'err' },
 }
 
-export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }) {
+export function EngenhariaReversa({ onBiblioteca, onStoryboard }: { onBiblioteca: () => void; onStoryboard: (analiseId: number) => void }) {
   const [alvo, setAlvo] = useState('')
   const [foco, setFoco] = useState('')
   const [tipo, setTipo] = useState<TipoAlvo | null>(null)
@@ -162,6 +162,7 @@ export function EngenhariaReversa({ onBiblioteca }: { onBiblioteca: () => void }
                   <span className="mut small">{NOME_TIPO_ALVO[atual.tipo]} · {atual.alvo.length > 80 ? `${atual.alvo.slice(0, 80)}…` : atual.alvo}</span>
                 </div>
                 <div className="row">
+                  {atual.tipo === 'video' && atual.pastaVideo && atual.estado !== 'fila' && <button type="button" className="btn sm" onClick={() => onStoryboard(atual.id)}><Film size={14} /> Storyboard</button>}
                   {atual.estado === 'pronto' && <button type="button" className="btn sm" onClick={() => void copiar(atual.relatorio)}>Copiar</button>}
                   {atual.pasta && <button type="button" className="btn sm" onClick={() => void window.api.reverse.abrirPasta(atual.id)}><FolderOpen size={14} /> Pasta</button>}
                   {(atual.estado === 'a-correr' || atual.estado === 'fila') && <button type="button" className="btn sm" onClick={() => void window.api.reverse.parar(atual.id)}><Square size={13} /> Parar</button>}

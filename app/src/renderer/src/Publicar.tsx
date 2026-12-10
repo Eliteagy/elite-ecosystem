@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarClock, ExternalLink, Film, Link2, RotateCcw, Sparkles, Upload, X } from 'lucide-react'
-import { AGENDA_NA_REDE, INFO_REDES, REDES, REDIRECT_PUBLICAR, REDIRECT_TIKTOK, type BoardPinterest, type EnvioRede, type EstadoRede, type InfoVideo, type OpcoesRede, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
+import { AGENDA_NA_REDE, INFO_REDES, REDES, REDIRECT_PUBLICAR, REDIRECT_TIKTOK, type BoardPinterest, type EnvioRede, type EstadoRede, type InfoVideo, type OpcoesRede, type Publicacao, type Rede, type TextoRede, type ThumbRef } from '../../shared/publicar'
+import { CartaoThumb } from './ThumbPublicar'
 import './publicar.css'
 
 /** Elite Ecosystem, Conteúdo → Publicar: arrasta um vídeo e publica em YouTube, TikTok, Instagram, Facebook, LinkedIn e Pinterest. */
@@ -8,7 +9,7 @@ import './publicar.css'
 const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 const ICONE: Record<Rede, string> = { youtube: '▶', tiktok: '♪', instagram: '◎', facebook: 'f', linkedin: 'in', pinterest: 'P' }
 const COR_ICONE: Record<Rede, string> = { youtube: '#ff0033', tiktok: '#111', instagram: 'linear-gradient(45deg,#f58529,#dd2a7b,#8134af)', facebook: '#1877f2', linkedin: '#0a66c2', pinterest: '#e60023' }
-const NOME_ESTADO: Record<EnvioRede['estado'], string> = { fila: 'Em fila', agendado: 'Agendado', na_rede: 'Agendado na rede', a_enviar: 'A enviar', a_processar: 'A processar', publicado: 'Publicado', erro: 'Erro' }
+const NOME_ESTADO: Record<EnvioRede['estado'], string> = { fila: 'Em fila', agendado: 'Agendado', na_rede: 'Agendado na rede', na_nuvem: 'Agendado na nuvem', a_enviar: 'A enviar', a_processar: 'A processar', publicado: 'Publicado', erro: 'Erro' }
 const tamanho = (b: number): string => (b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`)
 const dataCurta = (iso: string): string => new Date(iso.includes('T') ? iso : `${iso.replace(' ', 'T')}Z`).toLocaleString('pt-PT', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
@@ -41,6 +42,7 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
   const [aFazer, setAFazer] = useState<'adaptar' | 'enviar' | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
+  const [thumb, setThumb] = useState<ThumbRef | null>(null)
 
   const carregar = useCallback(async () => {
     const [r, h] = await Promise.all([window.api.publicar.redes(), window.api.publicar.historico()])
@@ -67,6 +69,7 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
       const v = await f()
       if (v) {
         setVideo(v)
+        setThumb(null)
         setAtual(null)
       }
     } catch (e) {
@@ -106,7 +109,7 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
     setInfo(null)
     try {
       const textos = Object.fromEntries(escolhidas.map((r) => [r, textoDe(r)])) as Partial<Record<Rede, TextoRede>>
-      const p = await window.api.publicar.enviar({ caminho: video.caminho, redes: escolhidas, textos, opcoes, agendadoPara: agendar && quando ? new Date(quando).toISOString() : null })
+      const p = await window.api.publicar.enviar({ caminho: video.caminho, redes: escolhidas, textos, opcoes, agendadoPara: agendar && quando ? new Date(quando).toISOString() : null, thumb })
       setHistorico((h) => [p, ...h.filter((x) => x.id !== p.id)])
       setAtual(p.id)
       if (agendar && quando) setInfo(`Agendado para ${dataCurta(new Date(quando).toISOString())}. YouTube e Facebook agendam do lado deles; as outras redes saem deste PC (tem de estar ligado a essa hora). Vê tudo em Ligações → Agendamento.`)
@@ -178,6 +181,7 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
               <button type="button" className="pub-link" onClick={() => void abrirVideo(() => window.api.publicar.escolherVideo())}>Trocar vídeo</button>
             </div>
           )}
+          {video && <CartaoThumb video={video} escolhida={thumb} onEscolher={setThumb} />}
 
           <label className="pub-lbl" htmlFor="pub-titulo">Título (YouTube, Facebook, LinkedIn)</label>
           <input id="pub-titulo" className="inp" maxLength={300} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Moradia T4 em Cascais com vista mar — visita completa" />
@@ -348,6 +352,10 @@ function OpcoesPinterest({ o, set }: { o: OpcoesRede; set: (f: (o: OpcoesRede) =
 export function AgendamentoPublicar() {
   const [lista, setLista] = useState<Publicacao[]>([])
   const [arranque, setArranque] = useState<boolean | null>(null)
+  const [nuvem, setNuvem] = useState<{ ligado: boolean; ok: boolean; erro?: string } | null>(null)
+  useEffect(() => {
+    window.api.publicar.nuvem().then(setNuvem).catch(() => setNuvem(null))
+  }, [])
   const [aMudar, setAMudar] = useState<number | null>(null)
   const [nova, setNova] = useState('')
   const [erro, setErro] = useState<string | null>(null)
@@ -384,11 +392,17 @@ export function AgendamentoPublicar() {
       <p className="mut" style={{ margin: 0 }}>
         Agenda em Conteúdo → Publicar (botão "Agendar"). <b>YouTube</b> e <b>Facebook</b> agendam do lado deles: saem à hora mesmo com o PC desligado.
         Instagram, TikTok, LinkedIn e Pinterest não deixam agendar pela API: saem deste PC à hora marcada, por isso o PC tem de estar ligado.
+        {nuvem?.ligado && <> Com o agendador na nuvem, <b>Instagram</b> e <b>LinkedIn</b> também saem com o PC desligado.</>}
       </p>
+      {nuvem && (
+        <p className="small" style={{ margin: 0 }}>
+          Agendador na nuvem: {!nuvem.ligado ? <span className="mut">não configurado</span> : nuvem.ok ? <span className="pub-st ok">● ligado</span> : <span className="err">○ sem resposta{nuvem.erro ? ` (${nuvem.erro})` : ''}</span>}
+        </p>
+      )}
       <div className="pub-agenda-redes">
         {REDES.map((r) => (
           <span key={r} className={`pill ${AGENDA_NA_REDE.includes(r) ? 'ok' : 'mute'}`} title={AGENDA_NA_REDE.includes(r) ? 'Agenda na rede' : 'Agenda neste PC'}>
-            {INFO_REDES[r].nome} · {AGENDA_NA_REDE.includes(r) ? 'na rede' : 'no PC'}
+            {INFO_REDES[r].nome} · {AGENDA_NA_REDE.includes(r) ? 'na rede' : nuvem?.ok && (r === 'instagram' || r === 'linkedin') ? 'na nuvem' : 'no PC'}
           </span>
         ))}
       </div>
@@ -399,15 +413,15 @@ export function AgendamentoPublicar() {
 
       {!lista.length && <p className="mut small" style={{ margin: 0 }}>Nada agendado.</p>}
       {lista.map((p) => {
-        const naFila = p.envios.some((e) => e.estado === 'agendado')
+        const naFila = p.envios.some((e) => e.estado === 'agendado' || e.estado === 'na_nuvem')
         const naRede = p.envios.filter((e) => e.estado === 'na_rede')
         return (
           <div key={p.id} className="chave-linha pub-lk">
             <div>
               <b>{p.agendadoPara ? dataCurta(p.agendadoPara) : '—'}</b> <span className="mut small">{p.ficheiro}</span>
               <div className="pub-pills">
-                {p.envios.filter((e) => e.estado === 'agendado' || e.estado === 'na_rede').map((e) => (
-                  <span key={e.rede} className={`pub-pill ${e.estado}`}>{INFO_REDES[e.rede].nome} · {e.estado === 'na_rede' ? 'na rede' : 'no PC'}</span>
+                {p.envios.filter((e) => e.estado === 'agendado' || e.estado === 'na_rede' || e.estado === 'na_nuvem').map((e) => (
+                  <span key={e.rede} className={`pub-pill ${e.estado}`}>{INFO_REDES[e.rede].nome} · {e.estado === 'na_rede' ? 'na rede' : e.estado === 'na_nuvem' ? 'na nuvem' : 'no PC'}</span>
                 ))}
               </div>
               {naRede.length > 0 && <div className="mut small">Para mudar ou cancelar {naRede.map((e) => INFO_REDES[e.rede].nome).join(' e ')}, faz na própria rede (YouTube Studio / Meta Business Suite).</div>}

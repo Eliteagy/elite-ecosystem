@@ -18,6 +18,8 @@ export interface PedidoGemini {
   pesquisaGoogle?: boolean
   temperatura?: number
   timeoutMs?: number
+  /** Imagens (JPEG/PNG em base64) enviadas antes do texto: visão do Gemini. */
+  imagens?: Array<{ mime: string; base64: string }>
 }
 
 export class ErroGemini extends Error {
@@ -38,7 +40,7 @@ export async function gerarGemini(p: PedidoGemini): Promise<string> {
   const t = setTimeout(() => ctrl.abort(), p.timeoutMs ?? 75_000)
   try {
     const corpo: Record<string, unknown> = {
-      contents: [{ role: 'user', parts: [{ text: p.prompt }] }],
+      contents: [{ role: 'user', parts: [...(p.imagens ?? []).map((i) => ({ inlineData: { mimeType: i.mime, data: i.base64 } })), { text: p.prompt }] }],
       generationConfig: {
         temperature: p.temperatura ?? 0.9,
         maxOutputTokens: 8192,

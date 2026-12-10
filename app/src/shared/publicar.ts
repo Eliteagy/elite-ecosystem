@@ -87,10 +87,37 @@ export interface PedidoPublicar {
   opcoes: OpcoesRede
   /** ISO; null = já. */
   agendadoPara: string | null
+  /** Thumbnail escolhida (gerada pela app); sem ela, cada rede usa a capa automática. */
+  thumb?: ThumbRef | null
 }
 
-/** agendado = espera na fila da app; na_rede = enviado e agendado do lado da rede (YouTube, Facebook). */
-export type EstadoEnvio = 'fila' | 'agendado' | 'na_rede' | 'a_enviar' | 'a_processar' | 'publicado' | 'erro'
+/** Uma proposta de thumbnail gerada a partir do vídeo (frame real + título). */
+export interface ThumbProposta {
+  id: string
+  titulo: string
+  /** Palavras do título a dourado. */
+  destaque: string
+  /** Segundo do vídeo de onde vem o frame (também vai como capa no TikTok/Instagram). */
+  tempoSeg: number
+  porque: string
+  /** Pré-visualizações (data: URL JPEG). */
+  img16x9: string
+  img9x16: string
+}
+
+export interface LoteThumbs {
+  lote: string
+  propostas: ThumbProposta[]
+}
+
+/** Referência a uma proposta guardada no main (o renderer nunca passa caminhos de imagens). */
+export interface ThumbRef {
+  lote: string
+  id: string
+}
+
+/** agendado = espera na fila da app; na_rede = enviado e agendado do lado da rede (YouTube, Facebook); na_nuvem = no agendador na nuvem (Instagram, LinkedIn). */
+export type EstadoEnvio = 'fila' | 'agendado' | 'na_rede' | 'na_nuvem' | 'a_enviar' | 'a_processar' | 'publicado' | 'erro'
 
 export interface EnvioRede {
   rede: Rede
@@ -144,7 +171,15 @@ export interface ApiPublicar {
     /** Arrancar com o Windows, escondida, para a fila sair à hora certa. */
     arranque(): Promise<boolean>
     definirArranque(ligado: boolean): Promise<boolean>
+    /** Agendador na nuvem: configurado? responde? */
+    nuvem(): Promise<{ ligado: boolean; ok: boolean; erro?: string }>
     historico(): Promise<Publicacao[]>
+    /** Vê o vídeo (frames + áudio) com o Gemini e devolve 3 propostas de thumbnail (16:9 e 9:16). */
+    gerarThumbs(caminho: string): Promise<LoteThumbs>
+    /** Volta a compor uma proposta com outro título/destaque. */
+    recomporThumb(ref: ThumbRef, titulo: string, destaque: string): Promise<ThumbProposta>
+    /** Copia as imagens da proposta para a pasta do vídeo; devolve os caminhos. */
+    guardarThumb(ref: ThumbRef, caminhoVideo: string): Promise<string[]>
     abrirLink(url: string): Promise<void>
     aoEvento(cb: (e: EventoPublicar) => void): () => void
   }

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './styles.css'
 import './cristal.css'
 import './mac.css'
+import './ia.css'
 import { aplicarAparencia } from './aparencia'
 import { App } from './App'
 

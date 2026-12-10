@@ -39,7 +39,7 @@ export const DIC = {
   'nav.iaFluxo': { pt: 'Fluxo IA', en: 'AI flow' },
   'nav.iaWhatsapp': { pt: 'WhatsApp Pro', en: 'WhatsApp Pro' },
   'nav.iaAutomacoes': { pt: 'Fluxos n8n', en: 'n8n flows' },
-  'nav.iaPredio': { pt: 'Prédio 3D', en: '3D building' },
+  'nav.iaPredio': { pt: 'Agent Floor', en: 'Agent Floor' },
   'sec.library': { pt: 'Biblioteca', en: 'Library' },
   'nav.review': { pt: 'Validar', en: 'Review' },
   'nav.ads': { pt: 'Anúncios', en: 'Ads' },

@@ -68,9 +68,9 @@ export function Create(p: PropsCreate) {
     if (p.nicho) return p.nicho
     const n = new Map<string, number>()
     for (const c of seeds.ativos) n.set(c.nicho, (n.get(c.nicho) ?? 0) + 1)
-    return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'geral'
+    return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? (p.espacoNome.trim() || 'geral')
   })()
-  const exemplo = (m: Modelo) => exemploDe(m, seeds.ativos, seeds.outros, nichoAtivo)
+  const exemplo = (m: Modelo) => exemploDe(m, seeds.ativos, seeds.outros, nichoAtivo, p.espacoNome)
   const abrirModelo = (m: Modelo): void => {
     const e = exemplo(m)
     setIni({ modeloId: m.id, formato: e.formato, campos: e.campos, criativo: null, nicho: e.nicho })
@@ -188,7 +188,7 @@ function Editor({ inicial, espacoId, espacoNome, nicho, onMudou, onReview, onTro
     return () => ro.disconnect()
   }, [])
   useEffect(() => {
-    void window.api.criativos.frases().then(setFrases)
+    void window.api.criativos.frases(espacoId).then(setFrases)
     void window.api.criativos.listarFotos().then(setFotosLista)
   }, [])
   useEffect(() => {
@@ -467,7 +467,7 @@ function Editor({ inicial, espacoId, espacoNome, nicho, onMudou, onReview, onTro
     if (nichoBase) return nichoBase
     const n = new Map<string, number>()
     for (const c of lista) n.set(c.nicho, (n.get(c.nicho) ?? 0) + 1)
-    return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'geral'
+    return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? (espacoNome.trim() || 'geral')
   }
   const guardar = async (): Promise<Criativo> => {
     let r: Criativo

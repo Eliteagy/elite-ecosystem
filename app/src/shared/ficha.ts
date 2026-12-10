@@ -56,3 +56,24 @@ export function fichaParaTexto(f: Ficha): string {
   const ls = CAMPOS_FICHA.filter((c) => f[c].trim() !== '').map((c) => `- ${ROTULO_PROMPT[c]}: ${f[c].trim().replace(/\n+/g, ' / ')}`)
   return ls.length ? `Ficha do negócio (filled in by the owner, treat as ground truth):\n${ls.join('\n')}` : ''
 }
+
+/**
+ * Frases para o editor de anuncios tiradas da ficha (texto que o dono escreveu): o que esta entre aspas em
+ * qualquer campo, e as frases de Resultado, Diferenca, Dor e Oferta. Nunca Proibido, Provas, Tom ou dados
+ * internos (preco, publico, destino, objetivo, orcamento, links, visual).
+ */
+export function frasesDaFicha(f: Ficha): string[] {
+  const out: string[] = []
+  const por = (x: string): void => {
+    const t = x.replace(/\s+/g, ' ').trim().replace(/[.;:]$/, '')
+    if (t.length >= 6 && t.length <= 160 && !out.includes(t)) out.push(t)
+  }
+  for (const c of CAMPOS_FICHA) {
+    if (c === 'proibido') continue
+    for (const m of (f[c] ?? '').matchAll(/[“"]([^”"\n]{6,})[”"]/g)) por(m[1] as string)
+  }
+  for (const c of ['resultado', 'diferenca', 'dor', 'oferta'] as const) {
+    for (const linha of (f[c] ?? '').split(/\n+/)) for (const frase of linha.split(/(?<=[.!?])\s+/)) if (!/[“"]/.test(frase)) por(frase)
+  }
+  return out.slice(0, 40)
+}

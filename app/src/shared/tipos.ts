@@ -392,7 +392,7 @@ export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPubl
     meusTemplates(espacoId: number): Promise<MeuTemplate[]>
     guardarMeuTemplate(t: EntradaMeuTemplate): Promise<MeuTemplate>
     /** Frases aprovadas do dono (E1/E2 de copy-dono.md). */
-    frases(): Promise<string[]>
+    frases(espacoId?: number): Promise<string[]>
     /** Fotos (ou video -> 6 fotogramas) para imgs/<espaco>/uploads/. */
     upload(espacoNome: string, ficheiros: FicheiroUpload[]): Promise<ResultadoUpload>
   }

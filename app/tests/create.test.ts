@@ -208,8 +208,36 @@ describe('Create: exemplo e fotos por espaco', () => {
       expect(texto, m.id).toBe(true)
     }
   })
+  it('um template aberto noutro espaco traz o nome desse espaco, nunca o da demo, nem o nicho da demo', () => {
+    const repo = new SqliteRepo(':memory:')
+    repo.migrar()
+    repo.semear()
+    const lr = repo.listarEspacos().find((e) => e.nome === 'Espaço Exemplo')!
+    const outros = repo.listarCriativos(lr.id)
+    for (const m of MODELOS) {
+      const e = exemploDe(m, [], outros, 'Elite Agency', 'Elite Agency')
+      expect(e.nicho, m.id).toBe('Elite Agency')
+      const tudo = JSON.stringify(e.campos)
+      expect(tudo, m.id).not.toMatch(/Espa[çc]o (Exemplo|Pessoal|Segundo|Terceiro)|Neg[óo]cio Exemplo/)
+    }
+  })
   it('fotos por defeito: uploads/ do espaco + fotos do nicho; sem 1..15.jpeg nem outros nichos', () => {
     const todas = ['1.jpeg', '15.jpeg', 'codex/vet-1.png', 'codex/vet-2.png', 'codex/fisio-1.png', 'codex/ginasio-2.png', 'espaco-exemplo/uploads/a.jpg', 'espaco-terceiro/uploads/b.jpg']
     expect(fotosDoEspaco(todas, 'Espaço Exemplo', 'vet')).toEqual(['codex/vet-1.png', 'codex/vet-2.png', 'espaco-exemplo/uploads/a.jpg'])
+  })
+})
+
+describe('Create: frases da ficha da marca', () => {
+  it('tira as frases entre aspas e as de Resultado/Diferenca/Dor/Oferta, nunca Proibido', async () => {
+    const { frasesDaFicha, fichaVazia } = await import('../src/shared/ficha')
+    const f = fichaVazia()
+    f.objecoes = '"Não tenho tempo para gravar" → o guião é nosso.'
+    f.resultado = 'Uma marca pessoal que a zona reconhece. Agenda cheia de avaliações.'
+    f.proibido = '"Resultados garantidos"'
+    const out = frasesDaFicha(f)
+    expect(out).toContain('Não tenho tempo para gravar')
+    expect(out).toContain('Uma marca pessoal que a zona reconhece')
+    expect(out).toContain('Agenda cheia de avaliações')
+    expect(out.join(' ')).not.toMatch(/garantidos/)
   })
 })

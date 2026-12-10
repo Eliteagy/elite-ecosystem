@@ -399,6 +399,7 @@ const postTweet: Modelo = {
     ...campoFoto('avatar', 'Avatar (foto ou logo; vazio = monograma LR)'),
     { id: 'nome', tipo: 'texto', rotulo: 'Nome', max: 30 },
     { id: 'handle', tipo: 'texto', rotulo: '@ (sem o @)', max: 24 },
+    { id: 'marca', tipo: 'texto', rotulo: 'Marca (sem foto de avatar)', max: 30, padrao: 'Espaço Exemplo' },
     { id: 'texto', tipo: 'texto-rico', rotulo: 'Texto (paragrafos curtos)', max: 420, linhas: 8 },
     { id: 'data', tipo: 'texto', rotulo: 'Hora (sem data)', max: 12 },
     campoAcento('verde'),
@@ -422,7 +423,7 @@ const postTweet: Modelo = {
 `
     const paras = txt(c, 'texto').split(/\n+/).filter(Boolean).map((p) => `<p>${rico(p)}</p>`).join('')
     // sem foto de avatar: marca LR (monograma + nome da marca); nome de pessoa so com foto real
-    const nome = x.fotos[txt(c, 'avatar')] ? txt(c, 'nome') : 'Espaço Exemplo'
+    const nome = x.fotos[txt(c, 'avatar')] ? txt(c, 'nome') : txt(c, 'marca') || 'Espaço Exemplo'
     const corpo = `<div class="card"><div class="hd">${avatar(c, x)}<div><div class="nm" data-box>${esc(nome)}</div><div class="hn" data-box>@${esc(txt(c, 'handle'))}</div></div></div><div class="tx" data-box>${paras}</div>${D('dt', esc(txt(c, 'data')))}</div>`
     return pagina('post-tweet', x, css, corpo, '', `--ac:${acento(c)};--fs:${story ? 'calc(var(--u)*5)' : 'calc(var(--u)*4.8)'}`)
   },

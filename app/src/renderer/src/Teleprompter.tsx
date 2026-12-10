@@ -71,7 +71,7 @@ export function Teleprompter({
   const atual = slides[idx]
   const pecasChecklist = useMemo(() => [...new Set(slides.map((s) => s.peca))], [slides])
   const codigoAtual =
-    modoLista === 'variante' ? `${script.ganchos[gancho]?.id ?? '–'} · ${script.corpos[corpo]?.id ?? '–'} · ${script.ctas[cta]?.id ?? '–'}` : 'Recording checklist'
+    modoLista === 'variante' ? `${script.ganchos[gancho]?.id ?? '–'} · ${script.corpos[corpo]?.id ?? '–'} · ${script.ctas[cta]?.id ?? '–'}` : 'Lista para gravar'
 
   const sair = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
@@ -195,8 +195,8 @@ export function Teleprompter({
       <div className="tp-top">
         {modoLista === 'variante' ? (
           <span className="tp-groups">
-            {grupo('Hook', script.ganchos.map((g) => g.id), gancho, setGancho)}
-            {grupo('Body', script.corpos.map((b) => b.id), corpo, setCorpo)}
+            {grupo('Gancho', script.ganchos.map((g) => g.id), gancho, setGancho)}
+            {grupo('Corpo', script.corpos.map((b) => b.id), corpo, setCorpo)}
             {grupo('CTA', script.ctas.map((c) => c.id), cta, setCta)}
           </span>
         ) : (
@@ -210,7 +210,7 @@ export function Teleprompter({
         )}
         <span className="tp-count num" aria-live="polite">
           <span className="tp-code">{codigoAtual}</span>
-          {modo === 'slides' ? `${total === 0 ? 0 : idx + 1} / ${total}` : pausa ? 'Paused' : `Scrolling · ${vel} px/s`}
+          {modo === 'slides' ? `${total === 0 ? 0 : idx + 1} / ${total}` : pausa ? 'Em pausa' : `A rolar · ${vel} px/s`}
         </span>
       </div>
 
@@ -224,9 +224,9 @@ export function Teleprompter({
             </>
           ) : (
             <>
-              <div className="tp-label">Recording checklist</div>
+              <div className="tp-label">Lista para gravar</div>
               <p className="tp-text" style={estiloTexto}>
-                {modoLista === 'checklist' ? 'Everything under test is recorded.' : 'This script has no lines yet.'}
+                {modoLista === 'checklist' ? 'Tudo o que está em teste já foi gravado.' : 'Este guião ainda não tem falas.'}
               </p>
             </>
           )}
@@ -247,8 +247,8 @@ export function Teleprompter({
 
       <div className="tp-keys" aria-hidden="true">
         {modo === 'slides'
-          ? `→ / Space next · ← back · ${modoLista === 'variante' ? '1–9 hook · B body · C CTA · ' : ''}L checklist · + / − size · M mirror · N notes · S scroll · Esc exit`
-          : 'Space pause · ↑ / ↓ speed · L checklist · + / − size · M mirror · N notes · S slides · Esc exit'}
+          ? `→ / Espaço seguinte · ← anterior · ${modoLista === 'variante' ? '1–9 gancho · B corpo · C CTA · ' : ''}L lista · + / − tamanho · M espelho · N notas · S rolar · Esc sair`
+          : 'Espaço pausa · ↑ / ↓ velocidade · L lista · + / − tamanho · M espelho · N notas · S slides · Esc sair'}
       </div>
     </div>
   )

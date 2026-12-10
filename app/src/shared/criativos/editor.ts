@@ -212,9 +212,24 @@ export function fotosDoEspaco(todas: string[], espacoNome: string, nicho: string
   })
 }
 
-/** Melhor exemplo de um modelo: seed do nicho no espaco activo > seed do espaco > seed de outro espaco > defaults. */
-export function exemploDe<C extends { modelo: string; nicho: string; formato: FormatoCriativo; campos: CamposCriativo }>(m: Modelo, ativos: C[], outros: C[], nicho: string): { campos: CamposCriativo; formato: FormatoCriativo; nicho: string } {
-  const pick = [...ativos.filter((c) => c.modelo === m.id && c.nicho === nicho), ...ativos.filter((c) => c.modelo === m.id), ...outros.filter((c) => c.modelo === m.id)][0]
-  if (pick) return { campos: { ...camposPorOmissao(m), ...pick.campos }, formato: pick.formato, nicho: pick.nicho }
-  return { campos: camposPorOmissao(m), formato: m.formatos[0] as FormatoCriativo, nicho }
+/** Nomes de demonstracao que vem nas seeds e nos defaults dos templates. */
+const MARCA_DEMO = /Espa[çc]o (?:Exemplo|Pessoal|Segundo|Terceiro)|Neg[óo]cio Exemplo/g
+
+/** Troca os nomes de demonstracao pelo nome do espaco activo, em todos os campos de texto e listas. */
+export function comMarca(campos: CamposCriativo, marca: string | undefined): CamposCriativo {
+  const nome = marca?.trim()
+  if (!nome) return campos
+  const troca = (v: string): string => v.replace(MARCA_DEMO, nome)
+  return Object.fromEntries(Object.entries(campos).map(([k, v]) => [k, typeof v === 'string' ? troca(v) : Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? troca(x) : x)) : v])) as CamposCriativo
+}
+
+/**
+ * Melhor exemplo de um modelo: seed do nicho no espaco activo > seed do espaco > seed de outro espaco > defaults.
+ * Com `marca`, os nomes de demonstracao passam a ser o nome do espaco; uma seed de outro espaco nao traz o nicho dele.
+ */
+export function exemploDe<C extends { modelo: string; nicho: string; formato: FormatoCriativo; campos: CamposCriativo }>(m: Modelo, ativos: C[], outros: C[], nicho: string, marca?: string): { campos: CamposCriativo; formato: FormatoCriativo; nicho: string } {
+  const doEspaco = [...ativos.filter((c) => c.modelo === m.id && c.nicho === nicho), ...ativos.filter((c) => c.modelo === m.id)][0]
+  const pick = doEspaco ?? outros.find((c) => c.modelo === m.id)
+  if (pick) return { campos: comMarca({ ...camposPorOmissao(m), ...pick.campos }, marca), formato: pick.formato, nicho: doEspaco ? pick.nicho : nicho }
+  return { campos: comMarca(camposPorOmissao(m), marca), formato: m.formatos[0] as FormatoCriativo, nicho }
 }

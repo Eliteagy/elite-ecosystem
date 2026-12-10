@@ -301,7 +301,7 @@ const api: ApiAdscale = {
     versoes: (id) => ipcRenderer.invoke('criativos:versoes', id),
     meusTemplates: (espacoId) => ipcRenderer.invoke('criativos:meusTemplates', espacoId),
     guardarMeuTemplate: (t) => ipcRenderer.invoke('criativos:guardarMeuTemplate', t),
-    frases: () => ipcRenderer.invoke('criativos:frases'),
+    frases: (espacoId?: number) => ipcRenderer.invoke('criativos:frases', espacoId),
     upload: (espacoNome, ficheiros) => ipcRenderer.invoke('criativos:upload', espacoNome, ficheiros),
   },
   biblioteca: {

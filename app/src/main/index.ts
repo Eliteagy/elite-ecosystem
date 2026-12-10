@@ -30,7 +30,7 @@ import { criarAbrirLoopback } from './meta/login-loopback'
 import type { ResultadoLogin } from '../shared/meta'
 import { fetcherFixture } from './meta/fixtures'
 import { ServicoSpy } from './spy/servico'
-import { fichaParaTexto } from '../shared/ficha'
+import { fichaParaTexto, frasesDaFicha } from '../shared/ficha'
 import { criarHandlerGanchos, gerarViaFila, N_MAX, TIPO_TAREFA_GANCHOS } from './ganchos'
 import { registarElite } from './elite/servico'
 import { ORIGENS_IA, PARTICOES_IA, registarIA, webviewIAPermitido } from './elite/ia'
@@ -323,12 +323,15 @@ void app.whenReady().then(() => {
     if (!t || typeof t.espacoId !== 'number' || typeof t.nome !== 'string' || !t.nome.trim() || typeof t.modelo !== 'string' || (t.formato !== 'feed' && t.formato !== 'story') || typeof t.campos !== 'object' || t.campos === null) throw new Error('invalid template')
     return repo.guardarMeuTemplate({ ...t, nome: t.nome.trim().slice(0, 80) })
   })
-  ipcMain.handle('criativos:frases', () => {
+  ipcMain.handle('criativos:frases', (_e, espacoId: unknown) => {
+    let dono: string[] = []
     try {
-      return frasesDono(readFileSync(join(cerebro, 'conhecimento', 'copy-dono.md'), 'utf8'))
+      dono = frasesDono(readFileSync(join(cerebro, 'conhecimento', 'copy-dono.md'), 'utf8'))
     } catch {
-      return []
+      dono = []
     }
+    const ficha = typeof espacoId === 'number' && Number.isInteger(espacoId) && espacoId > 0 ? frasesDaFicha(repo.lerFicha(espacoId)) : []
+    return [...new Set([...dono, ...ficha])]
   })
   ipcMain.handle('criativos:upload', async (_e, espacoNome: unknown, ficheiros: unknown) => {
     if (typeof espacoNome !== 'string' || !Array.isArray(ficheiros)) throw new Error('invalid upload')

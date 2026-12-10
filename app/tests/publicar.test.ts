@@ -371,7 +371,6 @@ describe('publicar — serviço (fila, agendamento, cofre)', () => {
     chamar('publicar:enviar', { caminho: v, redes: ['instagram', 'linkedin'], textos: {}, opcoes: {}, agendadoPara: quando })
     await new Promise((r) => setTimeout(r, 30))
     let h = (await chamar('publicar:historico')) as Array<{ envios: Array<{ rede: string; estado: string; link: string | null; erro: string | null }> }>
-    console.log('DBG', JSON.stringify(h[0]!.envios), pedidos.map((p) => p.url))
     expect(h[0]!.envios.map((e) => e.estado)).toEqual(['na_nuvem', 'na_nuvem'])
     const criar = pedidos.find((p) => p.url.endsWith('/tarefas'))!
     expect(JSON.parse(String(criar.init!.body)).tarefas.map((t: { id: string }) => t.id)).toEqual(['abc123-p1-instagram', 'abc123-p1-linkedin'])

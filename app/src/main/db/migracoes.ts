@@ -754,4 +754,24 @@ ALTER TABLE publicacao_rede_v2 RENAME TO publicacao_rede;
 CREATE INDEX IF NOT EXISTS idx_publicacao_rede_estado ON publicacao_rede(estado);
 `,
   },
+  {
+    // Publicar: estado 'na_nuvem' (Instagram/LinkedIn entregues ao agendador na nuvem). O CHECK muda: tabela refeita.
+    versao: 22,
+    nome: 'publicar_na_nuvem',
+    sql: `
+CREATE TABLE publicacao_rede_v3 (
+  publicacao_id INTEGER NOT NULL REFERENCES publicacao(id) ON DELETE CASCADE,
+  rede TEXT NOT NULL CHECK (rede IN ('youtube','tiktok','instagram','facebook','linkedin','pinterest')),
+  estado TEXT NOT NULL CHECK (estado IN ('fila','agendado','na_rede','na_nuvem','a_enviar','a_processar','publicado','erro')),
+  progresso INTEGER NOT NULL DEFAULT 0,
+  link TEXT,
+  erro TEXT,
+  PRIMARY KEY (publicacao_id, rede)
+);
+INSERT INTO publicacao_rede_v3 SELECT publicacao_id, rede, estado, progresso, link, erro FROM publicacao_rede;
+DROP TABLE publicacao_rede;
+ALTER TABLE publicacao_rede_v3 RENAME TO publicacao_rede;
+CREATE INDEX IF NOT EXISTS idx_publicacao_rede_estado ON publicacao_rede(estado);
+`,
+  },
 ]

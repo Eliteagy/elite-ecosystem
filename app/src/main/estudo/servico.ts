@@ -169,6 +169,8 @@ async function comCadeia(fn: (m: string) => Promise<string>): Promise<string> {
     }
   }
   if (ultimo instanceof ErroGemini && ultimo.estado === 429) throw new QuotaEsgotada('Quota do Gemini esgotada; volto a tentar daqui a pouco.')
+  // 503 em todos os modelos = Gemini sobrecarregado: o vídeo fica na fila e o estudo espera, como na quota
+  if (ultimo instanceof ErroGemini && ultimo.estado === 503) throw new QuotaEsgotada('O Gemini está sobrecarregado; volto a tentar daqui a pouco.')
   throw ultimo instanceof Error ? ultimo : new Error('O Gemini não respondeu.')
 }
 
@@ -598,7 +600,7 @@ export function registarEstudo(d: DepsEstudo): { arrancar(): void } {
   return {
     arrancar(): void {
       // erros de rede de sessões anteriores voltam à fila
-      db.prepare("UPDATE estudo_video SET estado = 'fila', erro = NULL WHERE estado = 'erro' AND (erro LIKE '%fetch failed%' OR erro LIKE '%demorou demasiado%' OR erro LIKE '%Falha de rede%')").run()
+      db.prepare("UPDATE estudo_video SET estado = 'fila', erro = NULL WHERE estado = 'erro' AND (erro LIKE '%fetch failed%' OR erro LIKE '%demorou demasiado%' OR erro LIKE '%Falha de rede%' OR erro LIKE '%high demand%' OR erro LIKE '%sobrecarregado%')").run()
       // depois do arranque, para não pesar na abertura; depois volta a ver a cada 10 min (análises novas entram sozinhas)
       setTimeout(() => void ciclo(), 20_000)
       setInterval(() => void ciclo(), 10 * 60_000)

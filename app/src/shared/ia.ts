@@ -115,3 +115,29 @@ export interface ApiIA {
   guiaAbrir(id: string, alvo: AlvoGuia): Promise<unknown>
   agentes(): Promise<AgenteAtivo[]>
 }
+
+// ── Skills (11/12/2026): biblioteca pública do skills.sh, só para procurar e ler ───────────────
+export interface SkillCatalogo {
+  /** dono/repo/skill, como no skills.sh */
+  id: string
+  source: string
+  skillId: string
+  name: string
+  installs: number
+  oficial: boolean
+  /** já existe em ~/.claude/skills (mesmo nome) */
+  instalada: boolean
+}
+export interface DetalheSkill {
+  id: string
+  descricao: string
+  /** texto do SKILL.md sem o cabeçalho (pode vir vazio se o repo tiver outra estrutura) */
+  corpo: string
+  urlSkillsSh: string
+  urlGithub: string
+  comando: string
+}
+export interface ApiSkills {
+  procurar(q: string): Promise<SkillCatalogo[]>
+  detalhe(id: string): Promise<DetalheSkill>
+}

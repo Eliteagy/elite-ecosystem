@@ -34,6 +34,7 @@ import { fichaParaTexto, frasesDaFicha } from '../shared/ficha'
 import { criarHandlerGanchos, gerarViaFila, N_MAX, TIPO_TAREFA_GANCHOS } from './ganchos'
 import { registarElite } from './elite/servico'
 import { ORIGENS_IA, PARTICOES_IA, registarIA, webviewIAPermitido } from './elite/ia'
+import { registarSkills } from './elite/skills'
 import { dataUriDe, registarConteudo } from './conteudo/servico'
 import { registarPesquisa } from './pesquisa/servico'
 import { registarReverse, RepoReverse } from './reverse/servico'
@@ -590,6 +591,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     pastaCrm: process.env.ELITE_CRM_DIR ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'CRM', 'dashboard'),
   })
   // Área IA: as ferramentas do Agent Floor (Comando, 4 IAs, Guia, Fluxo IA, WhatsApp Pro, Automações).
+  registarSkills(ipcMain)
   registarIA(ipcMain, process.env.AGENT_FLOOR_DIR ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'Apollo OB Memoria', 'agent-floor'))
   // A CRM só arranca quando a janela abre (no arranque escondido com o Windows não faz falta).
   app.on('before-quit', () => elite.desligarCrm())

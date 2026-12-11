@@ -34,6 +34,7 @@ export const DIC = {
   'bloco.agencia': { pt: 'Agência', en: 'Agency' },
   'bloco.ia': { pt: 'Inteligência artificial', en: 'Artificial intelligence' },
   'nav.iaRotinas': { pt: 'Rotinas 24h', en: '24h routines' },
+  'nav.iaSkills': { pt: 'Skills', en: 'Skills' },
   'nav.iaComando': { pt: 'Comando', en: 'Command' },
   'nav.iaTres': { pt: '4 IAs', en: '4 AIs' },
   'nav.iaGuia': { pt: 'Guia', en: 'Guide' },

@@ -92,3 +92,40 @@
 .ia-rot-hist { margin-top: 28px; }
 .ia-rot-hist h2 { font-size: 15px; margin: 0 0 10px; }
 .ia-rot-hist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+
+/* ── Skills: biblioteca pública (11/12/2026) ─────────────────────────────── */
+.ia-sk{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;height:100%;min-height:0}
+.ia-sk.com-painel{grid-template-columns:minmax(0,1fr) minmax(320px,420px)}
+.ia-sk-main{min-width:0;overflow:auto}
+.ia-sk-hero{max-width:720px;margin:28px auto 20px;text-align:center}
+.ia-sk-hero h1{margin:0 0 6px;font-size:30px;font-weight:600;letter-spacing:-.01em}
+.ia-sk-busca{display:flex;align-items:center;gap:10px;margin-top:18px;padding:0 16px;height:52px;border-radius:99px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--muted);transition:border-color .2s,box-shadow .2s}
+.ia-sk-busca:focus-within{border-color:var(--muted);box-shadow:0 0 0 4px rgb(255 255 255 / .04)}
+.ia-sk-busca input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--fg)}
+.ia-sk-busca input::-webkit-search-cancel-button{display:none}
+.ia-sk-limpar{display:grid;place-items:center;width:28px;height:28px;border-radius:99px;border:0;background:none;color:var(--muted)}
+.ia-sk-limpar:hover{background:var(--surface);color:var(--fg)}
+.ia-sk-cats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.ia-sk-cats .chip{cursor:pointer;padding:5px 11px;font-size:12.5px}
+.ia-sk-cats .chip:hover{color:var(--fg);border-color:var(--muted)}
+.ia-sk-conta{min-height:18px;margin:0 0 10px}
+.ia-sk-grelha{list-style:none;margin:0;padding:0 0 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;transition:opacity .2s}
+.ia-sk-grelha.a-carregar{opacity:.55}
+.ia-sk-cartao{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;height:100%;min-height:104px;padding:14px 15px;text-align:left;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);transition:border-color .15s,transform .15s,background .15s}
+.ia-sk-cartao:hover{border-color:var(--muted);transform:translateY(-1px)}
+.ia-sk-cartao.on{border-color:var(--signal);background:var(--surface-2)}
+.ia-sk-cartao.esq{animation:ia-sk-pulso 1.2s ease-in-out infinite alternate}
+@keyframes ia-sk-pulso{from{opacity:.35}to{opacity:.8}}
+.ia-sk-nome{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.ia-sk-repo{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.ia-sk-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:auto;padding-top:8px;font-size:11.5px;color:var(--fg-soft)}
+.ia-sk-vazio{max-width:520px;margin:40px auto;text-align:center}
+.ia-sk-painel{min-height:0;overflow:auto;padding:18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);position:sticky;top:0;align-self:stretch}
+.ia-sk-painel-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ia-sk-painel-h h2{margin:0 0 3px;font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.ia-sk-desc{font-size:13.5px;line-height:1.55;margin:14px 0}
+.ia-sk-acoes{display:flex;flex-wrap:wrap;gap:6px}
+.ia-sk-acoes a{text-decoration:none;color:var(--fg)}
+.ia-sk-cmd{display:block;margin:10px 0 14px;padding:8px 10px;border-radius:8px;background:#000;border:1px solid var(--line);font-size:11.5px;color:var(--fg-soft);overflow-wrap:anywhere}
+.ia-sk-md{font-size:13px;line-height:1.55;border-top:1px solid var(--line);padding-top:12px}
+@media (prefers-reduced-motion:reduce){.ia-sk-cartao,.ia-sk-cartao.esq{transition:none;animation:none}}

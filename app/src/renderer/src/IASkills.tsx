@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { BadgeCheck, Check, Copy, ExternalLink, FolderGit2, Search, X } from 'lucide-react'
-import type { DetalheSkill, SkillCatalogo } from '../../shared/ia'
+import { BadgeCheck, Check, Copy, Download, ExternalLink, FolderGit2, Loader2, Search, ShieldAlert, X } from 'lucide-react'
+import type { DetalheSkill, PreparacaoSkill, SkillCatalogo } from '../../shared/ia'
 import { MarkdownSeguro } from './MarkdownSeguro'
 
 /**
@@ -30,6 +30,25 @@ export function IASkills() {
   const [detErro, setDetErro] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
   const pedido = useRef(0)
+  // Instalar: preparar (descarrega para a memória e verifica) → confirmação → instalar
+  const [conf, setConf] = useState<{ s: SkillCatalogo; prep: PreparacaoSkill | null; erro: string | null; aInstalar: boolean; feito: string[] | null } | null>(null)
+  const [instaladas, setInstaladas] = useState<Set<string>>(new Set())
+  const jaTem = (s: SkillCatalogo): boolean => s.instalada || instaladas.has(s.id)
+
+  const pedirInstalar = (s: SkillCatalogo): void => {
+    setConf({ s, prep: null, erro: null, aInstalar: false, feito: null })
+    window.api.skills.preparar(s.id)
+      .then((prep) => setConf((c) => (c && c.s.id === s.id ? { ...c, prep } : c)))
+      .catch((x) => setConf((c) => (c && c.s.id === s.id ? { ...c, erro: msg(x) } : c)))
+  }
+  const confirmarInstalar = (): void => {
+    if (!conf?.prep || conf.prep.bloqueio) return
+    const s = conf.s
+    setConf({ ...conf, aInstalar: true, erro: null })
+    window.api.skills.instalar(s.id)
+      .then((r) => { setInstaladas((m) => new Set(m).add(s.id)); setConf((c) => (c ? { ...c, aInstalar: false, feito: r.destinos } : c)) })
+      .catch((x) => setConf((c) => (c ? { ...c, aInstalar: false, erro: msg(x) } : c)))
+  }
 
   const procurar = (texto: string): void => {
     const n = ++pedido.current
@@ -69,7 +88,7 @@ export function IASkills() {
   }, [aberta])
 
   useEffect(() => {
-    const k = (e: KeyboardEvent): void => { if (e.key === 'Escape') setAberta(null) }
+    const k = (e: KeyboardEvent): void => { if (e.key === 'Escape') { setConf((c) => (c?.aInstalar ? c : null)); setAberta(null) } }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
   }, [])
@@ -122,7 +141,10 @@ export function IASkills() {
         {res && res.length > 0 && (
           <ul className={`ia-sk-grelha ${aCarregar ? 'a-carregar' : ''}`}>
             {res.map((s) => (
-              <li key={s.id}>
+              <li key={s.id} className="ia-sk-li">
+                {jaTem(s)
+                  ? <span className="ia-sk-inst feita" title="Já instalada"><Check size={13} /></span>
+                  : <button type="button" className="ia-sk-inst" title={`Instalar ${s.name}`} aria-label={`Instalar ${s.name}`} onClick={() => pedirInstalar(s)}><Download size={13} /> Instalar</button>}
                 <button type="button" className={`ia-sk-cartao ${aberta?.id === s.id ? 'on' : ''}`} onClick={() => setAberta(s)}>
                   <span className="ia-sk-nome">{s.name}</span>
                   <span className="ia-sk-repo">{s.source}</span>
@@ -130,7 +152,7 @@ export function IASkills() {
                     <span>{fmt.format(s.installs)} instalações</span>
                     {s.oficial && <span className="pill ok"><BadgeCheck size={11} /> Oficial</span>}
                     {s.installs < 100 && <span className="pill warn">Pouco usada</span>}
-                    {s.instalada && <span className="pill info"><Check size={11} /> Já tens</span>}
+                    {jaTem(s) && <span className="pill info"><Check size={11} /> Já tens</span>}
                   </span>
                 </button>
               </li>
@@ -138,6 +160,49 @@ export function IASkills() {
           </ul>
         )}
       </div>
+
+      {conf && (
+        <div className="ia-sk-modal-fundo" onClick={() => !conf.aInstalar && setConf(null)}>
+          <div className="ia-sk-modal" role="dialog" aria-modal="true" aria-label={`Instalar ${conf.s.name}`} onClick={(e) => e.stopPropagation()}>
+            <h2>Instalar {conf.s.name}</h2>
+            <p className="mut">{conf.s.source} · {fmt.format(conf.s.installs)} instalações{conf.s.oficial ? ' · autor oficial' : ''}</p>
+            {conf.feito ? (
+              <>
+                <p className="ia-sk-ok"><Check size={15} /> Instalada. Fica disponível na próxima sessão do Claude Code.</p>
+                <ul className="ia-sk-dest">{conf.feito.map((d) => <li key={d}>{d}</li>)}</ul>
+                <div className="ia-sk-modal-b"><button type="button" className="btn pri" onClick={() => setConf(null)}>Fechar</button></div>
+              </>
+            ) : !conf.prep && !conf.erro ? (
+              <p className="mut ia-sk-prep"><Loader2 size={14} className="gira" /> A descarregar e a verificar os ficheiros…</p>
+            ) : (
+              <>
+                {conf.erro && <p className="err" role="alert">{conf.erro}</p>}
+                {conf.prep && (
+                  <>
+                    {conf.prep.bloqueio && <p className="err" role="alert"><ShieldAlert size={14} /> {conf.prep.bloqueio}</p>}
+                    {conf.prep.avisos.length > 0 && (
+                      <div className="ia-sk-avisos">
+                        <p><ShieldAlert size={14} /> Rever antes de instalar:</p>
+                        <ul>{conf.prep.avisos.map((a) => <li key={a}>{a}</li>)}</ul>
+                      </div>
+                    )}
+                    {!conf.prep.bloqueio && conf.prep.avisos.length === 0 && <p className="ia-sk-ok"><Check size={14} /> Sem nada suspeito: só texto e instruções.</p>}
+                    <p className="mut">{conf.prep.ficheiros.length} ficheiros · {(conf.prep.bytes / 1024).toFixed(0)} KB. Vai para:</p>
+                    <ul className="ia-sk-dest">{conf.prep.destinos.map((d) => <li key={d}>{d}</li>)}</ul>
+                    <details className="ia-sk-fich"><summary>Ver ficheiros</summary><ul>{conf.prep.ficheiros.map((f) => <li key={f.caminho}>{f.caminho}</li>)}</ul></details>
+                  </>
+                )}
+                <div className="ia-sk-modal-b">
+                  <button type="button" className="btn" disabled={conf.aInstalar} onClick={() => setConf(null)}>Cancelar</button>
+                  <button type="button" className="btn pri" disabled={!conf.prep || !!conf.prep.bloqueio || conf.aInstalar} onClick={confirmarInstalar}>
+                    {conf.aInstalar ? <Loader2 size={14} className="gira" /> : <Download size={14} />} Instalar
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {aberta && (
         <aside className="ia-sk-painel" aria-label={`Skill ${aberta.name}`}>
@@ -154,6 +219,9 @@ export function IASkills() {
             <>
               {det.descricao && <p className="ia-sk-desc">{det.descricao}</p>}
               <div className="ia-sk-acoes">
+                {jaTem(aberta)
+                  ? <span className="pill info"><Check size={11} /> Já instalada</span>
+                  : <button type="button" className="btn sm pri" onClick={() => pedirInstalar(aberta)}><Download size={13} /> Instalar</button>}
                 <a className="btn sm" href={det.urlSkillsSh} target="_blank" rel="noreferrer"><ExternalLink size={13} /> skills.sh</a>
                 <a className="btn sm" href={det.urlGithub} target="_blank" rel="noreferrer"><FolderGit2 size={13} /> GitHub</a>
                 <button type="button" className="btn sm" onClick={() => copiar(det.comando)}>{copiado ? <Check size={13} /> : <Copy size={13} />} {copiado ? 'Copiado' : 'Copiar comando'}</button>

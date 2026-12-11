@@ -140,4 +140,18 @@ export interface DetalheSkill {
 export interface ApiSkills {
   procurar(q: string): Promise<SkillCatalogo[]>
   detalhe(id: string): Promise<DetalheSkill>
+  preparar(id: string): Promise<PreparacaoSkill>
+  instalar(id: string): Promise<{ ok: true; destinos: string[] }>
+}
+
+export interface PreparacaoSkill {
+  id: string
+  nome: string
+  ficheiros: Array<{ caminho: string; bytes: number }>
+  bytes: number
+  /** coisas a rever antes de instalar (scripts, comandos de rede, apagar ficheiros…) */
+  avisos: string[]
+  /** razão para não deixar instalar (binários, já existe, demasiado grande) */
+  bloqueio: string | null
+  destinos: string[]
 }

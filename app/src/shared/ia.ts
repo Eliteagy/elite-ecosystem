@@ -44,6 +44,9 @@ export interface EstadoComando {
   workers: TrabalhadorIA[]
 }
 
+/** url/local/repo/folder abrem no Brave ou no Explorador; app arranca o programa; chat abre o Claude Code na pasta. */
+export type AlvoGuia = 'url' | 'local' | 'repo' | 'folder' | 'app' | 'chat'
+
 export interface ProjetoGuia {
   id: string
   name: string
@@ -56,6 +59,8 @@ export interface ProjetoGuia {
   notes: string
   folder: string
   folderName: string
+  /** Como abrir o programa: ficheiro de arranque na pasta ou "npm:<script>"; vazio = sem botão Abrir app. */
+  start: string
 }
 
 export interface AgenteAtivo {
@@ -107,6 +112,6 @@ export interface ApiIA {
   transcrever(audioBase64: string): Promise<{ text: string }>
   escolherAnexos(tipo: 'pasta' | 'ficheiro'): Promise<string[]>
   guia(): Promise<{ projects: ProjetoGuia[] }>
-  guiaAbrir(id: string, alvo: 'url' | 'local' | 'repo' | 'folder'): Promise<unknown>
+  guiaAbrir(id: string, alvo: AlvoGuia): Promise<unknown>
   agentes(): Promise<AgenteAtivo[]>
 }

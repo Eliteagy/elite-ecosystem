@@ -99,7 +99,7 @@ export function registarIA(ipcMain: IpcMain, pastaAgentFloor: string): void {
   })
   ipcMain.handle('ia:guia', () => af('/guide'))
   ipcMain.handle('ia:guiaAbrir', (_e, id: unknown, alvo: unknown) => {
-    if (alvo !== 'url' && alvo !== 'local' && alvo !== 'repo' && alvo !== 'folder') throw new Error('invalid target')
+    if (typeof alvo !== 'string' || !['url', 'local', 'repo', 'folder', 'app', 'chat'].includes(alvo)) throw new Error('invalid target')
     return af('/guide/open', { id: txt(id, 120), target: alvo })
   })
   ipcMain.handle('ia:agentes', () => agentesAtivos())

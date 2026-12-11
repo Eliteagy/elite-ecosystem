@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ExternalLink, FolderOpen, GitBranch, Monitor, Search } from 'lucide-react'
-import type { ProjetoGuia } from '../../shared/ia'
+import { AppWindow, ExternalLink, FolderOpen, GitBranch, MessageSquareCode, Monitor, Search } from 'lucide-react'
+import type { AlvoGuia, ProjetoGuia } from '../../shared/ia'
 
 /**
  * Elite Ecosystem, IA → Guia (fase 2, 10/12/2026). Todos os sites, apps e vídeos da agência
@@ -37,8 +37,8 @@ export function IAGuia() {
   }, [q])
   const lista = (projetos ?? []).filter((p) => (sep === 'all' || p.type === sep) && coincide(p))
 
-  const abrir = (p: ProjetoGuia, alvo: 'url' | 'local' | 'repo' | 'folder'): void => {
-    setNota(`A abrir ${p.name}…`)
+  const abrir = (p: ProjetoGuia, alvo: AlvoGuia): void => {
+    setNota(alvo === 'chat' ? `A abrir o Claude Code na pasta de ${p.name}…` : alvo === 'app' ? `A arrancar ${p.name}…` : `A abrir ${p.name}…`)
     window.api.ia.guiaAbrir(p.id, alvo).catch((x) => setNota(msg(x)))
   }
 
@@ -47,7 +47,7 @@ export function IAGuia() {
       <header className="tend-h">
         <div>
           <h1>Guia</h1>
-          <p className="mut">Todos os sites, apps e vídeos em que a agência está a trabalhar. Abre o site, a versão local, a pasta ou o GitHub.</p>
+          <p className="mut">Todos os sites, apps e vídeos em que a agência está a trabalhar. Abre a app ou o site, ou abre o chat (Claude Code) na pasta para o alterar.</p>
         </div>
       </header>
       <div className="ia-guia-barra">
@@ -71,8 +71,10 @@ export function IAGuia() {
             {p.client && <p className="mut small">{p.client}</p>}
             {p.notes && <p className="ia-notas">{p.notes}</p>}
             <div className="ia-proj-acts">
-              {p.url && <button type="button" className="btn pri sm" onClick={() => abrir(p, 'url')}><ExternalLink size={13} /> Abrir site</button>}
-              {p.local && <button type="button" className={`btn sm ${p.url ? '' : 'pri'}`} onClick={() => abrir(p, 'local')}><Monitor size={13} /> {p.url ? 'Local' : 'Abrir local'}</button>}
+              {p.start && <button type="button" className="btn pri sm" onClick={() => abrir(p, 'app')}><AppWindow size={13} /> Abrir app</button>}
+              {p.url && <button type="button" className={`btn sm ${p.start ? '' : 'pri'}`} onClick={() => abrir(p, 'url')}><ExternalLink size={13} /> Abrir site</button>}
+              {p.local && !p.start && <button type="button" className={`btn sm ${p.url ? '' : 'pri'}`} onClick={() => abrir(p, 'local')}><Monitor size={13} /> {p.url ? 'Local' : 'Abrir local'}</button>}
+              {p.folder && <button type="button" className="btn sm" title="Abre o Claude Code na pasta, para alterar os ficheiros" onClick={() => abrir(p, 'chat')}><MessageSquareCode size={13} /> Chat</button>}
               {p.folder && <button type="button" className="btn sm" onClick={() => abrir(p, 'folder')}><FolderOpen size={13} /> Pasta</button>}
               {p.repo && <button type="button" className="btn sm" onClick={() => abrir(p, 'repo')}><GitBranch size={13} /> GitHub</button>}
             </div>

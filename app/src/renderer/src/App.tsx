@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Bot, Building2, Headphones, ChevronsLeft, ChevronsRight, ChevronsUpDown, ChartColumn, Check, CircleUserRound, ClipboardCheck, Clock, FileText, Flame, Link2, LayoutGrid, Megaphone, PanelsTopLeft, PenLine, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Users, Wallet, Zap, CalendarDays, GalleryHorizontal, Globe, Library, MailCheck, ScanSearch, Clapperboard, Upload, Download as DownloadIco, ListChecks, Film, Columns3, Compass, Workflow, MessageCircle, Cpu, Box } from 'lucide-react'
+import { Bot, Building2, Headphones, ChevronsLeft, ChevronsRight, ChevronsUpDown, ChartColumn, Check, CircleUserRound, ClipboardCheck, Clock, FileText, Flame, Link2, LayoutGrid, Megaphone, PanelsTopLeft, PenLine, Plus, Search, Settings as SettingsIcon, Sparkles, Trophy, Users, Wallet, Zap, CalendarDays, GalleryHorizontal, Globe, Library, MailCheck, ScanSearch, Clapperboard, Upload, Download as DownloadIco, ListChecks, Film, Columns3, Compass, Workflow, MessageCircle, Cpu, Box, GraduationCap } from 'lucide-react'
 import type { Criativo, EstadoValidacao, Espaco, LinhaPlacar, Marca, MeuTemplate } from '../../shared/tipos'
 import { Settings } from './Settings'
 import { Copiloto } from './Copiloto'
@@ -23,6 +23,7 @@ import { Carrosseis } from './Carrosseis'
 import { Pesquisa } from './Pesquisa'
 import { EngenhariaReversa } from './EngenhariaReversa'
 import { BibliotecaReverse } from './BibliotecaReverse'
+import { Estudo } from './Estudo'
 import { Storyboard } from './Storyboard'
 import { VerificarEmails } from './VerificarEmails'
 import { Viral } from './Viral'
@@ -36,7 +37,7 @@ import { IARotinas } from './IARotinas'
 import { Semana } from './Semana'
 import type { Tendencia } from '../../shared/elite'
 
-type Tela = 'review' | 'campaigns' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'hooks' | 'strategies' | 'carousels' | 'research' | 'reverse' | 'reverseLib' | 'storyboard' | 'emails' | 'crm' | 'agents' | 'clientContent' | 'publish' | 'download' | 'week' | 'iaComando' | 'iaTres' | 'iaGuia' | 'iaFluxo' | 'iaWhatsapp' | 'iaAutomacoes' | 'iaRotinas' | 'iaPredio'
+type Tela = 'review' | 'campaigns' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'hooks' | 'strategies' | 'carousels' | 'research' | 'reverse' | 'reverseLib' | 'storyboard' | 'study' | 'emails' | 'crm' | 'agents' | 'clientContent' | 'publish' | 'download' | 'week' | 'iaComando' | 'iaTres' | 'iaGuia' | 'iaFluxo' | 'iaWhatsapp' | 'iaAutomacoes' | 'iaRotinas' | 'iaPredio'
 type EspacoComMarcas = Espaco & { marcas: Marca[] }
 
 const LOGOS: Record<string, string> = { 'Elite Agency': golfista }
@@ -44,12 +45,12 @@ const CAMPS_VAZIOS: Record<string, string[]> = { 'Espaço Terceiro': ['Student f
 const ICO: Record<string, ReactNode> = {
   review: <ClipboardCheck />, campaigns: <Megaphone />, ads: <LayoutGrid />, performance: <ChartColumn />, create: <Plus />, scripts: <FileText />,
   templates: <PanelsTopLeft />, winners: <Trophy />, spy: <Search />, brand: <Clock />, costs: <Wallet />, links: <Link2 />, settings: <SettingsIcon />,
-  trends: <Flame />, viral: <PenLine />, hooks: <Zap />, strategies: <CalendarDays />, carousels: <GalleryHorizontal />, research: <Globe />, reverse: <ScanSearch />, reverseLib: <Library />, storyboard: <Film />, emails: <MailCheck />, crm: <Users />, agents: <Bot />, clientContent: <Clapperboard />, publish: <Upload />, download: <DownloadIco />, week: <ListChecks />,
+  trends: <Flame />, viral: <PenLine />, hooks: <Zap />, strategies: <CalendarDays />, carousels: <GalleryHorizontal />, research: <Globe />, reverse: <ScanSearch />, reverseLib: <Library />, storyboard: <Film />, study: <GraduationCap />, emails: <MailCheck />, crm: <Users />, agents: <Bot />, clientContent: <Clapperboard />, publish: <Upload />, download: <DownloadIco />, week: <ListChecks />,
   iaComando: <Bot />, iaTres: <Columns3 />, iaGuia: <Compass />, iaFluxo: <Workflow />, iaWhatsapp: <MessageCircle />, iaAutomacoes: <Zap />, iaRotinas: <Clock />, iaPredio: <Box />,
 }
 const NAME_KEY: Record<Tela, string> = {
   review: 'nav.review', campaigns: 'nav.campaigns', ads: 'nav.ads', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
-  trends: 'nav.trends', viral: 'nav.viral', hooks: 'nav.hooks', strategies: 'nav.strategies', carousels: 'nav.carousels', research: 'nav.research', reverse: 'nav.reverse', reverseLib: 'nav.reverseLib', storyboard: 'nav.storyboard', emails: 'nav.emails', crm: 'nav.crm', agents: 'nav.agents', clientContent: 'nav.clientContent', publish: 'nav.publish', download: 'nav.download', week: 'nav.week',
+  trends: 'nav.trends', viral: 'nav.viral', hooks: 'nav.hooks', strategies: 'nav.strategies', carousels: 'nav.carousels', research: 'nav.research', reverse: 'nav.reverse', reverseLib: 'nav.reverseLib', storyboard: 'nav.storyboard', study: 'nav.study', emails: 'nav.emails', crm: 'nav.crm', agents: 'nav.agents', clientContent: 'nav.clientContent', publish: 'nav.publish', download: 'nav.download', week: 'nav.week',
   iaComando: 'nav.iaComando', iaTres: 'nav.iaTres', iaGuia: 'nav.iaGuia', iaFluxo: 'nav.iaFluxo', iaWhatsapp: 'nav.iaWhatsapp', iaAutomacoes: 'nav.iaAutomacoes', iaRotinas: 'nav.iaRotinas', iaPredio: 'nav.iaPredio',
 }
 // Navegação em dois níveis (opção D, 24/11): o menu principal mostra as 4 áreas com nome; o menu ao lado só as telas da área escolhida.
@@ -58,7 +59,7 @@ type Area = 'conteudo' | 'reverse' | 'agencia' | 'anuncios' | 'ias' | 'automacoe
 type Bloco = 'agencia' | 'ia' | 'conta'
 const AREAS: { id: Area; label: string; ico: ReactNode; telas: Tela[]; bloco: Bloco }[] = [
   { id: 'conteudo', label: 'sec.content', ico: <Flame />, telas: ['trends', 'viral', 'hooks', 'strategies', 'carousels', 'publish', 'download', 'research', 'clientContent'], bloco: 'agencia' },
-  { id: 'reverse', label: 'sec.reverse', ico: <ScanSearch />, telas: ['reverse', 'storyboard', 'reverseLib'], bloco: 'agencia' },
+  { id: 'reverse', label: 'sec.reverse', ico: <ScanSearch />, telas: ['reverse', 'storyboard', 'reverseLib', 'study'], bloco: 'agencia' },
   { id: 'agencia', label: 'sec.agency', ico: <Building2 />, telas: ['week', 'crm', 'emails', 'agents'], bloco: 'agencia' },
   { id: 'anuncios', label: 'sec.ads', ico: <Megaphone />, telas: ['campaigns', 'ads', 'review', 'performance', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs'], bloco: 'agencia' },
   // 10/12/2026: as ferramentas de IA do Agent Floor (o servidor dele continua em fundo, na bandeja).
@@ -439,6 +440,7 @@ function Shell() {
           {tela === 'reverse' && <EngenhariaReversa onBiblioteca={() => ir('reverseLib')} onStoryboard={(id) => { setSbAnalise(id); ir('storyboard') }} />}
           {tela === 'storyboard' && <Storyboard analiseInicial={sbAnalise} onConsumido={sbConsumido} onRelatorio={() => ir('reverse')} onGuiao={(tema, contexto) => { setTendencia({ id: `sb-${Date.now()}`, fonte: 'web', titulo: tema, meta: contexto, geo: 'PT' }); ir('viral') }} />}
           {tela === 'reverseLib' && <BibliotecaReverse onIrAnalisar={() => ir('reverse')} />}
+          {tela === 'study' && <Estudo />}
           {tela === 'week' && <Semana onLigacoes={() => ir('links')} />}
           {tela === 'crm' && <Crm />}
           {tela === 'clientContent' && <Crm caminho="/conteudos" descricao="Conteúdos dos clientes (vêm da CRM)." />}

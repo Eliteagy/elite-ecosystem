@@ -774,4 +774,46 @@ ALTER TABLE publicacao_rede_v3 RENAME TO publicacao_rede;
 CREATE INDEX IF NOT EXISTS idx_publicacao_rede_estado ON publicacao_rede(estado);
 `,
   },
+  {
+    // Engenharia reversa → Estudo: ficha por vídeo (Gemini) e padrões, lições e regras (Claude).
+    versao: 23,
+    nome: 'estudo_videos',
+    sql: `
+CREATE TABLE IF NOT EXISTS estudo_video (
+  analise_id INTEGER PRIMARY KEY REFERENCES reverse_analise(id) ON DELETE CASCADE,
+  estado TEXT NOT NULL CHECK (estado IN ('fila','pronto','erro')),
+  dados TEXT,
+  tempos TEXT,
+  duracao REAL,
+  erro TEXT,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  acabado_em TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_estudo_video_estado ON estudo_video(estado);
+CREATE TABLE IF NOT EXISTS estudo_padrao (
+  id INTEGER PRIMARY KEY,
+  categoria TEXT NOT NULL CHECK (categoria IN ('ganchos','estrutura','ritmo','legendas','som','visual','cta')),
+  titulo TEXT NOT NULL,
+  como TEXT NOT NULL DEFAULT '',
+  frequencia INTEGER NOT NULL DEFAULT 0,
+  exemplos TEXT NOT NULL DEFAULT '[]',
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS estudo_licao (
+  id INTEGER PRIMARY KEY,
+  titulo TEXT NOT NULL,
+  porque TEXT NOT NULL DEFAULT '',
+  analise_id INTEGER,
+  segundo REAL,
+  aprendida INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS estudo_regra (
+  id INTEGER PRIMARY KEY,
+  texto TEXT NOT NULL,
+  alvo TEXT NOT NULL CHECK (alvo IN ('guioes','storyboard','criativos')),
+  ativa INTEGER NOT NULL DEFAULT 1,
+  suporte INTEGER NOT NULL DEFAULT 0
+);
+`,
+  },
 ]

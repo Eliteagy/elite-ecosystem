@@ -7,6 +7,7 @@ import type { EventoPublicar } from '../shared/publicar'
 import type { EventoDownload } from '../shared/descarregar'
 import type { EventoNotion } from '../shared/notion'
 import type { EventoStoryboard } from '../shared/storyboard'
+import type { EventoEstudo } from '../shared/estudo'
 
 const api: ApiAdscale = {
   spy: {
@@ -166,6 +167,26 @@ const api: ApiAdscale = {
       ipcRenderer.on('reverse:evento', h)
       return () => {
         ipcRenderer.removeListener('reverse:evento', h)
+      }
+    },
+  },
+  estudo: {
+    estado: () => ipcRenderer.invoke('estudo:estado'),
+    padroes: () => ipcRenderer.invoke('estudo:padroes'),
+    licoes: () => ipcRenderer.invoke('estudo:licoes'),
+    regras: () => ipcRenderer.invoke('estudo:regras'),
+    videos: () => ipcRenderer.invoke('estudo:videos'),
+    detalhe: (id) => ipcRenderer.invoke('estudo:detalhe', id),
+    pausar: (p) => ipcRenderer.invoke('estudo:pausar', p),
+    sintetizar: () => ipcRenderer.invoke('estudo:sintetizar'),
+    reestudar: (id) => ipcRenderer.invoke('estudo:reestudar', id),
+    marcarLicao: (id, v) => ipcRenderer.invoke('estudo:marcarLicao', id, v),
+    ativarRegra: (id, v) => ipcRenderer.invoke('estudo:ativarRegra', id, v),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoEstudo): void => cb(ev)
+      ipcRenderer.on('estudo:evento', h)
+      return () => {
+        ipcRenderer.removeListener('estudo:evento', h)
       }
     },
   },

@@ -4,6 +4,7 @@ import { codigoVariante } from '../../shared/scripts'
 import type { Filtro } from '../filtro'
 import { FRAMEWORKS, VOICE_EXAMPLES } from './frameworks'
 import { CADEIA_GUIOES, ErroGemini, gerarGemini, type SchemaGemini } from './gemini'
+import { padroesAprendidos } from '../estudo/servico'
 
 /**
  * Gerador de guiões virais (Elite Ecosystem). Escreve 3 conceitos com o Gemini, passa-os pelo filtro
@@ -189,7 +190,7 @@ PLATAFORMA: ${p.plataforma}
 DURAÇÃO: ${p.duracaoSeg} segundos
 OBJETIVO: ${OBJETIVO[p.objetivo]}
 NÍVEL DE CONSCIÊNCIA DO PÚBLICO: ${CONSCIENCIA[p.consciencia]}
-
+${padroesAprendidos('guioes') ? `\n${padroesAprendidos('guioes')}\n` : ''}
 Escreve 3 variantes, cada uma com um conceito e um ângulo diferentes.`
 
   let ultimoErro: unknown

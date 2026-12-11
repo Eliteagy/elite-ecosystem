@@ -1,4 +1,5 @@
 import type { ApiStoryboard } from './storyboard'
+import type { ApiEstudo } from './estudo'
 import type { ApiIA } from './ia'
 import type { Ficha } from './ficha'
 import type { ApiConteudo } from './conteudo'
@@ -277,7 +278,7 @@ export interface AnexoRec {
   caminho?: string
 }
 
-export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPublicar, ApiDescarregar, ApiNotion, ApiStoryboard {
+export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPublicar, ApiDescarregar, ApiNotion, ApiStoryboard, ApiEstudo {
   /** Área IA: Comando, 4 IAs, Guia e agentes ativos do Agent Floor (via main). */
   ia: ApiIA
   /** Elite Ecosystem: Tendências, Guiões virais (Gemini), CRM e Agent Floor. As chaves só entram; nunca voltam. */

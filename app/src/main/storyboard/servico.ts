@@ -29,6 +29,7 @@ import { CADEIA_GUIOES, ErroGemini, gerarGemini, MODELO_RAPIDO, type SchemaGemin
 import { SERVIDORES, VAULT } from '../agente/ferramentas'
 import { ClienteMcp } from '../agente/mcp-cliente'
 import { PASTA_ANALISES, slug } from '../reverse/servico'
+import { padroesAprendidos } from '../estudo/servico'
 
 export interface DepsStoryboard {
   ipcMain: IpcMain
@@ -486,7 +487,7 @@ export function registarStoryboard(d: DepsStoryboard): { ficheiroFrame(id: strin
     for (const p of ord) for (const f of p.frames) if (FRAME_OK.test(f) && existsSync(join(baseDir, f))) copyFileSync(join(baseDir, f), join(dir, f))
     passo(s, `O Gemini está a escrever a versão para ${s.para}`)
     const linhas = ord.map((p) => `P${p.n} [${NOME_BLOCO[p.bloco]}] ${(p.fim - p.inicio).toFixed(1)} s · ${[p.plano, p.movimento, p.luz, p.som].filter(Boolean).join(' · ')}${p.textoEcra ? ` · texto no ecrã: "${p.textoEcra}"` : ''}${p.fala ? ` · fala: "${p.fala}"` : ''}`)
-    const prompt = `PARA QUEM: ${s.para}\n${briefing ? `BRIEFING DO DONO: ${briefing}\n` : ''}\nSTORYBOARD DE REFERÊNCIA (${ord.length} planos, ${base.duracao.toFixed(1)} s):\n${linhas.join('\n')}\n\nDevolve exatamente ${ord.length} itens, n de 1 a ${ord.length}.`
+    const prompt = `PARA QUEM: ${s.para}\n${briefing ? `BRIEFING DO DONO: ${briefing}\n` : ''}\nSTORYBOARD DE REFERÊNCIA (${ord.length} planos, ${base.duracao.toFixed(1)} s):\n${linhas.join('\n')}${padroesAprendidos('storyboard') ? `\n\n${padroesAprendidos('storyboard')}` : ''}\n\nDevolve exatamente ${ord.length} itens, n de 1 a ${ord.length}.`
     const bruto = await comCadeia(CADEIA_GUIOES, (modelo) => gerarGemini({ chave, modelo, prompt, sistema: SISTEMA_ADAPTAR, schema: SCHEMA_ADAPTAR, temperatura: 0.8, timeoutMs: 150_000 }))
     const itens = JSON.parse(bruto) as Array<Record<string, unknown>>
     s.planos = ord.map((p, i) => {

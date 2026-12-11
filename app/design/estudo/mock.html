@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><title>Estudo (mock)</title>
+<style>
+:root{--bg:#000;--side:#0b0b0c;--panel:#050505;--raise:#111113;--raise2:#1a1a1d;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.13);
+--fg:#f2f2f4;--fg2:#c4c4c9;--fg3:#8e8e94;--acc:#d3a874;--font:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13.5px;height:900px;width:1440px;overflow:hidden;display:flex;gap:10px;padding:10px}
+.side{width:236px;background:var(--side);border:1px solid var(--line);border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:600;padding:6px 8px 14px;font-size:14px}
+.ws{border:1px solid var(--line2);border-radius:10px;padding:9px 10px;margin-bottom:12px;color:var(--fg2)}
+.it{padding:8px 10px;border-radius:9px;color:var(--fg2);display:flex;gap:10px;align-items:center}
+.it.on{background:var(--raise)}
+.sub{padding:7px 10px 7px 30px;border-radius:9px;color:var(--fg3);font-size:13px}
+.sub.on{background:rgba(211,168,116,.16);color:var(--fg);box-shadow:inset 0 0 0 1px rgba(211,168,116,.45)}
+.main{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.crumb{color:var(--fg3);padding:6px 8px}.crumb b{color:var(--fg);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;flex:1;padding:24px 26px;overflow:hidden}
+h1{font-size:24px;font-weight:500}
+.mut{color:var(--fg3);margin-top:6px}
+.prog{display:flex;align-items:center;gap:14px;margin:18px 0 16px;padding:12px 14px;background:var(--raise);border:1px solid var(--line);border-radius:12px}
+.bar{flex:1;height:6px;border-radius:4px;background:var(--raise2);overflow:hidden}.bar i{display:block;height:100%;width:28%;background:var(--acc)}
+.btn{border:1px solid var(--line2);background:transparent;color:var(--fg2);border-radius:9px;padding:6px 11px;font:inherit;font-size:12.5px}
+.btn.p{background:var(--acc);color:#1a1208;border-color:transparent;font-weight:600}
+.tabs{display:flex;gap:4px;background:var(--raise);border:1px solid var(--line);padding:3px;border-radius:10px;width:max-content}
+.tabs span{padding:6px 12px;border-radius:8px;color:var(--fg3);font-size:12.5px}.tabs span.on{background:var(--raise2);color:var(--fg)}
+.row{display:flex;justify-content:space-between;align-items:center;margin:16px 0 14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 11px;border-radius:20px;border:1px solid var(--line2);color:var(--fg3);font-size:12px}.chip.on{border-color:rgba(211,168,116,.6);color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pat{background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:16px}
+.cat{font-size:11px;letter-spacing:.08em;color:var(--acc);text-transform:uppercase;display:flex;justify-content:space-between}
+.cat em{font-style:normal;color:var(--fg3);letter-spacing:0;text-transform:none}
+.pat h3{font-size:15px;font-weight:500;margin:8px 0 6px}
+.pat p{color:var(--fg3);font-size:12.5px;line-height:1.45;min-height:36px}
+.th{display:flex;gap:6px;margin-top:12px}
+.th div{flex:1;aspect-ratio:9/12;border-radius:8px;background-size:cover;background-position:center;position:relative;border:1px solid var(--line)}
+.th div b{position:absolute;left:5px;bottom:5px;font-size:10.5px;font-weight:600;background:rgba(0,0,0,.7);padding:1px 5px;border-radius:5px}
+.freq{height:4px;border-radius:3px;background:var(--raise2);margin-top:12px;overflow:hidden}.freq i{display:block;height:100%;background:rgba(211,168,116,.7)}
+.note{position:absolute;right:24px;bottom:18px;color:var(--fg3);font-size:11.5px}
+</style></head><body>
+<aside class="side">
+  <div class="brand">Elite Ecosystem</div>
+  <div class="ws">Elite Agency</div>
+  <div class="it">Marketing</div>
+  <div class="it on">Engenharia reversa</div>
+  <div class="sub">Analisar</div><div class="sub">Storyboard</div><div class="sub">Biblioteca</div>
+  <div class="sub on">Estudo</div>
+  <div class="it">Agência</div><div class="it">Anúncios</div><div class="it">IA</div><div class="it">Conta</div>
+</aside>
+<main class="main">
+  <div class="crumb">Engenharia reversa / <b>Estudo</b></div>
+  <section class="card">
+    <h1>Estudo</h1>
+    <p class="mut">O que os vídeos que guardaste têm em comum. Gemini vê cada vídeo, Claude junta os padrões.</p>
+    <div class="prog"><span>Estudados <b>34</b> / 120</span><div class="bar"><i></i></div><span class="mut" style="margin:0">≈ 40 min · a estudar em segundo plano</span><button class="btn">Pausar</button><button class="btn p">Atualizar padrões</button></div>
+    <div class="row">
+      <div class="tabs"><span class="on">Padrões 18</span><span>Lições 24</span><span>Regras para a IA 9</span><span>Vídeos 120</span></div>
+      <div class="chips"><span class="chip on">Tudo</span><span class="chip">Ganchos</span><span class="chip">Estrutura</span><span class="chip">Ritmo e cortes</span><span class="chip">Legendas</span><span class="chip">Som e música</span><span class="chip">Visual e cor</span><span class="chip">CTA</span></div>
+    </div>
+    <div class="grid" id="g"></div>
+    <div class="note">Mock · textos e números de exemplo; no build vêm do estudo real</div>
+  </section>
+</main>
+<script>
+var P=[["Ganchos","Pergunta na cara nos 2 s","Olha para a câmara e faz a pergunta que o público já tem. Sem logótipo nem intro.",41,[1,6,2]],
+["Ritmo e cortes","Corte a cada 1,5–2 s no início","Os primeiros 8 s têm 4–6 cortes; depois abranda para respirar.",36,[3,4,5]],
+["Legendas","1–3 palavras, palavra-chave a cor","Legenda grande ao centro, uma palavra destacada na cor da marca.",52,[6,2,7]],
+["Estrutura","Problema → prova → passo → CTA","Blocos de 6–10 s; a prova é sempre um ecrã ou resultado real.",29,[8,9,10]],
+["Som e música","Batida entra no 1.º corte","Música baixa por baixo da voz, whoosh em cada troca de plano.",33,[2,3,1]],
+["CTA","Comentário com palavra-chave","“Comenta X e eu envio”: aparece no fim e escrito no ecrã.",18,[7,1,6]]];
+document.getElementById('g').innerHTML=P.map(function(p){return '<div class="pat"><div class="cat">'+p[0]+'<em>em '+p[3]+' de 120</em></div><h3>'+p[1]+'</h3><p>'+p[2]+'</p><div class="th">'+p[4].map(function(t,i){return '<div style="background-image:url(thumbs/t'+t+'.jpg)"><b>0:0'+(i*2+1)+'</b></div>'}).join('')+'</div><div class="freq"><i style="width:'+Math.round(p[3]/120*100)+'%"></i></div></div>'}).join('');
+</script>
+</body></html>

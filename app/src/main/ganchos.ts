@@ -2,6 +2,7 @@ import type { AvisoFiltro, CandidatoGancho, ErroMotor, NomeMotor, PedidoGanchos,
 import type { Filtro } from './filtro'
 import { correr, type DepsMotor } from './motor/motor'
 import { carregarPapel } from './motor/papeis'
+import { padroesAprendidos } from './estudo/servico'
 import type { Handler, Operario } from './operario/operario'
 
 export const PALAVRAS_MAX = 22
@@ -64,7 +65,7 @@ const avisoPalavras = (palavras: number): AvisoFiltro[] =>
 export async function gerarParaMotor(deps: DepsMotor, filtro: Filtro, p: PayloadGanchos): Promise<ResultadoMotorGanchos> {
   const n = Math.min(N_MAX, Math.max(1, Math.round(p.n) || 1))
   const papel = carregarPapel(deps.cerebro, 'ganchos')
-  const r = await correr({ motor: p.motor, papel: 'ganchos', prompt: montarPrompt({ ...p, n }), esquema: papel.esquema, systemPrompt: papel.systemPrompt }, deps)
+  const r = await correr({ motor: p.motor, papel: 'ganchos', prompt: [padroesAprendidos('criativos'), montarPrompt({ ...p, n })].filter(Boolean).join('\n\n'), esquema: papel.esquema, systemPrompt: papel.systemPrompt }, deps)
   const base = { ok: r.ok, motor: p.motor, erro: r.erro, ms: r.ms, custoUsd: r.custoUsd, tokens: r.tokens.total, alarmeCusto: r.alarmeCusto }
   if (!r.ok) return { ...base, recebidos: 0, duplicados: 0, aprovados: [], bloqueados: [] }
 

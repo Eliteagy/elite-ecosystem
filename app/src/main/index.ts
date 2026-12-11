@@ -38,6 +38,7 @@ import { dataUriDe, registarConteudo } from './conteudo/servico'
 import { registarPesquisa } from './pesquisa/servico'
 import { registarReverse, RepoReverse } from './reverse/servico'
 import { registarStoryboard } from './storyboard/servico'
+import { registarEstudo } from './estudo/servico'
 import { registarEmails } from './emails/servico'
 import { registarPublicar, validarVideo } from './publicar/servico'
 import { registarThumbnails } from './publicar/thumbnail'
@@ -673,6 +674,23 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     if (!f) return new Response('not found', { status: 404 })
     return net.fetch(pathToFileURL(f).toString())
   })
+
+  // ---- Engenharia reversa → Estudo (Gemini vê cada vídeo, Claude junta os padrões) ----
+  registarEstudo({
+    ipcMain,
+    db: repo.conexao,
+    pasta: join(dados, 'estudo'),
+    ffmpeg: FFMPEG,
+    chaveGemini: () => elite.chaveGemini(),
+    analises: () => repoRev.todas(),
+    claude: async ({ prompt, esquema, systemPrompt }) => {
+      const r = await correr({ motor: 'claude', papel: 'estudo', prompt, esquema, systemPrompt, timeoutMs: 15 * 60_000 }, deps)
+      return { ok: r.ok, saida: r.saida, erro: r.erro?.mensagem ?? null }
+    },
+    emitir: (e) => janela?.webContents.send('estudo:evento', e),
+    lerConfig: (c) => repo.lerConfig(c),
+    gravarConfig: (c, v) => repo.gravarConfig(c, v),
+  }).arrancar()
 
   protocol.handle('elite-rev', (req) => {
     const u = new URL(req.url)

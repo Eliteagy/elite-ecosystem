@@ -141,7 +141,50 @@ export interface ApiSkills {
   procurar(q: string): Promise<SkillCatalogo[]>
   detalhe(id: string): Promise<DetalheSkill>
   preparar(id: string): Promise<PreparacaoSkill>
-  instalar(id: string): Promise<{ ok: true; destinos: string[] }>
+  instalar(id: string, departamento: DepartamentoPredio): Promise<ResultadoInstalar>
+}
+
+/** Departamentos do prédio do Agent Floor (cada um tem um escritório "<Dept> Instaladas"). */
+export const DEPARTAMENTOS_PREDIO = [
+  { id: 'vendas', nome: 'Vendas' },
+  { id: 'edicao', nome: 'Edição de Vídeo' },
+  { id: 'social', nome: 'Redes Sociais' },
+  { id: 'ads', nome: 'Meta e Google Ads' },
+  { id: 'financas', nome: 'Finanças' },
+  { id: 'trading', nome: 'Trading' },
+  { id: 'prog', nome: 'Programação' },
+  { id: 'direcao', nome: 'Direção' },
+  { id: 'imob', nome: 'Imobiliário' },
+  { id: 'geral', nome: 'Geral' },
+] as const
+export type DepartamentoPredio = (typeof DEPARTAMENTOS_PREDIO)[number]['id']
+export const eDepartamentoPredio = (v: unknown): v is DepartamentoPredio => DEPARTAMENTOS_PREDIO.some((d) => d.id === v)
+
+// Ordem importa: o primeiro que bate ganha (ads antes de social, imobiliário antes de vendas).
+const PISTAS: Array<[DepartamentoPredio, RegExp]> = [
+  ['imob', /imobili|real.?estate|property|propert(y|ies)|listing|realtor|housing/i],
+  ['ads', /\bads?\b|advert|meta.?ads|google.?ads|ppc|paid|campaign|an[uú]ncio|tr[aá]fego/i],
+  ['edicao', /video|v[ií]deo|\bedit|remotion|ffmpeg|caption|legenda|\bmotion|animat|premiere|after.?effects|davinci|blender|\baudio|\bmusic|\bvoice|thumbnail|\bshorts?\b|\breels?\b/i],
+  ['social', /social|instagram|tiktok|linkedin|youtube|twitter|content|conte[uú]do|seo|newsletter|copywrit|hook|carousel|influenc/i],
+  ['vendas', /sales|vendas|lead|prospect|cold.?(email|call)|crm|outbound|pipeline|proposal|proposta|objec|deal|follow.?up/i],
+  ['financas', /financ|invoice|fatura|tax|fiscal|iva|accounting|contab|cash.?flow|pricing|budget/i],
+  ['trading', /trading|trade|stock|crypto|backtest|portfolio|invest|market.?data|candlestick/i],
+  ['prog', /code|coding|program|react|next\.?js|typescript|python|rust|\bgo\b|api|backend|frontend|database|sql|test|debug|security|deploy|git|docker|devops|refactor|lint/i],
+  ['direcao', /strategy|estrat[eé]g|ceo|leadership|okr|planning|plano|management|gest[aã]o|team|decision/i],
+]
+
+/** Departamento sugerido a partir do nome e da descrição da skill (o Gui pode trocar). */
+export function sugerirDepartamento(nome: string, descricao = ''): DepartamentoPredio {
+  const t = `${nome.replace(/[-_]+/g, ' ')} ${descricao}`
+  for (const [d, re] of PISTAS) if (re.test(t)) return d
+  return 'geral'
+}
+
+export interface ResultadoInstalar {
+  ok: true
+  destinos: string[]
+  /** sentada = já aparece no prédio; ja_estava = o prédio já a tinha; na_fila = o Agent Floor estava desligado, entra quando ligar */
+  predio: { estado: 'sentada' | 'ja_estava' | 'na_fila'; departamento: DepartamentoPredio; erro?: string }
 }
 
 export interface PreparacaoSkill {
@@ -154,4 +197,6 @@ export interface PreparacaoSkill {
   /** razão para não deixar instalar (binários, já existe, demasiado grande) */
   bloqueio: string | null
   destinos: string[]
+  /** departamento do prédio sugerido para esta skill */
+  departamento: DepartamentoPredio
 }

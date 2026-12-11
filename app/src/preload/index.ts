@@ -88,7 +88,7 @@ const api: ApiAdscale = {
     procurar: (q) => ipcRenderer.invoke('skills:procurar', q),
     detalhe: (id) => ipcRenderer.invoke('skills:detalhe', id),
     preparar: (id) => ipcRenderer.invoke('skills:preparar', id),
-    instalar: (id) => ipcRenderer.invoke('skills:instalar', id),
+    instalar: (id, departamento) => ipcRenderer.invoke('skills:instalar', id, departamento),
   },
   elite: {
     chaves: () => ipcRenderer.invoke('elite:chaves'),

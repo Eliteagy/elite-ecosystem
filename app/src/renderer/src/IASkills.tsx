@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { BadgeCheck, Check, Copy, Download, ExternalLink, FolderGit2, Loader2, Search, ShieldAlert, X } from 'lucide-react'
-import type { DetalheSkill, PreparacaoSkill, SkillCatalogo } from '../../shared/ia'
+import { BadgeCheck, Building2, Check, Copy, Download, ExternalLink, FolderGit2, Loader2, Search, ShieldAlert, X } from 'lucide-react'
+import { DEPARTAMENTOS_PREDIO } from '../../shared/ia'
+import type { DepartamentoPredio, DetalheSkill, PreparacaoSkill, ResultadoInstalar, SkillCatalogo } from '../../shared/ia'
 import { MarkdownSeguro } from './MarkdownSeguro'
 
 /**
@@ -17,6 +18,13 @@ const PARA_INGLES: Record<string, string> = {
 }
 const INICIO = ['marketing', 'design', 'video']
 const fmt = new Intl.NumberFormat('pt-PT', { notation: 'compact', maximumFractionDigits: 1 })
+const nomeDept = (id: DepartamentoPredio): string => DEPARTAMENTOS_PREDIO.find((d) => d.id === id)?.nome ?? id
+function textoPredio(p: ResultadoInstalar['predio']): string {
+  if (p.erro) return `O prédio não a aceitou: ${p.erro}`
+  if (p.estado === 'sentada') return `Já está no prédio: escritório ${nomeDept(p.departamento)} · Instaladas.`
+  if (p.estado === 'ja_estava') return 'O prédio já tinha esta skill num escritório.'
+  return `O Agent Floor está desligado: entra no escritório ${nomeDept(p.departamento)} · Instaladas quando ele ligar.`
+}
 const msg = (x: unknown): string => (x instanceof Error ? x.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(x))
 const traduzir = (q: string): string => q.trim().split(/\s+/).map((w) => PARA_INGLES[w.toLowerCase()] ?? w).join(' ')
 
@@ -31,12 +39,12 @@ export function IASkills() {
   const [copiado, setCopiado] = useState(false)
   const pedido = useRef(0)
   // Instalar: preparar (descarrega para a memória e verifica) → confirmação → instalar
-  const [conf, setConf] = useState<{ s: SkillCatalogo; prep: PreparacaoSkill | null; erro: string | null; aInstalar: boolean; feito: string[] | null } | null>(null)
+  const [conf, setConf] = useState<{ s: SkillCatalogo; prep: PreparacaoSkill | null; erro: string | null; aInstalar: boolean; feito: ResultadoInstalar | null; dept: DepartamentoPredio | null } | null>(null)
   const [instaladas, setInstaladas] = useState<Set<string>>(new Set())
   const jaTem = (s: SkillCatalogo): boolean => s.instalada || instaladas.has(s.id)
 
   const pedirInstalar = (s: SkillCatalogo): void => {
-    setConf({ s, prep: null, erro: null, aInstalar: false, feito: null })
+    setConf({ s, prep: null, erro: null, aInstalar: false, feito: null, dept: null })
     window.api.skills.preparar(s.id)
       .then((prep) => setConf((c) => (c && c.s.id === s.id ? { ...c, prep } : c)))
       .catch((x) => setConf((c) => (c && c.s.id === s.id ? { ...c, erro: msg(x) } : c)))
@@ -45,8 +53,8 @@ export function IASkills() {
     if (!conf?.prep || conf.prep.bloqueio) return
     const s = conf.s
     setConf({ ...conf, aInstalar: true, erro: null })
-    window.api.skills.instalar(s.id)
-      .then((r) => { setInstaladas((m) => new Set(m).add(s.id)); setConf((c) => (c ? { ...c, aInstalar: false, feito: r.destinos } : c)) })
+    window.api.skills.instalar(s.id, conf.dept ?? conf.prep?.departamento ?? 'geral')
+      .then((r) => { setInstaladas((m) => new Set(m).add(s.id)); setConf((c) => (c ? { ...c, aInstalar: false, feito: r } : c)) })
       .catch((x) => setConf((c) => (c ? { ...c, aInstalar: false, erro: msg(x) } : c)))
   }
 
@@ -169,7 +177,10 @@ export function IASkills() {
             {conf.feito ? (
               <>
                 <p className="ia-sk-ok"><Check size={15} /> Instalada. Fica disponível na próxima sessão do Claude Code.</p>
-                <ul className="ia-sk-dest">{conf.feito.map((d) => <li key={d}>{d}</li>)}</ul>
+                <p className={conf.feito.predio.erro ? 'err' : 'ia-sk-ok'}>
+                  <Building2 size={15} /> {textoPredio(conf.feito.predio)}
+                </p>
+                <ul className="ia-sk-dest">{conf.feito.destinos.map((d) => <li key={d}>{d}</li>)}</ul>
                 <div className="ia-sk-modal-b"><button type="button" className="btn pri" onClick={() => setConf(null)}>Fechar</button></div>
               </>
             ) : !conf.prep && !conf.erro ? (
@@ -189,6 +200,15 @@ export function IASkills() {
                     {!conf.prep.bloqueio && conf.prep.avisos.length === 0 && <p className="ia-sk-ok"><Check size={14} /> Sem nada suspeito: só texto e instruções.</p>}
                     <p className="mut">{conf.prep.ficheiros.length} ficheiros · {(conf.prep.bytes / 1024).toFixed(0)} KB. Vai para:</p>
                     <ul className="ia-sk-dest">{conf.prep.destinos.map((d) => <li key={d}>{d}</li>)}</ul>
+                    <label className="ia-sk-dept">
+                      <span><Building2 size={14} /> Escritório no prédio do Agent Floor</span>
+                      <select className="campo" value={conf.dept ?? conf.prep.departamento} disabled={conf.aInstalar}
+                        onChange={(e) => setConf({ ...conf, dept: e.target.value as DepartamentoPredio })}>
+                        {DEPARTAMENTOS_PREDIO.map((d) => (
+                          <option key={d.id} value={d.id}>{d.nome}{d.id === conf.prep?.departamento ? ' (sugerido)' : ''}</option>
+                        ))}
+                      </select>
+                    </label>
                     <details className="ia-sk-fich"><summary>Ver ficheiros</summary><ul>{conf.prep.ficheiros.map((f) => <li key={f.caminho}>{f.caminho}</li>)}</ul></details>
                   </>
                 )}

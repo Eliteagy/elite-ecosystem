@@ -1,8 +1,10 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import type { IpcMain } from 'electron'
-import type { DetalheSkill, PreparacaoSkill, SkillCatalogo } from '../../shared/ia'
+import { eDepartamentoPredio, sugerirDepartamento } from '../../shared/ia'
+import type { DepartamentoPredio, DetalheSkill, PreparacaoSkill, ResultadoInstalar, SkillCatalogo } from '../../shared/ia'
+const AGENT_FLOOR = 'http://127.0.0.1:4317'   // mesmo endereço que elite/ia.ts (sem importar electron aqui)
 
 /**
  * Elite Ecosystem, IA → Skills (11/12/2026): procurar skills no catálogo público do skills.sh
@@ -199,7 +201,9 @@ export async function prepararSkill(id: unknown): Promise<PreparacaoSkill> {
       dados.push({ caminho: f.caminho, conteudo })
     }
   }
-  const info: PreparacaoSkill = { id: chave, nome: skill, ficheiros, bytes: total, avisos: [...new Set(avisos)].slice(0, 40), bloqueio, destinos }
+  const md = dados.find((f) => f.caminho === 'SKILL.md')?.conteudo.toString('utf8') ?? ''
+  const departamento = sugerirDepartamento(skill, frontmatter(md).descricao)
+  const info: PreparacaoSkill = { id: chave, nome: skill, ficheiros, bytes: total, avisos: [...new Set(avisos)].slice(0, 40), bloqueio, destinos, departamento }
   if (preparadas.size > 30) preparadas.clear()
   preparadas.set(chave, { info, dados, t: Date.now() })
   return info
@@ -215,11 +219,43 @@ function escrever(base: string, dados: Preparada['dados']): void {
   }
 }
 
-export function instalarSkill(id: unknown): { ok: true; destinos: string[] } {
+// Prédio do Agent Floor: a skill instalada ganha um boneco no escritório "<Dept> Instaladas".
+// Com o Agent Floor desligado, o pedido fica nesta fila e ele senta-a quando arrancar.
+const FILA_PREDIO = process.env.ELITE_SKILLS_FILA ?? join(homedir(), '.agent-floor', 'skills-por-sentar.json')
+
+export function porNaFila(skill: string, dept: DepartamentoPredio, ficheiro = FILA_PREDIO): void {
+  let fila: Array<{ skill: string; dept: string }> = []
+  try { fila = JSON.parse(readFileSync(ficheiro, 'utf8')) } catch { /* sem fila */ }
+  if (!Array.isArray(fila)) fila = []
+  if (!fila.some((f) => f?.skill === skill)) fila.push({ skill, dept })
+  mkdirSync(dirname(ficheiro), { recursive: true })
+  writeFileSync(ficheiro, JSON.stringify(fila.slice(-200), null, 2))
+}
+
+export async function sentarNoPredio(skill: string, dept: DepartamentoPredio, base = AGENT_FLOOR): Promise<ResultadoInstalar['predio']> {
+  try {
+    const r = await fetch(`${base}/skill/seat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ skill, dept }),
+      signal: AbortSignal.timeout(5000),
+    })
+    const j = (await r.json().catch(() => ({}))) as { already?: boolean; error?: string }
+    if (r.ok) return { estado: j.already ? 'ja_estava' : 'sentada', departamento: dept }
+    if (r.status === 404) { porNaFila(skill, dept); return { estado: 'na_fila', departamento: dept } }  // Agent Floor antigo, sem a rota
+    return { estado: 'na_fila', departamento: dept, erro: j.error ?? `erro ${r.status}` }
+  } catch {
+    porNaFila(skill, dept)
+    return { estado: 'na_fila', departamento: dept }
+  }
+}
+
+export async function instalarSkill(id: unknown, departamento?: unknown): Promise<ResultadoInstalar> {
   const [dono, repo, skill] = partesDe(id)
   const p = preparadas.get(`${dono}/${repo}/${skill}`)
   if (!p || Date.now() - p.t > CACHE_MS) throw new Error('Abre outra vez a confirmação: a verificação expirou.')
   if (p.info.bloqueio) throw new Error(p.info.bloqueio)
+  const dept: DepartamentoPredio = eDepartamentoPredio(departamento) ? departamento : p.info.departamento
   const [noPacote, noClaude] = p.info.destinos as [string, string]
   if (existsSync(noPacote) || existsSync(noClaude)) throw new Error('Já tens uma skill com este nome. Não a substituo.')
   // 1) pasta do pacote (escreve numa pasta temporária e só no fim muda o nome)
@@ -236,12 +272,14 @@ export function instalarSkill(id: unknown): { ok: true; destinos: string[] } {
   cpSync(noPacote, noClaude, { recursive: true, errorOnExist: true, force: false })
   preparadas.delete(`${dono}/${repo}/${skill}`)
   for (const k of [...cache.keys()]) if (k.startsWith('q:')) cache.delete(k)   // o "Já tens" muda
-  return { ok: true, destinos: [noPacote, noClaude] }
+  // 3) prédio do Agent Floor
+  const predio = await sentarNoPredio(skill, dept)
+  return { ok: true, destinos: [noPacote, noClaude], predio }
 }
 
 export function registarSkills(ipcMain: IpcMain): void {
   ipcMain.handle('skills:preparar', (_e, id: unknown) => prepararSkill(id))
-  ipcMain.handle('skills:instalar', (_e, id: unknown) => instalarSkill(id))
+  ipcMain.handle('skills:instalar', (_e, id: unknown, departamento: unknown) => instalarSkill(id, departamento))
   ipcMain.handle('skills:procurar', (_e, q: unknown) => procurarSkills(q))
   ipcMain.handle('skills:detalhe', (_e, id: unknown) => detalheSkill(id))
 }

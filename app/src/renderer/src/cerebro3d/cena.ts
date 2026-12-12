@@ -6,6 +6,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { criarConstelacao } from './constelacao'
 import { buildHumanBrain, samplerFrom } from './humano'
+import { paletaDe, type Paleta } from './paleta'
 
 /**
  * Cena three.js do cérebro 3D, portada da Elite (Apollo Super IA/brain/cerebro-view.js, 11/12/2026).
@@ -17,6 +18,7 @@ import { buildHumanBrain, samplerFrom } from './humano'
 export type Forma = 'constelacao' | 'humano' | 'holo' | 'neuro'
 export const FORMAS: [Forma, string][] = [['constelacao', 'Constelação'], ['humano', 'Humano'], ['holo', 'Holograma'], ['neuro', 'Neurónios']]
 
+/** Zona de cada lobo e cor no laranja Elite; a cor que se vê vem da paleta da página (paleta.ts). */
 export const LOBOS: Record<string, { cor: string; zona: string }> = {
   negocio: { cor: '#ff7a1a', zona: 'frontal' },
   mente: { cor: '#ffd9b8', zona: 'frontal' },
@@ -30,7 +32,6 @@ export const LOBOS: Record<string, { cor: string; zona: string }> = {
 }
 export const TIPO_NOME: Record<string, string> = { skill: 'Skill', agente: 'Agente', mcp: 'Servidor MCP', regra: 'Regra aprendida', licao: 'Lição', projeto: 'Projeto', instinto: 'Memória do Cérebro' }
 const TIPO_TAM: Record<string, number> = { skill: 1, agente: 2.1, mcp: 2.4, regra: 1.3, licao: 1.8, projeto: 2.4, instinto: 2.8 }
-const TEMA = { shell: 0xff6a1a, syn: 0xff8a3a, pulse: 0xffe6cc }
 
 const VS = `
 attribute float aSize; attribute float aDelay; attribute vec3 aColor; attribute float aHl;
@@ -103,6 +104,8 @@ export interface CenaCerebro {
   /** Acende só estes neurónios (null apaga o destaque). */
   destacar(fn: ((it: NeuronioMapa, i: number) => boolean) | null): void
   setPensar(v: boolean): void
+  /** Cor de destaque da página ("r, g, b" ou #hex): o cérebro inteiro passa para essa família de cor. */
+  setCor(cor: string): void
   destruir(): void
 }
 
@@ -113,6 +116,8 @@ export interface OpcoesCena {
   aoPairar?: (i: number) => void
   /** Elemento posicionado pela cena em cima do neurónio debaixo do rato (variáveis --x/--y em px). */
   marcador?: HTMLElement | null
+  /** Cor de destaque da página no arranque. */
+  cor?: string
 }
 
 export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opcoes: OpcoesCena): CenaCerebro | null {
@@ -129,6 +134,7 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
   const group = new THREE.Group()
   scene.add(group)
   const rnd = mulberry32(20261108)
+  let paleta: Paleta = paletaDe(opcoes.cor ?? '#ff7a1a')
 
   // córtex: a mesma malha em tecido real (uMode 0) ou holograma (uMode 1)
   const brain = buildHumanBrain()
@@ -137,7 +143,7 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
     vertexShader: CVS,
     fragmentShader: CFS,
     transparent: true,
-    uniforms: { uT: { value: 0 }, uMode: { value: 0 }, uA: { value: 0 }, uBase: { value: new THREE.Color(0xe2a596) }, uDeep: { value: new THREE.Color(0x6e2a22) }, uRim: { value: new THREE.Color(TEMA.shell) } },
+    uniforms: { uT: { value: 0 }, uMode: { value: 0 }, uA: { value: 0 }, uBase: { value: new THREE.Color(0xe2a596) }, uDeep: { value: new THREE.Color(0x6e2a22) }, uRim: { value: new THREE.Color(paleta.brilho) } },
   })
   const cortex = new THREE.Group()
   const partes = [brain.left, brain.right, brain.cerebellum, brain.stem]
@@ -154,10 +160,10 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
   }
   const sg = new THREE.BufferGeometry()
   sg.setAttribute('position', new THREE.BufferAttribute(sp, 3))
-  const shell = new THREE.Points(sg, new THREE.PointsMaterial({ color: TEMA.shell, size: 0.008, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
+  const shell = new THREE.Points(sg, new THREE.PointsMaterial({ color: new THREE.Color(paleta.brilho), size: 0.008, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
   group.add(shell)
 
-  const constelacao = criarConstelacao(brain, rnd)
+  const constelacao = criarConstelacao(brain, rnd, paleta)
   constelacao.pixelRatio(renderer.getPixelRatio())
   group.add(constelacao.grupo)
 
@@ -170,11 +176,16 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
     const p = pointAt((LOBOS[it.l] ?? LOBOS['outros']!).zona)
     P.push(p)
     pos.set([p.x, p.y, p.z], i * 3)
-    c.set((LOBOS[it.l] ?? LOBOS['outros']!).cor)
-    col.set([c.r, c.g, c.b], i * 3)
     size[i] = (TIPO_TAM[it.t] ?? 1) * (0.8 + rnd() * 0.5)
     delay[i] = 0.25 + p.length() * 0.9 + rnd() * 0.5 // o centro acende primeiro
   })
+  const pintarNeuronios = (): void => {
+    itens.forEach((it, i) => {
+      c.set(paleta.lobos[it.l] ?? paleta.lobos['outros']!)
+      col.set([c.r, c.g, c.b], i * 3)
+    })
+  }
+  pintarNeuronios()
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
   g.setAttribute('aColor', new THREE.BufferAttribute(col, 3))
@@ -217,7 +228,7 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
   seg.forEach((idx, k) => lp.set([P[idx]!.x, P[idx]!.y, P[idx]!.z], k * 3))
   const lg = new THREE.BufferGeometry()
   lg.setAttribute('position', new THREE.BufferAttribute(lp, 3))
-  const lmat = new THREE.LineBasicMaterial({ color: TEMA.syn, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+  const lmat = new THREE.LineBasicMaterial({ color: new THREE.Color(paleta.meio), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
   const synapses = new THREE.LineSegments(lg, lmat)
   group.add(synapses)
 
@@ -226,7 +237,7 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
   const pp = new Float32Array(NP * 3)
   const pg = new THREE.BufferGeometry()
   pg.setAttribute('position', new THREE.BufferAttribute(pp, 3))
-  const pmat = new THREE.PointsMaterial({ color: TEMA.pulse, size: 0.03, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+  const pmat = new THREE.PointsMaterial({ color: new THREE.Color(paleta.impulso), size: 0.03, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
   const pulses = new THREE.Points(pg, pmat)
   pulses.renderOrder = 3
   group.add(pulses)
@@ -433,6 +444,16 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
     destacar,
     setPensar: (v) => {
       alvoPensar = v ? 1 : 0
+    },
+    setCor: (cor) => {
+      paleta = paletaDe(cor)
+      pintarNeuronios()
+      ;(g.getAttribute('aColor') as THREE.BufferAttribute).needsUpdate = true
+      constelacao.pintar(paleta)
+      cmat.uniforms['uRim']!.value.set(paleta.brilho)
+      ;(shell.material as THREE.PointsMaterial).color.set(paleta.brilho)
+      lmat.color.set(paleta.meio)
+      pmat.color.set(paleta.impulso)
     },
     destruir: () => {
       cancelAnimationFrame(raf)

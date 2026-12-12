@@ -175,16 +175,16 @@
 .cb-vistas{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.09)}
 .ia-h .cb-vistas{margin-left:auto;margin-right:12px}
 .cb-vistas button{all:unset;cursor:pointer;padding:5px 12px;border-radius:999px;font-size:12px;color:rgba(244,236,230,.6)}
-.cb-vistas button[aria-selected=true]{background:rgba(255,122,26,.32);color:#fff}
-.cb-vistas button:focus-visible{outline:2px solid #ff7a1a}
+.cb-vistas button[aria-selected=true]{background:rgba(var(--accent-rgb),.32);color:#fff}
+.cb-vistas button:focus-visible{outline:2px solid rgb(var(--accent-rgb))}
 .cb-palco{display:flex;height:100%;min-height:0;background:#000}
 .cb-ultima{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:rgba(10,8,7,.82);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(14px);font-size:12.5px;line-height:1.45;color:#f4ece6;cursor:pointer;max-height:6.2em;overflow:hidden}
-.cb-ultima b{color:#ffb98a;font-weight:600}
+.cb-ultima b{color:color-mix(in srgb,rgb(var(--accent-rgb)) 60%,white);font-weight:600}
 .cb-abrir{margin-left:auto;font-size:11px;color:rgba(244,236,230,.5)}
 .cb-err{margin:0}
-.cb-barra svg{color:#ff8a24}
+.cb-barra svg{color:rgb(var(--accent-rgb))}
 .cb-barra{display:flex;align-items:center;gap:10px;height:52px;padding:0 6px 0 18px;border-radius:16px;background:rgba(10,8,7,.82);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(14px);color:rgba(244,236,230,.55)}
-.cb-barra:focus-within{border-color:rgba(255,122,26,.7);box-shadow:0 0 0 3px rgba(255,122,26,.15)}
+.cb-barra:focus-within{border-color:rgba(var(--accent-rgb),.7);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.15)}
 .cb-barra input{flex:1;min-width:0;border:0;background:none;color:#f4ece6;font-size:15px;outline:none}
-.cb-enviar{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:11px;background:#ff7a1a;color:#120800;cursor:pointer}
+.cb-enviar{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:11px;background:rgb(var(--accent-rgb));color:var(--accent-ink,#120800);cursor:pointer}
 .cb-enviar:disabled{opacity:.45;cursor:default}

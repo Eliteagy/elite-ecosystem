@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Paleta } from './paleta'
 
 /**
  * Forma "Constelação" do cérebro 3D (mock E aprovado pelo Gui a 12/12/2026, refs Pinterest 18 e 22):
@@ -34,31 +35,32 @@ void main() {
   gl_FragColor = vec4(vColor * (0.7 + a * 0.6), a * vA * uA);
 }`
 
-const FRENTE = new THREE.Color('#ff3d12')
-const MEIO = new THREE.Color('#ff8a24')
-const TRAS = new THREE.Color('#ffc05a')
-const CEREBELO = new THREE.Color('#ffe9c8')
-const TRONCO = new THREE.Color('#ffd09a')
+/** Cores da paleta já convertidas (paleta.ts), para pintar 200 mil pontos sem converter texto a cada um. */
+interface CoresPintura { frente: THREE.Color; meio: THREE.Color; tras: THREE.Color; cerebelo: THREE.Color; tronco: THREE.Color }
+const PARTE = { hemi: 0, cerebelo: 1, tronco: 2 } as const
 
-/** Cor de um ponto pela posição: frente (z+) vermelho-laranja, meio laranja, trás âmbar. */
-export function corDaPosicao(x: number, y: number, z: number, parte: 'hemi' | 'cerebelo' | 'tronco', out = new THREE.Color()): THREE.Color {
-  if (parte === 'cerebelo') return out.copy(CEREBELO)
-  if (parte === 'tronco') return out.copy(TRONCO)
+/** Cor de um ponto: frente (z+) na cor "frente", meio, trás mais claro; cerebelo e tronco à parte. */
+export function corDaPosicao(z: number, y: number, parte: number, k: CoresPintura, out = new THREE.Color()): THREE.Color {
+  if (parte === PARTE.cerebelo) return out.copy(k.cerebelo)
+  if (parte === PARTE.tronco) return out.copy(k.tronco)
   const s = Math.min(1, Math.max(0, (0.75 - z) / 1.5)) // 0 à frente, 1 atrás
-  if (s < 0.5) out.copy(FRENTE).lerp(MEIO, s * 2)
-  else out.copy(MEIO).lerp(TRAS, (s - 0.5) * 2)
-  if (y < -0.15) out.lerp(TRAS, 0.35) // lobo temporal um pouco mais âmbar
-  void x
+  if (s < 0.5) out.copy(k.frente).lerp(k.meio, s * 2)
+  else out.copy(k.meio).lerp(k.tras, (s - 0.5) * 2)
+  if (y < -0.15) out.lerp(k.tras, 0.35) // lobo temporal um pouco mais claro
   return out
 }
+
+const coresDe = (p: Paleta): CoresPintura => ({ frente: new THREE.Color(p.frente), meio: new THREE.Color(p.meio), tras: new THREE.Color(p.tras), cerebelo: new THREE.Color(p.cerebelo), tronco: new THREE.Color(p.tronco) })
 
 export interface Constelacao {
   grupo: THREE.Group
   atualizar(t: number, pensar: number, alpha: number): void
   pixelRatio(pr: number): void
+  /** Volta a pintar pontos, teia e poeira com outra paleta (a cor da página mudou). */
+  pintar(p: Paleta): void
 }
 
-export function criarConstelacao(partes: { left: THREE.BufferGeometry; right: THREE.BufferGeometry; cerebellum: THREE.BufferGeometry; stem: THREE.BufferGeometry }, rnd: () => number, total = 200000): Constelacao {
+export function criarConstelacao(partes: { left: THREE.BufferGeometry; right: THREE.BufferGeometry; cerebellum: THREE.BufferGeometry; stem: THREE.BufferGeometry }, rnd: () => number, paleta: Paleta, total = 200000): Constelacao {
   const grupo = new THREE.Group()
   const fontes: [THREE.BufferAttribute, 'hemi' | 'cerebelo' | 'tronco', number][] = [
     [partes.left.getAttribute('position') as THREE.BufferAttribute, 'hemi', 0.41],
@@ -67,7 +69,8 @@ export function criarConstelacao(partes: { left: THREE.BufferGeometry; right: TH
     [partes.stem.getAttribute('position') as THREE.BufferAttribute, 'tronco', 0.015],
   ]
   const nor = new Float32Array(total * 3), pos = new Float32Array(total * 3), col = new Float32Array(total * 3), size = new Float32Array(total), seed = new Float32Array(total)
-  const c = new THREE.Color()
+  // o que define a cor de cada ponto fica guardado, para repintar quando a cor da página muda
+  const zArr = new Float32Array(total), yArr = new Float32Array(total), parteArr = new Uint8Array(total), mulArr = new Float32Array(total)
   let i = 0
   for (const [a, parte, peso] of fontes) {
     const n = Math.round(total * peso)
@@ -102,17 +105,28 @@ export function criarConstelacao(partes: { left: THREE.BufferGeometry; right: TH
       // um pouco por fora da casca escura (cena.ts), senão ela tapa metade dos pontos
       const lev = 0.014 + rnd() * 0.01
       pos.set([x + nx * lev, y + ny * lev, z + nz * lev], i * 3)
-      corDaPosicao(x, y, z, parte, c)
+      zArr[i] = z
+      yArr[i] = y
+      parteArr[i] = PARTE[parte]
       // topo do giro aceso, fundo do sulco quase apagado (aCav: 0 topo, 1 fundo)
       const cv = cavDe(v0) * r + cavDe(v1) * u + cavDe(v2) * w
-      c.multiplyScalar(1.7 - Math.min(1, cv * 2.2) * 1.55)
-      col.set([c.r, c.g, c.b], i * 3)
+      mulArr[i] = 1.7 - Math.min(1, cv * 2.2) * 1.55
       const estrela = rnd() < 0.035
       size[i] = estrela ? 2.2 + rnd() * 1.4 : 0.7 + rnd() * 0.7
       seed[i] = rnd()
     }
   }
   const n = i
+  const pintarPontos = (k: CoresPintura): void => {
+    const c = new THREE.Color()
+    for (let q = 0; q < n; q++) {
+      corDaPosicao(zArr[q]!, yArr[q]!, parteArr[q]!, k, c).multiplyScalar(mulArr[q]!)
+      col[q * 3] = c.r
+      col[q * 3 + 1] = c.g
+      col[q * 3 + 2] = c.b
+    }
+  }
+  pintarPontos(coresDe(paleta))
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, n * 3), 3))
   g.setAttribute('aColor', new THREE.BufferAttribute(col.subarray(0, n * 3), 3))
@@ -141,7 +155,7 @@ export function criarConstelacao(partes: { left: THREE.BufferGeometry; right: TH
     if (l) l.push(p)
     else grelha.set(kk, [p])
   }
-  const lp: number[] = [], lc: number[] = []
+  const lp: number[] = [], pares: number[] = []
   for (const p of idx) {
     const x = pos[p * 3]!, y = pos[p * 3 + 1]!, z = pos[p * 3 + 2]!
     const cx = Math.floor(x / cel), cy = Math.floor(y / cel), cz = Math.floor(z / cel)
@@ -157,12 +171,17 @@ export function criarConstelacao(partes: { left: THREE.BufferGeometry; right: TH
     viz.sort((u, v) => u[0] - v[0])
     for (const [, q] of viz.slice(0, 2)) {
       lp.push(x, y, z, pos[q * 3]!, pos[q * 3 + 1]!, pos[q * 3 + 2]!)
-      lc.push(col[p * 3]!, col[p * 3 + 1]!, col[p * 3 + 2]!, col[q * 3]!, col[q * 3 + 1]!, col[q * 3 + 2]!)
+      pares.push(p, q)
     }
   }
   const lg = new THREE.BufferGeometry()
   lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3))
-  lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3))
+  const lc = new Float32Array(pares.length * 3)
+  const pintarTeia = (): void => {
+    pares.forEach((p, k) => lc.set([col[p * 3]!, col[p * 3 + 1]!, col[p * 3 + 2]!], k * 3))
+  }
+  pintarTeia()
+  lg.setAttribute('color', new THREE.BufferAttribute(lc, 3))
   const lmat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
   grupo.add(new THREE.LineSegments(lg, lmat))
 
@@ -174,7 +193,7 @@ export function criarConstelacao(partes: { left: THREE.BufferGeometry; right: TH
   }
   const dg = new THREE.BufferGeometry()
   dg.setAttribute('position', new THREE.BufferAttribute(dp, 3))
-  const dmat = new THREE.PointsMaterial({ color: 0xff9a50, size: 0.012, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+  const dmat = new THREE.PointsMaterial({ color: new THREE.Color(paleta.brilho), size: 0.012, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
   const poeira = new THREE.Points(dg, dmat)
   grupo.add(poeira)
 
@@ -182,6 +201,13 @@ export function criarConstelacao(partes: { left: THREE.BufferGeometry; right: TH
     grupo,
     pixelRatio: (pr) => {
       mat.uniforms['uPix']!.value = pr * 6
+    },
+    pintar: (p) => {
+      pintarPontos(coresDe(p))
+      pintarTeia()
+      ;(g.getAttribute('aColor') as THREE.BufferAttribute).needsUpdate = true
+      ;(lg.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true
+      dmat.color.set(p.brilho)
     },
     atualizar: (t, pensar, alpha) => {
       mat.uniforms['uT']!.value = t

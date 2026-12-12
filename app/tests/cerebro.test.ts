@@ -213,3 +213,29 @@ describe('Cérebro 3D — mapa e procura', () => {
     expect(procurar(itens, 'nada')).toEqual([])
   })
 })
+
+describe('Cérebro 3D — paleta da cor da página', () => {
+  it('tira todas as cores da cor de destaque, em #hex, e os lobos distinguem-se', async () => {
+    const { paletaDe } = await import('../src/renderer/src/cerebro3d/paleta')
+    const THREE = await import('three')
+    for (const cor of ['214, 163, 105', '43, 114, 230', '#30be6e']) {
+      const p = paletaDe(cor)
+      for (const v of [p.frente, p.meio, p.tras, p.cerebelo, p.tronco, ...Object.values(p.lobos)]) expect(v).toMatch(/^#[0-9a-f]{6}$/)
+      expect(new Set(Object.values(p.lobos)).size).toBe(Object.keys(p.lobos).length)
+      // o tom do meio é o da página (azul fica azul, verde fica verde)
+      const a = { h: 0, s: 0, l: 0 }, b = { h: 0, s: 0, l: 0 }
+      new THREE.Color(p.meio).getHSL(a)
+      const { lerCor } = await import('../src/renderer/src/cerebro3d/paleta')
+      lerCor(cor).getHSL(b)
+      expect(Math.abs(a.h - b.h)).toBeLessThan(0.01)
+    }
+  })
+
+  it('cor escura ou inválida não apaga o cérebro', async () => {
+    const { paletaDe } = await import('../src/renderer/src/cerebro3d/paleta')
+    const THREE = await import('three')
+    const l = (hex: string): number => { const o = { h: 0, s: 0, l: 0 }; new THREE.Color(hex).getHSL(o); return o.l }
+    expect(l(paletaDe('10, 10, 20').meio)).toBeGreaterThanOrEqual(0.49)
+    expect(paletaDe('lixo').meio).toBe(paletaDe('#ff7a1a').meio)
+  })
+})

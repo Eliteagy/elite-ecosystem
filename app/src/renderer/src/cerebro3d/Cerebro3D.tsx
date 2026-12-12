@@ -2,7 +2,20 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight, Layers, MessageCircle, Search, Trash2, X } from 'lucide-react'
 import type { Instinto, MapaCerebro } from '../../../shared/cerebro'
 import { criarCena, FORMAS, LOBOS, procurar, TIPO_NOME, type CenaCerebro, type Forma } from './cena'
+import { paletaDe } from './paleta'
 import './cerebro3d.css'
+
+/** Cor de destaque da página (--accent-rgb, Definições → Aparência); muda ao vivo quando o Gui a troca. */
+function useCorPagina(): string {
+  const ler = (): string => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim() || '214, 163, 105'
+  const [cor, setCor] = useState(ler)
+  useEffect(() => {
+    const mo = new MutationObserver(() => setCor(ler()))
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] })
+    return () => mo.disconnect()
+  }, [])
+  return cor
+}
 
 /**
  * Palco do Cérebro 3D (mock E "Constelação", aprovado pelo Gui a 12/12/2026): painel à esquerda com os
@@ -38,6 +51,9 @@ export interface Cerebro3DProps {
 
 export function Cerebro3D({ mapa, aPensar, instintos, onApagarInstinto, whatsapp, uso, topo, children }: Cerebro3DProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const corPagina = useCorPagina()
+  const paleta = useMemo(() => paletaDe(corPagina), [corPagina])
+  const corInicial = useRef(corPagina)
   const marcador = useRef<HTMLDivElement>(null)
   const cena = useRef<CenaCerebro | null>(null)
   const [forma, setForma] = useState<Forma>(formaGuardada)
@@ -52,7 +68,7 @@ export function Cerebro3D({ mapa, aPensar, instintos, onApagarInstinto, whatsapp
 
   useEffect(() => {
     if (!canvas.current || !itens.length) return
-    const c = criarCena(canvas.current, itens, { forma: formaGuardada(), aoEscolher: setEscolhido, aoPairar: setPairado, marcador: marcador.current })
+    const c = criarCena(canvas.current, itens, { forma: formaGuardada(), aoEscolher: setEscolhido, aoPairar: setPairado, marcador: marcador.current, cor: corInicial.current })
     if (!c) {
       setSemWebgl(true)
       return
@@ -65,6 +81,10 @@ export function Cerebro3D({ mapa, aPensar, instintos, onApagarInstinto, whatsapp
   }, [itens])
 
   useEffect(() => cena.current?.setPensar(aPensar), [aPensar, itens])
+  useEffect(() => {
+    corInicial.current = corPagina
+    cena.current?.setCor(corPagina)
+  }, [corPagina, itens])
   useEffect(() => {
     cena.current?.setForma(forma)
     try {
@@ -96,7 +116,7 @@ export function Cerebro3D({ mapa, aPensar, instintos, onApagarInstinto, whatsapp
   const pa = pairado >= 0 ? itens[pairado] : undefined
   // pt-PT só agrupa a partir de 5 algarismos; o mock mostra "3 547"
   const n = (x: number): string => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
-  const cor = (l: string): string => (LOBOS[l] ?? LOBOS['outros']!).cor
+  const cor = (l: string): string => paleta.lobos[l] ?? paleta.lobos['outros']!
 
   return (
     <div className="c3d" aria-label={`Cérebro 3D com ${n(itens.length)} neurónios${aPensar ? ', a pensar' : ''}`}>

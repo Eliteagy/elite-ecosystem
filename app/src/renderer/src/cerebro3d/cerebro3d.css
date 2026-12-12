@@ -14,7 +14,7 @@
 .c3d-tile b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
 .c3d-tile span{font-size:10px;color:rgba(244,236,230,.55)}
 .c3d-proc{display:flex;align-items:center;gap:7px;height:32px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.09);background:rgba(0,0,0,.35);color:rgba(244,236,230,.5)}
-.c3d-proc:focus-within{border-color:#ff7a1a;box-shadow:0 0 0 3px rgba(255,122,26,.16)}
+.c3d-proc:focus-within{border-color:rgb(var(--accent-rgb));box-shadow:0 0 0 3px rgba(var(--accent-rgb),.16)}
 .c3d-proc input{flex:1;min-width:0;border:0;background:none;color:#f4ece6;font-size:12.5px;outline:none}
 .c3d-lobos{display:flex;flex-direction:column;gap:1px;overflow:auto;min-height:0}
 .c3d-lobos button{display:flex;align-items:center;gap:9px;min-height:28px;padding:0 8px;border:1px solid transparent;border-radius:9px;background:none;color:inherit;font-size:12.5px;cursor:pointer;text-align:left}
@@ -28,19 +28,19 @@
 .c3d-fundo{margin-top:auto;display:flex;flex-direction:column;gap:8px}
 .c3d-mem-btn{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.02);color:inherit;font-size:12.5px;cursor:pointer}
 .c3d-mem-btn span{margin-left:auto;color:rgba(244,236,230,.45)}
-.c3d-mem-btn:hover,.c3d-mem-btn.on{border-color:rgba(255,122,26,.5)}
+.c3d-mem-btn:hover,.c3d-mem-btn.on{border-color:rgba(var(--accent-rgb),.5)}
 .c3d-wa{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.09);color:rgba(244,236,230,.75)}
 .c3d-wa b{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#f4ece6}
 .c3d-wa b i{width:7px;height:7px;border-radius:50%;background:#7a6a60}
-.c3d-wa b i.ok{background:#ff7a1a;box-shadow:0 0 8px #ff7a1a}
+.c3d-wa b i.ok{background:rgb(var(--accent-rgb));box-shadow:0 0 8px rgb(var(--accent-rgb))}
 .c3d-wa span{display:block;font-size:11px;color:rgba(244,236,230,.5)}
 
 .c3d-topo{position:absolute;top:16px;right:16px;z-index:3;display:flex;gap:10px;align-items:center}
 .c3d-formas{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(10px)}
 .c3d-formas button{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;font-size:12px;color:rgba(244,236,230,.6);transition:background .2s,color .2s}
 .c3d-formas button:hover{color:#fff}
-.c3d-formas button[aria-checked=true]{background:rgba(255,122,26,.32);color:#fff}
-.c3d-formas button:focus-visible{outline:2px solid #ff7a1a}
+.c3d-formas button[aria-checked=true]{background:rgba(var(--accent-rgb),.32);color:#fff}
+.c3d-formas button:focus-visible{outline:2px solid rgb(var(--accent-rgb))}
 
 /* rótulo do neurónio debaixo do rato: ponto, linha diagonal e etiqueta (ref Pinterest 1) */
 .c3d-tip{position:absolute;left:0;top:0;z-index:2;pointer-events:none;transform:translate(var(--x,0),var(--y,0))}
@@ -57,7 +57,7 @@
 .c3d-gaveta li p{grid-column:1/-1;margin:0;font-size:12.5px;line-height:1.4}
 .c3d-gaveta li span{font-size:11px;color:rgba(244,236,230,.6);font-variant-numeric:tabular-nums}
 .c3d-barra{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
-.c3d-barra i{display:block;height:100%;background:#ff7a1a;border-radius:4px}
+.c3d-barra i{display:block;height:100%;background:rgb(var(--accent-rgb));border-radius:4px}
 
 .c3d-card{position:absolute;right:16px;top:64px;z-index:3;width:min(300px,34%);max-height:55%;overflow:auto;padding:14px 16px;border-radius:16px;background:rgba(10,8,7,.84);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(14px)}
 .c3d-card h3{margin:2px 0 6px;font-size:15px;font-weight:600;word-break:break-word}

@@ -1,6 +1,7 @@
 import type { ApiStoryboard } from './storyboard'
 import type { ApiEstudo } from './estudo'
 import type { ApiIA, ApiSkills } from './ia'
+import type { ApiCerebro } from './cerebro'
 import type { Ficha } from './ficha'
 import type { ApiConteudo } from './conteudo'
 import type { ApiPesquisa } from './pesquisa'
@@ -282,6 +283,8 @@ export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPubl
   /** Área IA: Comando, 4 IAs, Guia e agentes ativos do Agent Floor (via main). */
   ia: ApiIA
   skills: ApiSkills
+  /** Cérebro: Claude com skills, memória e WhatsApp (só a conversa do Gui consigo próprio). */
+  cerebro: ApiCerebro
   /** Elite Ecosystem: Tendências, Guiões virais (Gemini), CRM e Agent Floor. As chaves só entram; nunca voltam. */
   elite: {
     chaves(): Promise<EstadoChaves>

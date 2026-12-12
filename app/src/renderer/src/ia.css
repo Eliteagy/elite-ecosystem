@@ -153,3 +153,19 @@
 .ia-sk-modal-b{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .gira{animation:ia-sk-gira 1s linear infinite}
 @keyframes ia-sk-gira{to{transform:rotate(360deg)}}
+
+/* IAs > Cérebro (12/12/2026): conversa à esquerda, ligações e memória à direita. */
+.cb .ia-h h1{display:inline-flex;align-items:center;gap:8px}
+.cb-erro{border-color:color-mix(in srgb,var(--danger) 45%,transparent)}
+.cb-lado{display:flex;flex-direction:column;gap:22px;padding:18px 18px 24px;overflow:auto;background:#000}
+.cb-lado h2{margin:0 0 10px;font-size:13px;font-weight:600}
+.cb-lado section{display:flex;flex-direction:column;gap:9px}
+.cb-linha{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.cb-num{width:76px}
+.cb-mem{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.cb-mem li{display:flex;align-items:flex-start;gap:8px;padding:8px 6px 8px 10px;border:1px solid var(--line);border-radius:10px;background:#111;font-size:12.5px;line-height:1.45}
+.cb-conf{flex:none;font-size:11px;color:var(--signal);font-variant-numeric:tabular-nums;padding-top:1px}
+.cb-mem-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.cb-x{padding:2px 6px}
+.cb-dia summary{cursor:pointer;font-size:12.5px;color:var(--fg-soft)}
+.cb-dia p{margin:6px 0 0;font-size:12px;line-height:1.5;white-space:pre-wrap;color:var(--muted)}

@@ -4,6 +4,7 @@
 
 - Agência > Inbox com Libredesk, login automático, "Verificar emails" dentro da Inbox.
 - Repositório próprio `Eliteagy/elite-ecosystem` (público desde 12/12/2026).
+- IAs > Cérebro: Claude (plano Max) com skills, MCP e memória de instintos; responde na conversa "Mensagem para mim" do WhatsApp via Agent Floor.
 - Servidor MCP da Ecosystem (`app/mcp/`): CRM (leitura), Inbox, downloads.
 - Separador Telemóvel (NectarLink) feito e retirado a 12/12: o Gui usa iPhone e a app iOS precisa de Mac.
 

@@ -7,6 +7,7 @@
 | main (Node) | `app/src/main` | Toda a lógica: base de dados, IA, rede, ficheiros, serviços locais. Regista o IPC em `index.ts`. |
 | preload | `app/src/preload/index.ts` | Expõe `window.api` ao ecrã, só com `ipcRenderer.invoke`. |
 | renderer (React) | `app/src/renderer/src` | Os ecrãs. `App.tsx` tem o menu (`AREAS`) e escolhe o ecrã (`tela`). |
+| Cérebro | `app/src/main/cerebro` | `claude -p` só leitura (skills, sem hooks, MCP elite-ecosystem), sessão por dia com `--resume`, instintos em `userData/cerebro/estado.json`, WhatsApp pela rota `/whatsapp/self` do Agent Floor. |
 | MCP (Node, sem Electron) | `app/mcp` | Servidor stdio para o Claude: CRM, Inbox, downloads. Reusa módulos do main que não dependem do Electron. |
 | shared | `app/src/shared` | Tipos (`tipos.ts`) e funções puras usadas pelos dois lados. |
 

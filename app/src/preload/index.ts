@@ -8,6 +8,7 @@ import type { EventoDownload } from '../shared/descarregar'
 import type { EventoNotion } from '../shared/notion'
 import type { EventoStoryboard } from '../shared/storyboard'
 import type { EventoEstudo } from '../shared/estudo'
+import type { EventoCerebro } from '../shared/cerebro'
 
 const api: ApiAdscale = {
   spy: {
@@ -68,6 +69,20 @@ const api: ApiAdscale = {
     estado: () => ipcRenderer.invoke('motores:estado'),
     testar: (motor) => ipcRenderer.invoke('motores:testar', motor),
     registo: () => ipcRenderer.invoke('motores:registo'),
+  },
+  cerebro: {
+    estado: () => ipcRenderer.invoke('cerebro:estado'),
+    perguntar: (t) => ipcRenderer.invoke('cerebro:perguntar', t),
+    config: (c) => ipcRenderer.invoke('cerebro:config', c),
+    apagarInstinto: (id) => ipcRenderer.invoke('cerebro:apagarInstinto', id),
+    novaConversa: () => ipcRenderer.invoke('cerebro:novaConversa'),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoCerebro): void => cb(ev)
+      ipcRenderer.on('cerebro:evento', h)
+      return () => {
+        ipcRenderer.removeListener('cerebro:evento', h)
+      }
+    },
   },
   ia: {
     comando: () => ipcRenderer.invoke('ia:comando'),

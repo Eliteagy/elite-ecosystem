@@ -1,0 +1,169 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('electron', () => ({}))
+
+import { blocoMemoria, contarUso, estadoVazio, juntarInstinto, lerEstado, MAX_INSTINTOS, sessaoDoDia, usoHoje } from '../src/main/cerebro/memoria'
+import { argsCerebro, envLimpo, lerResposta, MCP_PERMITIDAS, separarMemorias } from '../src/main/cerebro/motor'
+import { lerSelf, type PonteWhatsapp } from '../src/main/cerebro/whatsapp'
+import { criarCerebro } from '../src/main/cerebro/servico'
+import type { CorrerProcesso } from '../src/main/cerebro/motor'
+
+const DIA = new Date(2026, 11, 12, 10).getTime()
+
+describe('cérebro: memória', () => {
+  it('repetir o mesmo instinto sobe a confiança em vez de duplicar', () => {
+    const e = estadoVazio()
+    juntarInstinto(e, 'O Gui prefere respostas curtas.', DIA)
+    juntarInstinto(e, 'o gui prefere respostas curtas', DIA + 1)
+    expect(e.instintos).toHaveLength(1)
+    expect(e.instintos[0]?.confianca).toBe(0.65)
+    juntarInstinto(e, 'ok', DIA)
+    expect(e.instintos).toHaveLength(1)
+  })
+
+  it('nunca guarda mais do que o máximo de instintos', () => {
+    const e = estadoVazio()
+    for (let i = 0; i < MAX_INSTINTOS + 10; i++) juntarInstinto(e, `facto número ${i}`, DIA + i)
+    expect(e.instintos.length).toBe(MAX_INSTINTOS)
+  })
+
+  it('mudar de dia fecha a sessão anterior com um resumo e começa outra', () => {
+    const e = estadoVazio()
+    expect(sessaoDoDia(e, DIA)).toBeNull()
+    e.sessao.id = 'sess-1'
+    e.conversa.push({ id: 'a', de: 'gui', origem: 'app', texto: 'Que leads entraram?', em: DIA })
+    expect(sessaoDoDia(e, DIA + 3600_000)).toBe('sess-1')
+    expect(sessaoDoDia(e, DIA + 86_400_000)).toBeNull()
+    expect(e.resumos[0]?.texto).toContain('Que leads entraram?')
+    expect(blocoMemoria(e)).toContain('Conversas de dias anteriores')
+  })
+
+  it('o uso reinicia no dia seguinte', () => {
+    const e = estadoVazio()
+    contarUso(e, DIA)
+    contarUso(e, DIA)
+    expect(usoHoje(e, DIA)).toBe(2)
+    expect(usoHoje(e, DIA + 86_400_000)).toBe(0)
+  })
+
+  it('ficheiro estragado dá estado vazio e o teto fica dentro dos limites', () => {
+    const d = mkdtempSync(join(tmpdir(), 'cb-'))
+    writeFileSync(join(d, 'a.json'), '{nao json')
+    expect(lerEstado(join(d, 'a.json')).instintos).toEqual([])
+    writeFileSync(join(d, 'b.json'), JSON.stringify({ config: { teto: 99999, modelo: 'gpt' } }))
+    const e = lerEstado(join(d, 'b.json'))
+    expect(e.config.teto).toBe(500)
+    expect(e.config.modelo).toBe('sonnet')
+  })
+})
+
+describe('cérebro: motor', () => {
+  it('só leitura: sem Bash/Edit/Write, sem hooks, só o MCP da Ecosystem e sem enviar a clientes', () => {
+    const a = argsCerebro({ ficheiroMcp: 'm.json', sistema: 's', modelo: 'sonnet', sessao: 'abc', pastasLeitura: ['C:/x'] })
+    const tools = a[a.indexOf('--tools') + 1] ?? ''
+    expect(tools).not.toMatch(/Bash|Edit|Write/)
+    expect(a).toContain('--strict-mcp-config')
+    expect(a[a.indexOf('--settings') + 1]).toContain('disableAllHooks')
+    expect(a.slice(a.indexOf('--resume'), a.indexOf('--resume') + 2)).toEqual(['--resume', 'abc'])
+    expect(MCP_PERMITIDAS.join(',')).not.toContain('inbox_responder')
+  })
+
+  it('lê a resposta, a sessão e os erros sem inventar texto', () => {
+    expect(lerResposta(JSON.stringify({ result: 'Olá', session_id: 's1', num_turns: 3 }))).toEqual({ texto: 'Olá', sessao: 's1', turnos: 3 })
+    expect(lerResposta('lixo').erro).toBeTruthy()
+    expect(lerResposta(JSON.stringify({ is_error: true, result: 'usage limit reached' })).erro).toMatch(/limit/i)
+    expect(lerResposta(JSON.stringify({ subtype: 'error_max_turns', session_id: 's' })).erro).toMatch(/passos a mais/)
+  })
+
+  it('separa as linhas MEMÓRIA da resposta', () => {
+    const r = separarMemorias('Tens 2 leads.\nMEMÓRIA: O Gui quer leads às 9h\n- **Memória:** Prefere Sonnet')
+    expect(r.resposta).toBe('Tens 2 leads.')
+    expect(r.memorias).toEqual(['O Gui quer leads às 9h', 'Prefere Sonnet'])
+  })
+
+  it('o filho não herda chaves ANTHROPIC_*', () => {
+    const env = envLimpo({ ANTHROPIC_API_KEY: 'x', ANTHROPIC_BASE_URL: 'y', PATH: 'p' })
+    expect(env).toEqual({ PATH: 'p' })
+  })
+})
+
+describe('cérebro: WhatsApp e serviço', () => {
+  it('valida o que vem do Agent Floor', () => {
+    expect(lerSelf(null).ligado).toBe(false)
+    const r = lerSelf({ ligado: true, mensagens: [{ at: 2, text: 'b' }, { at: 'x' }, { at: 1, text: 'a' }] })
+    expect(r.mensagens.map((m) => m.texto)).toEqual(['a', 'b'])
+  })
+
+  function montar(correr: CorrerProcesso, ponte: PonteWhatsapp) {
+    const pasta = mkdtempSync(join(tmpdir(), 'cbs-'))
+    let t = DIA
+    const c = criarCerebro({ pasta, claudeBin: () => 'claude', pastaApp: 'C:/app', pastasLeitura: [], emitir: () => undefined, correr, ponte, agora: () => (t += 1000), intervaloWhatsappMs: 3_600_000 })
+    return { c, pasta }
+  }
+
+  it('responde, guarda a memória e continua a sessão do dia', async () => {
+    const chamadas: string[][] = []
+    const correr: CorrerProcesso = async (_b, args) => {
+      chamadas.push(args)
+      return { stdout: JSON.stringify({ result: 'Feito.\nMEMÓRIA: O Gui trabalha de manhã', session_id: 'S1', num_turns: 2 }), stderr: '', code: 0, expirou: false }
+    }
+    const { c, pasta } = montar(correr, { ler: async () => ({ ligado: true, erro: null, mensagens: [] }), enviar: async () => undefined })
+    const r1 = await c.perguntar('olá', 'app')
+    expect(r1.texto).toBe('Feito.')
+    await c.perguntar('outra', 'app')
+    expect(chamadas[0]).not.toContain('--resume')
+    expect(chamadas[1]).toContain('S1')
+    expect(c.estadoUI().instintos[0]?.confianca).toBe(0.65)
+    expect(JSON.parse(readFileSync(join(pasta, 'estado.json'), 'utf8')).sessao.id).toBe('S1')
+    c.parar()
+  })
+
+  it('respeita o teto diário sem chamar o Claude', async () => {
+    const correr = vi.fn<CorrerProcesso>()
+    const { c } = montar(correr, { ler: async () => ({ ligado: true, erro: null, mensagens: [] }), enviar: async () => undefined })
+    c.config({ teto: 5 })
+    for (let i = 0; i < 5; i++) correr.mockResolvedValueOnce({ stdout: JSON.stringify({ result: 'ok', session_id: 's' }), stderr: '', code: 0, expirou: false })
+    for (let i = 0; i < 5; i++) await c.perguntar(`p${i}`, 'app')
+    const r = await c.perguntar('mais uma', 'app')
+    expect(r.erro).toBe(true)
+    expect(r.texto).toMatch(/teto/)
+    expect(correr).toHaveBeenCalledTimes(5)
+    c.parar()
+  })
+
+  it('WhatsApp: ignora o que já lá estava e responde às mensagens novas com o prefixo', async () => {
+    const enviadas: string[] = []
+    let depois = -1
+    const ponte: PonteWhatsapp = {
+      ler: async (d) => {
+        depois = d
+        return { ligado: true, erro: null, mensagens: [{ id: '1', at: d + 10, texto: 'leads?' }, { id: '2', at: d + 20, texto: '' }] }
+      },
+      enviar: async (t) => void enviadas.push(t),
+    }
+    const correr: CorrerProcesso = async () => ({ stdout: JSON.stringify({ result: 'Tens 3.', session_id: 's' }), stderr: '', code: 0, expirou: false })
+    const { c } = montar(correr, ponte)
+    await c.verificarWhatsapp()
+    expect(depois).toBeGreaterThan(DIA)
+    expect(enviadas).toEqual(['Cérebro: Tens 3.', 'Cérebro: por agora só leio mensagens de texto.'])
+    expect(c.estadoUI().whatsapp.ligado).toBe(true)
+    c.config({ whatsapp: false })
+    enviadas.length = 0
+    await c.verificarWhatsapp()
+    expect(enviadas).toEqual([])
+    c.parar()
+  })
+
+  it('erro do Claude aparece como erro, não como resposta', async () => {
+    const correr: CorrerProcesso = async () => ({ stdout: '', stderr: '', code: null, erroSpawn: 'ENOENT', expirou: false })
+    const { c } = montar(correr, { ler: async () => ({ ligado: false, erro: 'x', mensagens: [] }), enviar: async () => undefined })
+    const r = await c.perguntar('olá', 'app')
+    expect(r.erro).toBe(true)
+    expect(r.texto).toMatch(/Claude Code/)
+    await expect(c.perguntar('   ', 'app')).rejects.toThrow(/pergunta/)
+    c.parar()
+  })
+})

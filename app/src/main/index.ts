@@ -34,6 +34,7 @@ import { fichaParaTexto, frasesDaFicha } from '../shared/ficha'
 import { criarHandlerGanchos, gerarViaFila, N_MAX, TIPO_TAREFA_GANCHOS } from './ganchos'
 import { registarElite } from './elite/servico'
 import { ORIGENS_IA, PARTICOES_IA, registarIA, webviewIAPermitido } from './elite/ia'
+import { criarCerebro, registarCerebro } from './cerebro/servico'
 import { registarSkills } from './elite/skills'
 import { dataUriDe, registarConteudo } from './conteudo/servico'
 import { registarPesquisa } from './pesquisa/servico'
@@ -593,6 +594,18 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   // Área IA: as ferramentas do Agent Floor (Comando, 4 IAs, Guia, Fluxo IA, WhatsApp Pro, Automações).
   registarSkills(ipcMain)
   registarIA(ipcMain, process.env.AGENT_FLOOR_DIR ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'Apollo OB Memoria', 'agent-floor'))
+  const claudeBin = (): string | null => resolverReal.claude()
+  // Cérebro (IAs > Cérebro): Claude + skills + MCP, pela app e pela conversa "Mensagem para mim" do WhatsApp.
+  const pastaProjetos = resolve(app.getAppPath(), '..', '..')
+  const cerebroIA = criarCerebro({
+    pasta: join(dados, 'cerebro'),
+    claudeBin,
+    pastaApp: app.getAppPath(),
+    pastasLeitura: [pastaProjetos, join(app.getPath('home'), 'Obsidian', 'Agencia')],
+    emitir: () => janela?.webContents.send('cerebro:evento', { tipo: 'estado' }),
+  })
+  registarCerebro(ipcMain, cerebroIA)
+  app.on('before-quit', () => cerebroIA.parar())
   // A CRM só arranca quando a janela abre (no arranque escondido com o Windows não faz falta).
   app.on('before-quit', () => elite.desligarCrm())
   void elite.importarChaveAmbiente('gemini', process.env.GEMINI_API_KEY)
@@ -604,7 +617,6 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     const gasto = repo.gastoHoje()
     return { ok: !(limite > 0 && gasto >= limite), gasto, limite }
   }
-  const claudeBin = (): string | null => resolverReal.claude()
   registarPesquisa({
     ipcMain,
     db: repo.conexao,

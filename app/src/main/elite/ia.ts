@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BrowserWindow, dialog, type IpcMain } from 'electron'
+import { BrowserWindow, dialog, session, type IpcMain } from 'electron'
 
 /**
  * Elite Ecosystem, área "IA" (10/12/2026): as ferramentas do Agent Floor dentro da app.
@@ -29,7 +29,55 @@ async function inboxResponde(): Promise<boolean> {
   }
 }
 
+/** Lê só a password do utilizador System do .env da Inbox. Fica no main; nunca vai para o ecrã. */
+export function passwordInbox(dir = PASTA_INBOX): string | null {
+  try {
+    const m = /^LIBREDESK_SYSTEM_USER_PASSWORD=(.*)$/m.exec(readFileSync(join(dir, '.env'), 'utf8'))
+    const v = m?.[1]?.trim().replace(/^["']|["']$/g, '')
+    return v ? v : null
+  } catch {
+    return null
+  }
+}
+
+/** Entra na Inbox sozinho: faz o login na API e põe os cookies da sessão na partição da webview. */
+async function entrarInbox(): Promise<void> {
+  const password = passwordInbox()
+  if (!password) return
+  const ses = session.fromPartition(PARTICOES_IA.inbox)
+  const r = await fetch(`${ORIGENS_IA.inbox}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'System', password }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null)
+  if (!r?.ok) return
+  for (const c of r.headers.getSetCookie()) {
+    const [par = '', ...attrs] = c.split(';')
+    const i = par.indexOf('=')
+    if (i < 1) continue
+    const nome = par.slice(0, i).trim()
+    if (nome !== 'libredesk_session' && nome !== 'csrf_token') continue
+    const maxAge = attrs.map((a) => /^\s*max-age=(\d+)/i.exec(a)).find(Boolean)
+    await ses.cookies.set({
+      url: ORIGENS_IA.inbox,
+      name: nome,
+      value: par.slice(i + 1).trim(),
+      path: '/',
+      httpOnly: nome === 'libredesk_session',
+      sameSite: 'lax',
+      ...(maxAge ? { expirationDate: Date.now() / 1000 + Number(maxAge[1]) } : { expirationDate: Date.now() / 1000 + 30 * 86_400 }),
+    })
+  }
+}
+
 async function ligarInbox(): Promise<string> {
+  const url = await arrancarInbox()
+  await entrarInbox()
+  return url
+}
+
+async function arrancarInbox(): Promise<string> {
   if (await inboxResponde()) return `${ORIGENS_IA.inbox}/`
   if (!existsSync(join(PASTA_INBOX, 'docker-compose.yml'))) throw new Error(`Inbox não instalada em ${PASTA_INBOX}`)
   await new Promise<void>((ok, falha) => {

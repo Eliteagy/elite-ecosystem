@@ -30,7 +30,7 @@ import { Viral } from './Viral'
 import { Publicar } from './Publicar'
 import { Descarregar } from './Descarregar'
 import { AgentFloor, Crm } from './Local'
-import { ComAgentFloor, FerramentaIA, Inbox, PainelAgentFloor } from './IA'
+import { ComAgentFloor, FerramentaIA, InboxAgencia, PainelAgentFloor } from './IA'
 import { Telemovel } from './Telemovel'
 import { IAComando } from './IAComando'
 import { IAGuia } from './IAGuia'
@@ -62,7 +62,7 @@ type Bloco = 'agencia' | 'ia' | 'conta'
 const AREAS: { id: Area; label: string; ico: ReactNode; telas: Tela[]; bloco: Bloco }[] = [
   { id: 'conteudo', label: 'sec.content', ico: <Flame />, telas: ['trends', 'viral', 'hooks', 'strategies', 'carousels', 'publish', 'download', 'research', 'clientContent'], bloco: 'agencia' },
   { id: 'reverse', label: 'sec.reverse', ico: <ScanSearch />, telas: ['reverse', 'storyboard', 'reverseLib', 'study'], bloco: 'agencia' },
-  { id: 'agencia', label: 'sec.agency', ico: <Building2 />, telas: ['week', 'inbox', 'phone', 'crm', 'emails', 'agents'], bloco: 'agencia' },
+  { id: 'agencia', label: 'sec.agency', ico: <Building2 />, telas: ['week', 'inbox', 'phone', 'crm', 'agents'], bloco: 'agencia' },
   { id: 'anuncios', label: 'sec.ads', ico: <Megaphone />, telas: ['campaigns', 'ads', 'review', 'performance', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs'], bloco: 'agencia' },
   // 10/12/2026: as ferramentas de IA do Agent Floor (o servidor dele continua em fundo, na bandeja).
   { id: 'ias', label: 'sec.ias', ico: <Cpu />, telas: ['iaComando', 'iaTres', 'iaGuia', 'iaFluxo', 'iaSkills', 'iaPredio'], bloco: 'ia' },
@@ -452,7 +452,7 @@ function Shell() {
           {tela === 'iaTres' && <ComAgentFloor><IAComando modoInicial="comparar" /></ComAgentFloor>}
           {tela === 'iaGuia' && <ComAgentFloor><IAGuia /></ComAgentFloor>}
           {tela === 'iaFluxo' && <PainelAgentFloor painel="fluxo" />}
-          {tela === 'inbox' && <Inbox />}
+          {tela === 'inbox' && <InboxAgencia />}
           {tela === 'phone' && <Telemovel />}
           {tela === 'iaWhatsapp' && <FerramentaIA ferramenta="whatsapp" />}
           {tela === 'iaAutomacoes' && <FerramentaIA ferramenta="automacoes" />}

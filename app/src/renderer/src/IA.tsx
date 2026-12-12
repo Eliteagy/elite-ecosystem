@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Power, RefreshCw } from 'lucide-react'
+import { VerificarEmails } from './VerificarEmails'
 
 /**
  * Elite Ecosystem, área "IA" (10/12/2026). As ferramentas do Agent Floor dentro da app:
@@ -145,6 +146,23 @@ export function Inbox() {
   return (
     <div className="local ia">
       <webview src={url} partition="persist:libredesk" webpreferences="contextIsolation=yes,nodeIntegration=no,sandbox=yes" className="local-frame" />
+    </div>
+  )
+}
+
+/** Agência > Inbox: as conversas (Libredesk) e o "Verificar emails" no mesmo sítio. A webview fica montada ao trocar. */
+export function InboxAgencia() {
+  const [vista, setVista] = useState<'conversas' | 'verificar'>('conversas')
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      <div className="pad" style={{ paddingBottom: 8 }}>
+        <div className="seg" role="radiogroup" aria-label="Inbox">
+          <button type="button" role="radio" aria-checked={vista === 'conversas'} className={vista === 'conversas' ? 'on' : ''} onClick={() => setVista('conversas')}>Conversas (WhatsApp e email)</button>
+          <button type="button" role="radio" aria-checked={vista === 'verificar'} className={vista === 'verificar' ? 'on' : ''} onClick={() => setVista('verificar')}>Verificar emails</button>
+        </div>
+      </div>
+      <div style={{ flex: 1, minHeight: 0, display: vista === 'conversas' ? 'block' : 'none' }}><Inbox /></div>
+      {vista === 'verificar' && <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}><VerificarEmails /></div>}
     </div>
   )
 }

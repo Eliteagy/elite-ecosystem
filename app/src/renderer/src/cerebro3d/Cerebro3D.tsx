@@ -1,222 +1,128 @@
-import { useEffect, useRef } from 'react'
-import * as THREE from 'three'
-import type { Instinto } from '../../../shared/cerebro'
-import { buildHumanBrain, samplerFrom } from './humano'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { MapaCerebro } from '../../../shared/cerebro'
+import { criarCena, FORMAS, LOBOS, procurar, TIPO_NOME, type CenaCerebro, type Forma } from './cena'
+import './cerebro3d.css'
 
 /**
- * Cérebro 3D do ecrã IAs > Cérebro (12/12/2026), na forma "Holograma" da Elite: córtex procedural com brilho
- * nas bordas e nos sulcos, um neurónio por instinto (maior quanto mais confiança) e faíscas a correr
- * quando o Cérebro está a pensar. Sem WebGL mostra só o fundo.
+ * Cérebro 3D em grande (IAs > Cérebro), igual ao da Elite: todas as skills, agentes, MCP, regras e
+ * os instintos do Cérebro como neurónios por lobo. Arrastar roda, roda do rato aproxima, clique num
+ * neurónio mostra o que é; duplo clique volta a baloiçar sozinho.
  */
 
-const CVS = `
-attribute float aCav;
-varying vec3 vN; varying vec3 vV; varying float vCav;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalize(normalMatrix * normal); vV = -mv.xyz; vCav = aCav;
-  gl_Position = projectionMatrix * mv;
-}`
-const CFS = `
-uniform float uA; uniform vec3 uRim;
-varying vec3 vN; varying vec3 vV; varying float vCav;
-void main() {
-  vec3 N = normalize(vN), V = normalize(vV);
-  if (!gl_FrontFacing) N = -N;
-  float fr = pow(1.0 - max(dot(N, V), 0.0), 2.2);
-  float cav = smoothstep(0.25, 0.95, vCav);
-  float g = fr * 0.85 + cav * 0.6 * (0.35 + 0.65 * fr) + 0.04;
-  gl_FragColor = vec4(uRim * g * 1.25, g * uA);
-}`
-const NVS = `
-attribute float aSize; attribute float aSeed;
-uniform float uT; uniform float uPix; uniform float uBusy;
-varying float vA;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  float tw = 0.65 + 0.35 * sin(uT * (1.4 + uBusy * 3.0) + aSeed * 6.28);
-  vA = tw;
-  gl_PointSize = aSize * uPix * (1.0 + uBusy * 0.35 * tw) / -mv.z;
-  gl_Position = projectionMatrix * mv;
-}`
-const NFS = `
-uniform vec3 uCol; varying float vA;
-void main() {
-  float d = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.0, d);
-  gl_FragColor = vec4(uCol * (0.6 + a), a * vA);
-}`
+const TOTAIS: [string, string][] = [['skill', 'skills'], ['agente', 'agentes'], ['mcp', 'MCP'], ['regra', 'regras'], ['instinto', 'memórias'], ['projeto', 'projetos']]
 
-function mulberry32(a: number): () => number {
-  return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+function formaGuardada(): Forma {
+  try {
+    const f = localStorage.getItem('cerebroForma')
+    return FORMAS.some((x) => x[0] === f) ? (f as Forma) : 'humano'
+  } catch {
+    return 'humano'
   }
 }
 
-/** Neurónios: os instintos primeiro (tamanho pela confiança) e uma rede de fundo para o cérebro nunca estar vazio. */
-export function tamanhosNeuronios(instintos: Pick<Instinto, 'confianca'>[], fundo = 160): number[] {
-  return [...instintos.slice(0, 200).map((i) => 2.2 + Math.max(0, Math.min(1, i.confianca)) * 3.2), ...Array.from({ length: fundo }, () => 0.9)]
-}
-
-export function Cerebro3D({ instintos, aPensar }: { instintos: Instinto[]; aPensar: boolean }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const busy = useRef(aPensar)
-  busy.current = aPensar
-  const chave = instintos.map((i) => `${i.id}:${i.confianca}`).join('|')
+export function Cerebro3D({ mapa, aPensar }: { mapa: MapaCerebro | null; aPensar: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const cena = useRef<CenaCerebro | null>(null)
+  const [forma, setForma] = useState<Forma>(formaGuardada)
+  const [lobo, setLobo] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const [escolhido, setEscolhido] = useState<number>(-1)
+  const [semWebgl, setSemWebgl] = useState(false)
+  const itens = useMemo(() => mapa?.itens ?? [], [mapa])
+  const resultados = useMemo(() => procurar(itens, q), [itens, q])
 
   useEffect(() => {
-    const host = ref.current
-    if (!host) return
-    let renderer: THREE.WebGLRenderer
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-    } catch {
+    if (!canvas.current || !itens.length) return
+    const c = criarCena(canvas.current, itens, { forma: formaGuardada(), aoEscolher: setEscolhido })
+    if (!c) {
+      setSemWebgl(true)
       return
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
-    renderer.setClearColor(0x000000, 0)
-    host.appendChild(renderer.domElement)
-    const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 60)
-    camera.position.set(0, 0.15, 4.6)
-    const group = new THREE.Group()
-    scene.add(group)
-    const rnd = mulberry32(20261212)
-    const laranja = new THREE.Color(0xff7a1a)
-
-    const brain = buildHumanBrain(150)
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: CVS,
-      fragmentShader: CFS,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      uniforms: { uA: { value: 0.9 }, uRim: { value: laranja } },
-    })
-    for (const g of [brain.left, brain.right, brain.cerebellum, brain.stem]) group.add(new THREE.Mesh(g, mat))
-
-    const ponto = samplerFrom(brain, rnd)
-    const zonas = ['frontal', 'parietal', 'temporal', 'occipital', 'any']
-    const tam = tamanhosNeuronios(instintos)
-    const pos = new Float32Array(tam.length * 3)
-    const size = new Float32Array(tam)
-    const seed = new Float32Array(tam.length)
-    tam.forEach((_, i) => {
-      const p = ponto(zonas[i % zonas.length])
-      pos.set([p.x, p.y, p.z], i * 3)
-      seed[i] = rnd()
-    })
-    const ng = new THREE.BufferGeometry()
-    ng.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    ng.setAttribute('aSize', new THREE.BufferAttribute(size, 1))
-    ng.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
-    const nmat = new THREE.ShaderMaterial({
-      vertexShader: NVS,
-      fragmentShader: NFS,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { uT: { value: 0 }, uPix: { value: renderer.getPixelRatio() * 9 }, uBusy: { value: 0 }, uCol: { value: new THREE.Color(0xffc38a) } },
-    })
-    group.add(new THREE.Points(ng, nmat))
-
-    // sinapses: cada instinto liga ao vizinho mais perto; faíscas correm por elas quando está a pensar
-    const n = tam.length
-    const seg: number[] = []
-    for (let i = 0; i < n; i++) {
-      let best = -1
-      let bd = 1e9
-      for (let k = 0; k < 30; k++) {
-        const j = (rnd() * n) | 0
-        if (j === i) continue
-        const dx = pos[i * 3]! - pos[j * 3]!, dy = pos[i * 3 + 1]! - pos[j * 3 + 1]!, dz = pos[i * 3 + 2]! - pos[j * 3 + 2]!
-        const d = dx * dx + dy * dy + dz * dz
-        if (d < bd) {
-          bd = d
-          best = j
-        }
-      }
-      if (best >= 0 && bd < 0.12) seg.push(i, best)
-    }
-    const lp = new Float32Array(seg.length * 3)
-    seg.forEach((idx, k) => lp.set([pos[idx * 3]!, pos[idx * 3 + 1]!, pos[idx * 3 + 2]!], k * 3))
-    const lg = new THREE.BufferGeometry()
-    lg.setAttribute('position', new THREE.BufferAttribute(lp, 3))
-    const lmat = new THREE.LineBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending })
-    group.add(new THREE.LineSegments(lg, lmat))
-    const NP = 60
-    const pp = new Float32Array(NP * 3)
-    const pg = new THREE.BufferGeometry()
-    pg.setAttribute('position', new THREE.BufferAttribute(pp, 3))
-    const pmat = new THREE.PointsMaterial({ color: 0xffe0b8, size: 0.045, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
-    group.add(new THREE.Points(pg, pmat))
-    const est = Array.from({ length: NP }, () => ({ s: (rnd() * Math.max(1, seg.length / 2)) | 0, t: rnd(), v: 0.4 + rnd() * 0.8 }))
-
-    const resize = (): void => {
-      const w = host.clientWidth || 300
-      const h = host.clientHeight || 260
-      renderer.setSize(w, h, false)
-      renderer.domElement.style.width = '100%'
-      renderer.domElement.style.height = '100%'
-      camera.aspect = w / h
-      camera.updateProjectionMatrix()
-    }
-    resize()
-    const ro = new ResizeObserver(resize)
-    ro.observe(host)
-
-    let raf = 0
-    let sway = 0
-    let b = 0
-    const t0 = performance.now()
-    const tick = (): void => {
-      raf = requestAnimationFrame(tick)
-      if (document.hidden) return
-      const t = (performance.now() - t0) / 1000
-      b += ((busy.current ? 1 : 0) - b) * 0.05
-      sway += 0.004 + b * 0.01
-      group.rotation.set(-0.1, -1.15 + Math.sin(sway) * 0.75, 0)
-      nmat.uniforms['uT']!.value = t
-      nmat.uniforms['uBusy']!.value = b
-      mat.uniforms['uA']!.value = 0.75 + b * 0.35
-      lmat.opacity = 0.1 + b * 0.25
-      pmat.opacity = b * 0.95
-      if (seg.length && b > 0.02) {
-        est.forEach((p, i) => {
-          p.t += 0.012 * p.v * (0.5 + b)
-          if (p.t > 1) {
-            p.t = 0
-            p.s = (Math.random() * (seg.length / 2)) | 0
-          }
-          const a = seg[p.s * 2]!, c = seg[p.s * 2 + 1]!
-          for (let k = 0; k < 3; k++) pp[i * 3 + k] = pos[a * 3 + k]! + (pos[c * 3 + k]! - pos[a * 3 + k]!) * p.t
-        })
-        pg.attributes['position']!.needsUpdate = true
-      }
-      renderer.render(scene, camera)
-    }
-    tick()
-
+    cena.current = c
     return () => {
-      cancelAnimationFrame(raf)
-      ro.disconnect()
-      scene.traverse((o) => {
-        const m = o as THREE.Mesh
-        m.geometry?.dispose()
-        const mm = m.material as THREE.Material | THREE.Material[] | undefined
-        if (Array.isArray(mm)) mm.forEach((x) => x.dispose())
-        else mm?.dispose()
-      })
-      renderer.dispose()
-      renderer.domElement.remove()
+      c.destruir()
+      cena.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave])
+  }, [itens])
 
-  return <div ref={ref} className="cb-3d" role="img" aria-label={`Cérebro com ${instintos.length} memórias${aPensar ? ', a pensar' : ''}`} />
+  useEffect(() => cena.current?.setPensar(aPensar), [aPensar, itens])
+  useEffect(() => {
+    cena.current?.setForma(forma)
+    try {
+      localStorage.setItem('cerebroForma', forma)
+    } catch {
+      // sem localStorage a forma fica só nesta sessão
+    }
+  }, [forma, itens])
+  useEffect(() => {
+    const c = cena.current
+    if (!c) return
+    if (q.trim()) {
+      const ids = new Set(resultados)
+      c.destacar((_it, i) => ids.has(i))
+    } else if (lobo) c.destacar((it) => it.l === lobo)
+    else if (escolhido >= 0) c.destacar((_it, i) => i === escolhido)
+    else c.destacar(null)
+  }, [q, resultados, lobo, escolhido, itens])
+  useEffect(() => {
+    if (q.trim() && resultados.length) setEscolhido(resultados[0]!)
+  }, [q, resultados])
+
+  const contagem = useMemo(() => {
+    const c: Record<string, number> = {}
+    for (const it of itens) c[it.l] = (c[it.l] ?? 0) + 1
+    return c
+  }, [itens])
+  const it = escolhido >= 0 ? itens[escolhido] : undefined
+  const n = (x: number): string => x.toLocaleString('pt-PT')
+
+  return (
+    <div className="c3d" aria-label={`Cérebro 3D com ${n(itens.length)} neurónios${aPensar ? ', a pensar' : ''}`}>
+      <canvas ref={canvas} />
+      {semWebgl && <p className="c3d-aviso mut">Este computador não deixou abrir o 3D (WebGL).</p>}
+      {!mapa && <p className="c3d-aviso mut"><span className="spin" /> A acordar os neurónios…</p>}
+      <aside className="c3d-lado">
+        <p className="c3d-sub">{n(itens.length)} neurónios{mapa ? ` · atualizado ${mapa.gerado}` : ''}</p>
+        <div className="c3d-tot">
+          {TOTAIS.filter(([k]) => mapa?.totais[k]).map(([k, nome]) => (
+            <div key={k}><b>{n(mapa!.totais[k]!)}</b><span>{nome}</span></div>
+          ))}
+        </div>
+        <div className="c3d-lobos" role="list">
+          {Object.keys(LOBOS).filter((k) => contagem[k]).map((k) => (
+            <button key={k} type="button" role="listitem" className={lobo === k ? 'on' : ''} style={{ ['--c' as string]: LOBOS[k]!.cor }} onClick={() => { setLobo(lobo === k ? null : k); setQ('') }}>
+              <i />{mapa?.lobos[k] ?? k}<span>{n(contagem[k]!)}</span>
+            </button>
+          ))}
+        </div>
+        <label className="c3d-proc">
+          <input type="search" aria-label="Procurar no cérebro" placeholder="Procurar: legendas, proposta, seo…" value={q} maxLength={80} onChange={(e) => { setQ(e.target.value); setLobo(null) }} />
+        </label>
+        {q.trim() && (
+          <ol className="c3d-res">
+            {resultados.length === 0 && <li className="mut">Nada com isso.</li>}
+            {resultados.slice(0, 8).map((i) => (
+              <li key={i}><button type="button" onClick={() => setEscolhido(i)}>{itens[i]!.n}<span>{TIPO_NOME[itens[i]!.t] ?? ''}</span></button></li>
+            ))}
+          </ol>
+        )}
+      </aside>
+      <div className="c3d-formas" role="radiogroup" aria-label="Forma do cérebro">
+        {FORMAS.map(([k, nome]) => (
+          <button key={k} type="button" role="radio" aria-checked={forma === k} onClick={() => setForma(k)}>{nome}</button>
+        ))}
+      </div>
+      {it && (
+        <article className="c3d-card">
+          <button type="button" className="c3d-x" aria-label="Fechar" onClick={() => setEscolhido(-1)}>×</button>
+          <p className="c3d-kind" style={{ ['--c' as string]: (LOBOS[it.l] ?? LOBOS['outros']!).cor }}>{TIPO_NOME[it.t] ?? it.t} · {mapa?.lobos[it.l] ?? it.l}</p>
+          <h3>{it.n}</h3>
+          <p>{it.d || 'Sem descrição.'}</p>
+          {it.p && <p className="c3d-path">{it.p}</p>}
+          <p className="c3d-path">Origem: {it.f}</p>
+        </article>
+      )}
+      <i className="hc tl" /><i className="hc tr" /><i className="hc bl" /><i className="hc br" />
+    </div>
+  )
 }

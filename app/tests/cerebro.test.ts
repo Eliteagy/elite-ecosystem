@@ -168,13 +168,48 @@ describe('cérebro: WhatsApp e serviço', () => {
   })
 })
 
-describe('Cerebro3D — tamanhos dos neurónios', () => {
-  it('um neurónio por instinto, maior com mais confiança, e rede de fundo', async () => {
-    const { tamanhosNeuronios } = await import('../src/renderer/src/cerebro3d/Cerebro3D')
-    const t = tamanhosNeuronios([{ confianca: 0.5 }, { confianca: 0.95 }, { confianca: 7 }], 4)
-    expect(t).toHaveLength(7)
-    expect(t[1]!).toBeGreaterThan(t[0]!)
-    expect(t[2]).toBe(2.2 + 3.2)
-    expect(t.slice(3).every((x) => x === 0.9)).toBe(true)
+describe('Cérebro 3D — mapa e procura', () => {
+  const inst = [{ id: 'i1', texto: 'O Gui prefere respostas curtas.', confianca: 0.65, criadoEm: 0, vistoEm: 0 }]
+
+  it('lê o ficheiro da Elite, valida cada neurónio e junta os instintos', async () => {
+    const { lerMapa } = await import('../src/main/cerebro/mapa')
+    const dir = mkdtempSync(join(tmpdir(), 'mapa-'))
+    const f = join(dir, 'cerebro.json')
+    writeFileSync(f, JSON.stringify({
+      gerado: '12/12 15:56',
+      itens: [
+        { t: 'skill', n: 'legendas', d: 'faz legendas', l: 'video', p: 'C:/x/SKILL.md', f: 'Claude' },
+        { t: 'skill', n: 'sem lobo', d: '', l: 'inventado', f: 'Claude' },
+        { t: 'virus', n: 'tipo errado', l: 'video' },
+        { t: 'skill', n: '', l: 'video' },
+        { t: 'agente', n: 'x'.repeat(500), d: 'y'.repeat(2000), l: 'negocio', f: 'Claude' },
+        'lixo',
+      ],
+    }))
+    const m = lerMapa(f, inst)
+    expect(m.gerado).toBe('12/12 15:56')
+    expect(m.itens.map((x) => x.n.slice(0, 10))).toEqual(['legendas', 'sem lobo', 'xxxxxxxxxx', 'O Gui pref'])
+    expect(m.itens[1]!.l).toBe('outros')
+    expect(m.itens[2]!.n).toHaveLength(140)
+    expect(m.itens[2]!.d).toHaveLength(400)
+    expect(m.itens[3]).toMatchObject({ t: 'instinto', l: 'mente', f: 'Cérebro' })
+    expect(m.totais).toEqual({ skill: 2, agente: 1, instinto: 1 })
+  })
+
+  it('sem ficheiro, ou com ficheiro estragado, mostra só os instintos', async () => {
+    const { lerMapa } = await import('../src/main/cerebro/mapa')
+    expect(lerMapa(null, inst).itens).toHaveLength(1)
+    const f = join(mkdtempSync(join(tmpdir(), 'mapa-')), 'cerebro.json')
+    writeFileSync(f, '{isto não é json')
+    expect(lerMapa(f, inst)).toMatchObject({ gerado: '—', totais: { instinto: 1 } })
+    expect(lerMapa(join(tmpdir(), 'nao-existe-123.json'), []).itens).toEqual([])
+  })
+
+  it('procura dá mais peso ao nome do que à descrição', async () => {
+    const { procurar } = await import('../src/renderer/src/cerebro3d/cena')
+    const itens = [{ n: 'proposta-elite', d: 'faz propostas' }, { n: 'seo', d: 'escreve uma proposta' }, { n: 'video', d: 'cortes' }]
+    expect(procurar(itens, 'Proposta')).toEqual([0, 1])
+    expect(procurar(itens, '  ')).toEqual([])
+    expect(procurar(itens, 'nada')).toEqual([])
   })
 })

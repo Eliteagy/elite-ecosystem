@@ -603,6 +603,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     pastaApp: app.getAppPath(),
     pastasLeitura: [pastaProjetos, join(app.getPath('home'), 'Obsidian', 'Agencia')],
     emitir: () => janela?.webContents.send('cerebro:evento', { tipo: 'estado' }),
+    ficheiroMapa: join(pastaProjetos, 'Elite Agency', 'Apps', 'Apollo Super IA', 'memoria', 'cerebro.json'),
   })
   registarCerebro(ipcMain, cerebroIA)
   app.on('before-quit', () => cerebroIA.parar())

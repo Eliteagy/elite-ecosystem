@@ -57,5 +57,25 @@ export interface ApiCerebro {
   config(c: Partial<ConfigCerebro>): Promise<EstadoCerebroUI>
   apagarInstinto(id: string): Promise<EstadoCerebroUI>
   novaConversa(): Promise<EstadoCerebroUI>
+  /** Neurónios do cérebro 3D (skills, agentes, MCP, regras e instintos). */
+  mapa(): Promise<MapaCerebro>
   aoEvento(cb: (e: EventoCerebro) => void): () => void
+}
+
+/** Um neurónio do mapa 3D: skill, agente, MCP, regra, lição, projeto ou instinto do Cérebro. */
+export interface NeuronioMapa {
+  t: string
+  n: string
+  d: string
+  l: string
+  p?: string
+  f: string
+}
+
+/** Mapa do cérebro 3D: o que o PC sabe fazer (feito pela Elite em memoria/cerebro.json) mais os instintos. */
+export interface MapaCerebro {
+  gerado: string
+  lobos: Record<string, string>
+  totais: Record<string, number>
+  itens: NeuronioMapa[]
 }

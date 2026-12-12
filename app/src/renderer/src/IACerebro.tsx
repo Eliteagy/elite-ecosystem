@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Brain, MessageCircle, RotateCcw, Send, Trash2 } from 'lucide-react'
-import type { EstadoCerebroUI } from '../../shared/cerebro'
+import type { EstadoCerebroUI, MapaCerebro } from '../../shared/cerebro'
 import { Cerebro3D } from './cerebro3d/Cerebro3D'
 
 /**
@@ -16,6 +16,14 @@ export function IACerebro() {
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const fim = useRef<HTMLDivElement>(null)
+  const [vista, setVista] = useState<'3d' | 'conversa'>('3d')
+  const [mapa, setMapa] = useState<MapaCerebro | null>(null)
+  const nInstintos = e?.instintos.length ?? -1
+  // o mapa só muda quando o Cérebro aprende ou esquece um instinto
+  useEffect(() => {
+    if (nInstintos < 0) return
+    window.api.cerebro.mapa().then(setMapa).catch((x) => setErro(msg(x)))
+  }, [nInstintos])
 
   useEffect(() => {
     const ler = (): void => void window.api.cerebro.estado().then(setE).catch((x) => setErro(msg(x)))
@@ -41,9 +49,28 @@ export function IACerebro() {
       <section className="ia-main">
         <header className="ia-h">
           <h1><Brain size={18} /> Cérebro</h1>
+          <div className="cb-vistas" role="tablist" aria-label="Vista">
+            <button type="button" role="tab" aria-selected={vista === '3d'} onClick={() => setVista('3d')}>Cérebro 3D</button>
+            <button type="button" role="tab" aria-selected={vista === 'conversa'} onClick={() => setVista('conversa')}>Conversa</button>
+          </div>
           <span className="ia-est"><span className={`ia-dot ${wa.cls}`} />{wa.txt}</span>
         </header>
-        <div className="ia-conversa" aria-live="polite">
+        {vista === '3d' && (
+          <>
+            <Cerebro3D mapa={mapa} aPensar={e.aPensar} />
+            {(() => {
+              const ult = [...e.conversa].reverse().find((m) => m.de !== 'gui')
+              return e.aPensar ? (
+                <p className="ia-est cb-ultima"><span className="ia-dot s-working" /> A pensar…</p>
+              ) : ult ? (
+                <button type="button" className="cb-ultima" onClick={() => setVista('conversa')} title="Abrir a conversa">
+                  <b>Cérebro:</b> {ult.texto.length > 220 ? `${ult.texto.slice(0, 220)}…` : ult.texto}
+                </button>
+              ) : null
+            })()}
+          </>
+        )}
+        <div className="ia-conversa" aria-live="polite" hidden={vista !== 'conversa'}>
           {e.conversa.length === 0 && (
             <div className="ia-vazio mut">
               <p>Pergunta o que quiseres: leads, Inbox, vídeos, ideias. Usa todas as skills e lembra-se do que aprende.</p>
@@ -86,7 +113,6 @@ export function IACerebro() {
       </section>
 
       <aside className="cb-lado">
-        <Cerebro3D instintos={e.instintos} aPensar={e.aPensar} />
         <section>
           <h2>Ligações</h2>
           <label className="cb-linha">

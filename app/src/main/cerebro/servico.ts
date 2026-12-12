@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { IpcMain } from 'electron'
-import type { ConfigCerebro, EstadoCerebroUI, MensagemCerebro, OrigemCerebro } from '../../shared/cerebro'
+import type { ConfigCerebro, EstadoCerebroUI, MapaCerebro, MensagemCerebro, OrigemCerebro } from '../../shared/cerebro'
+import { lerMapa } from './mapa'
 import { apagarInstinto, blocoMemoria, contarUso, gravarEstado, juntarInstinto, lerEstado, limitarTeto, registarMensagem, sessaoDoDia, usoHoje, type EstadoCerebro } from './memoria'
 import { argsCerebro, correrReal, lerResposta, MAX_PERGUNTA, separarMemorias, sistemaCerebro, type CorrerProcesso } from './motor'
 import { criarPonteWhatsapp, type PonteWhatsapp } from './whatsapp'
@@ -18,6 +19,8 @@ export interface OpcoesCerebro {
   pastaApp: string
   pastasLeitura: string[]
   emitir: () => void
+  /** memoria/cerebro.json da Elite: inventário das skills, agentes e MCP para o cérebro 3D. */
+  ficheiroMapa?: string | null
   correr?: CorrerProcesso
   ponte?: PonteWhatsapp
   agora?: () => number
@@ -30,6 +33,7 @@ export interface Cerebro {
   config(c: Partial<ConfigCerebro>): EstadoCerebroUI
   apagarInstinto(id: string): EstadoCerebroUI
   novaConversa(): EstadoCerebroUI
+  mapa(): MapaCerebro
   verificarWhatsapp(): Promise<void>
   parar(): void
 }
@@ -177,6 +181,9 @@ export function criarCerebro(o: OpcoesCerebro): Cerebro {
       gravar()
       return estadoUI()
     },
+    mapa() {
+      return lerMapa(o.ficheiroMapa ?? null, e.instintos)
+    },
     novaConversa() {
       e.sessao = { dia: e.sessao.dia, id: null }
       gravar()
@@ -194,4 +201,5 @@ export function registarCerebro(ipcMain: IpcMain, c: Cerebro): void {
   ipcMain.handle('cerebro:config', (_e, cfg: unknown) => c.config(typeof cfg === 'object' && cfg !== null ? (cfg as Partial<ConfigCerebro>) : {}))
   ipcMain.handle('cerebro:apagarInstinto', (_e, id: unknown) => c.apagarInstinto(typeof id === 'string' ? id : ''))
   ipcMain.handle('cerebro:novaConversa', () => c.novaConversa())
+  ipcMain.handle('cerebro:mapa', () => c.mapa())
 }

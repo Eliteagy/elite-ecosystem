@@ -76,6 +76,7 @@ const api: ApiAdscale = {
     config: (c) => ipcRenderer.invoke('cerebro:config', c),
     apagarInstinto: (id) => ipcRenderer.invoke('cerebro:apagarInstinto', id),
     novaConversa: () => ipcRenderer.invoke('cerebro:novaConversa'),
+    mapa: () => ipcRenderer.invoke('cerebro:mapa'),
     aoEvento: (cb) => {
       const h = (_e: unknown, ev: EventoCerebro): void => cb(ev)
       ipcRenderer.on('cerebro:evento', h)

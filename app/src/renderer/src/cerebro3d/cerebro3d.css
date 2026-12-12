@@ -1,0 +1,42 @@
+/* Cérebro 3D (IAs > Cérebro): palco grande, igual à gaveta Memória da Elite. */
+.c3d{position:relative;flex:1;min-height:420px;border-radius:18px;overflow:hidden;color:var(--txt,#f4ece6);
+  background:radial-gradient(55% 60% at 60% 50%,rgba(255,106,26,.13),transparent 70%),radial-gradient(120% 90% at 100% 100%,rgba(150,26,40,.25),transparent 60%),#0b0706;
+  border:1px solid rgba(255,140,60,.16)}
+.c3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.c3d canvas:active{cursor:grabbing}
+.c3d::before{content:"";position:absolute;left:0;top:0;bottom:0;width:250px;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(11,7,6,.85),transparent)}
+.c3d-aviso{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;margin:0}
+.c3d-lado{position:absolute;left:16px;top:16px;bottom:16px;width:196px;z-index:2;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.c3d-lado>*{pointer-events:auto}
+.c3d-sub{margin:0;font-size:11px;color:rgba(244,236,230,.55)}
+.c3d-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 4px}
+.c3d-tot b{display:block;font-size:16px;font-weight:600;color:#ffb98a;font-variant-numeric:tabular-nums}
+.c3d-tot span{font-size:10px;letter-spacing:.04em;color:rgba(244,236,230,.55)}
+.c3d-lobos{display:flex;flex-direction:column;gap:1px}
+.c3d-lobos button{display:flex;align-items:center;gap:8px;min-height:26px;padding:0 8px;border:1px solid transparent;border-radius:9px;background:none;color:inherit;font-size:12px;cursor:pointer;text-align:left}
+.c3d-lobos button i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
+.c3d-lobos button span{margin-left:auto;color:rgba(244,236,230,.4);font-variant-numeric:tabular-nums}
+.c3d-lobos button:hover{background:rgba(255,255,255,.05)}
+.c3d-lobos button.on{border-color:var(--c);background:rgba(255,255,255,.04)}
+.c3d-proc input{width:100%;box-sizing:border-box;height:32px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,140,60,.22);background:rgba(0,0,0,.35);color:inherit;font-size:12px}
+.c3d-proc input:focus{outline:none;border-color:#ff7a1a;box-shadow:0 0 0 3px rgba(255,122,26,.18)}
+.c3d-res{margin:0;padding:0;list-style:none;overflow:auto;min-height:0;flex:1}
+.c3d-res button{display:flex;width:100%;gap:6px;align-items:baseline;padding:5px 2px;border:0;border-bottom:1px solid rgba(255,255,255,.07);background:none;color:inherit;font-size:12px;line-height:1.25;text-align:left;cursor:pointer;word-break:break-word}
+.c3d-res button span{margin-left:auto;font-size:10px;color:rgba(244,236,230,.4);white-space:nowrap}
+.c3d-formas{position:absolute;top:14px;right:14px;z-index:3;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid rgba(255,140,60,.2);backdrop-filter:blur(10px)}
+.c3d-formas button{all:unset;cursor:pointer;padding:5px 12px;border-radius:999px;font-size:12px;color:rgba(244,236,230,.6);transition:background .2s,color .2s}
+.c3d-formas button:hover{color:#fff}
+.c3d-formas button[aria-checked=true]{background:rgba(255,122,26,.35);color:#fff;box-shadow:0 0 14px rgba(255,122,26,.35)}
+.c3d-formas button:focus-visible{outline:2px solid #ff7a1a}
+.c3d-card{position:absolute;right:16px;bottom:16px;z-index:3;width:min(290px,44%);max-height:55%;overflow:auto;padding:14px 16px;border-radius:16px;background:rgba(20,10,8,.78);border:1px solid rgba(255,140,60,.22);backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.c3d-card h3{margin:2px 0 6px;font-size:15px;font-weight:600;word-break:break-word}
+.c3d-card p{margin:0 0 6px;font-size:12px;line-height:1.45;color:rgba(244,236,230,.7)}
+.c3d-kind{display:flex;align-items:center;gap:7px;font-size:10.5px!important;letter-spacing:.06em;text-transform:uppercase;color:var(--c)!important}
+.c3d-kind::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.c3d-path{font-size:10px!important;color:rgba(244,236,230,.4)!important;word-break:break-all}
+.c3d-x{position:absolute;top:6px;right:8px;border:0;background:none;color:rgba(244,236,230,.5);font-size:18px;cursor:pointer}
+.c3d .hc{position:absolute;width:16px;height:16px;z-index:2;pointer-events:none;border-color:rgba(255,140,60,.5);border-style:solid;border-width:0}
+.c3d .hc.tl{left:8px;top:8px;border-left-width:1px;border-top-width:1px}
+.c3d .hc.tr{right:8px;top:8px;border-right-width:1px;border-top-width:1px}
+.c3d .hc.bl{left:8px;bottom:8px;border-left-width:1px;border-bottom-width:1px}
+.c3d .hc.br{right:8px;bottom:8px;border-right-width:1px;border-bottom-width:1px}

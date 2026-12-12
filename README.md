@@ -2,6 +2,8 @@
 
 App de secretária local (Electron + React + TypeScript) para gerar, validar e analisar anúncios da Meta.
 
+Regras de trabalho para pessoas e agentes: [AGENTS.md](AGENTS.md). Como a app está feita: [docs/](docs/).
+
 ## O que está aqui
 
 | pasta | o que é |
@@ -16,6 +18,7 @@ App de secretária local (Electron + React + TypeScript) para gerar, validar e a
 cd app
 npm install
 npm run dev        # arranca a app em modo desenvolvimento
+npm run check      # typecheck + testes + build (obrigatório antes de commit)
 npm test           # testes (vitest)
 npm run typecheck  # verificação de tipos
 npm run dist       # gera o instalador Windows (NSIS) em release/

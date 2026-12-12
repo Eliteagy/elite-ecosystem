@@ -1,0 +1,42 @@
+# Arquitetura
+
+## Processos
+
+| Processo | Pasta | Faz |
+|---|---|---|
+| main (Node) | `app/src/main` | Toda a lógica: base de dados, IA, rede, ficheiros, serviços locais. Regista o IPC em `index.ts`. |
+| preload | `app/src/preload/index.ts` | Expõe `window.api` ao ecrã, só com `ipcRenderer.invoke`. |
+| renderer (React) | `app/src/renderer/src` | Os ecrãs. `App.tsx` tem o menu (`AREAS`) e escolhe o ecrã (`tela`). |
+| shared | `app/src/shared` | Tipos (`tipos.ts`) e funções puras usadas pelos dois lados. |
+
+O renderer corre com isolamento de contexto e sem Node. Em produção há CSP no `index.ts` do main.
+
+## Dados
+
+- SQLite em `%APPDATA%\Elite Ecosystem\adscaleai.db` (repositório em `app/src/main/db`).
+- Segredos cifrados com `safeStorage` na mesma base (ecrã Ligações). As chaves entram, nunca voltam ao ecrã.
+- Ficheiros grandes (vídeos, análises) em pastas do utilizador; ex.: downloads em
+  `Documents\apps e wb sites ai\Elite Agency\Obecidian\Vídeos Baixados - Redes Sociais` (`ELITE_DOWNLOADS`).
+
+## IA
+
+- `app/src/main/motor`: corre o `claude` CLI (subscrição Max, sem chave de API) e o `codex` CLI.
+  `total_cost_usd` que o CLI devolve é uma estimativa; com a subscrição não é cobrado.
+- `app/src/main/elite/gemini.ts`: Gemini (chave no cofre) para vídeo e tendências.
+
+## Serviços locais dentro da app (webviews)
+
+Cada um tem origem e partição próprias em `app/src/main/elite/ia.ts` (`ORIGENS_IA`, `PARTICOES_IA`),
+e `webviewIAPermitido` só deixa abrir essas combinações.
+
+| Ecrã | Serviço | Arranque |
+|---|---|---|
+| Agência > Inbox | Libredesk (Docker) `127.0.0.1:9000` | `docker compose up -d` em `Elite Agency\Apps\libredesk`; login automático como `System` |
+| Automações > WhatsApp Pro | WA-AKG | pelo servidor do Agent Floor |
+| Automações > n8n | n8n | pelo servidor do Agent Floor |
+| Agência > CRM | CRM Next.js `localhost:4311` | `crm-servidor.ts` |
+
+## Menu
+
+`AREAS` em `App.tsx`: Conteúdo, Engenharia reversa, Agência, Anúncios, IAs, Automações, Conta.
+Nomes dos ecrãs em `i18n-dic.ts` (`nav.*`, PT e EN).

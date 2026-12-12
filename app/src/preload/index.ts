@@ -104,6 +104,14 @@ const api: ApiAdscale = {
     ligarFerramentaIA: (f) => ipcRenderer.invoke('ia:ligar', f),
     ligarAgentFloor: () => ipcRenderer.invoke('ia:ligarAgentFloor'),
   },
+  telemovel: {
+    estado: () => ipcRenderer.invoke('tel:estado'),
+    abrir: () => ipcRenderer.invoke('tel:abrir'),
+    texto: (d, t) => ipcRenderer.invoke('tel:texto', d, t),
+    clipboard: (d, t) => ipcRenderer.invoke('tel:clipboard', d, t),
+    ficheiros: (d) => ipcRenderer.invoke('tel:ficheiros', d),
+    tocar: (d, l) => ipcRenderer.invoke('tel:tocar', d, l),
+  },
   hooks: {
     listar: () => ipcRenderer.invoke('hooks:listar'),
     guardar: (h) => ipcRenderer.invoke('hooks:guardar', h),

@@ -300,6 +300,15 @@ export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPubl
     /** Liga o servidor do Agent Floor na bandeja, sem janela. */
     ligarAgentFloor(): Promise<void>
   }
+  /** Agência > Telemóvel: o NectarLink para Windows pela API local dele. */
+  telemovel: {
+    estado(): Promise<EstadoTelemovel>
+    abrir(): Promise<void>
+    texto(device: string, texto: string): Promise<void>
+    clipboard(device: string, texto: string): Promise<void>
+    ficheiros(device: string): Promise<number>
+    tocar(device: string, ligar: boolean): Promise<void>
+  }
   spy: {
     estilos(): Promise<string[]>
     guardarEstilos(l: string[]): Promise<string[]>
@@ -556,4 +565,22 @@ export interface ResultadoExport {
   filtro?: FiltroCriativo
   /** Problemas de layout medidos na pagina renderizada (vazio = nada cortado). */
   transbordo?: string[]
+}
+
+export interface TelemovelDispositivo {
+  id: string
+  nome: string
+  sistema: string
+  online: boolean
+  ligacao: string
+  bateria: { nivel: number; aCarregar: boolean } | null
+  aTocar: boolean
+}
+
+export interface EstadoTelemovel {
+  instalado: boolean
+  api: boolean
+  aCorrer: boolean
+  prontos: boolean
+  dispositivos: TelemovelDispositivo[]
 }

@@ -4,7 +4,7 @@
 
 - Agência > Inbox com Libredesk, login automático, "Verificar emails" dentro da Inbox.
 - Repositório próprio `Eliteagy/elite-ecosystem` (público desde 12/12/2026).
-- IAs > Cérebro: Claude (plano Max) com skills, MCP e memória de instintos; responde na conversa "Mensagem para mim" do WhatsApp via Agent Floor. Cérebro 3D igual ao da Elite (vista própria): lê memoria/cerebro.json da Elite (skills, agentes, MCP, regras) mais os instintos; 3 formas, lobos, procura, cartão; acelera quando pensa.
+- IAs > Cérebro: Claude (plano Max) com skills, MCP e memória de instintos; responde na conversa "Mensagem para mim" do WhatsApp via Agent Floor. Cérebro 3D igual ao da Elite (vista própria): lê memoria/cerebro.json da Elite (skills, agentes, MCP, regras) mais os instintos; forma Constelação por defeito (mock E de 12/12: pontos de luz na malha do córtex com bloom, painel com contadores, lobos, Memórias e WhatsApp, barra de pergunta a flutuar, etiqueta ao passar o rato) mais Humano, Holograma e Neurónios; procura, cartão; acelera quando pensa. A configuração (modelo, teto, WhatsApp) fica na vista Conversa.
 - Servidor MCP da Ecosystem (`app/mcp/`): CRM (leitura), Inbox, downloads.
 - Separador Telemóvel (NectarLink) feito e retirado a 12/12: o Gui usa iPhone e a app iOS precisa de Mac.
 

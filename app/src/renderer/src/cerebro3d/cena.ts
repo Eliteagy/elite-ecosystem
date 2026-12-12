@@ -1,5 +1,10 @@
 import * as THREE from 'three'
 import type { NeuronioMapa } from '../../../shared/cerebro'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { criarConstelacao } from './constelacao'
 import { buildHumanBrain, samplerFrom } from './humano'
 
 /**
@@ -9,8 +14,8 @@ import { buildHumanBrain, samplerFrom } from './humano'
  * impulsos de luz correm por elas (mais depressa quando o Cérebro está a pensar).
  */
 
-export type Forma = 'humano' | 'holo' | 'neuro'
-export const FORMAS: [Forma, string][] = [['humano', 'Humano'], ['holo', 'Holograma'], ['neuro', 'Neurónios']]
+export type Forma = 'constelacao' | 'humano' | 'holo' | 'neuro'
+export const FORMAS: [Forma, string][] = [['constelacao', 'Constelação'], ['humano', 'Humano'], ['holo', 'Holograma'], ['neuro', 'Neurónios']]
 
 export const LOBOS: Record<string, { cor: string; zona: string }> = {
   negocio: { cor: '#ff7a1a', zona: 'frontal' },
@@ -72,6 +77,11 @@ void main() {
     vec3 tis = mix(uBase, uDeep, cav * 0.85);
     vec3 col = tis * (0.16 + 0.84 * d1) + uRim * d2 * 0.22 + uRim * fr * 0.5 + vec3(1.0, 0.9, 0.8) * sp;
     gl_FragColor = vec4(col, uA);
+  } else if (uMode == 2) {
+    // constelação: casca quase preta que tapa os pontos de trás; só a crista dos giros brilha um pouco
+    vec3 L = normalize(vec3(-0.35, 0.75, 0.55));
+    float crista = (1.0 - cav) * (0.25 + 0.75 * max(dot(N, L), 0.0));
+    gl_FragColor = vec4(vec3(1.0, 0.42, 0.1) * (crista * 0.018 + fr * 0.014), 1.0);
   } else {
     float g = fr * 0.85 + cav * 0.6 * (0.35 + 0.65 * fr) + 0.04;
     gl_FragColor = vec4(uRim * g * 1.25, g * uA);
@@ -96,15 +106,24 @@ export interface CenaCerebro {
   destruir(): void
 }
 
-export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opcoes: { forma: Forma; aoEscolher: (i: number) => void }): CenaCerebro | null {
+export interface OpcoesCena {
+  forma: Forma
+  aoEscolher: (i: number) => void
+  /** Neurónio debaixo do rato (-1 = nenhum). */
+  aoPairar?: (i: number) => void
+  /** Elemento posicionado pela cena em cima do neurónio debaixo do rato (variáveis --x/--y em px). */
+  marcador?: HTMLElement | null
+}
+
+export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opcoes: OpcoesCena): CenaCerebro | null {
   let renderer: THREE.WebGLRenderer
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
   } catch {
     return null
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
-  renderer.setClearColor(0x000000, 0)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+  renderer.setClearColor(0x000000, 1) // fundo preto opaco: o bloom precisa dele
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 60)
   const group = new THREE.Group()
@@ -137,6 +156,10 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
   sg.setAttribute('position', new THREE.BufferAttribute(sp, 3))
   const shell = new THREE.Points(sg, new THREE.PointsMaterial({ color: TEMA.shell, size: 0.008, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
   group.add(shell)
+
+  const constelacao = criarConstelacao(brain, rnd)
+  constelacao.pixelRatio(renderer.getPixelRatio())
+  group.add(constelacao.grupo)
 
   // neurónios
   const n = itens.length
@@ -209,7 +232,15 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
   group.add(pulses)
   const st = Array.from({ length: NP }, () => ({ s: (rnd() * Math.max(1, seg.length / 2)) | 0, t: rnd(), v: 0.4 + rnd() * 0.8 }))
 
+  const composer = new EffectComposer(renderer)
+  composer.addPass(new RenderPass(scene, camera))
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.3, 0.4)
+  composer.addPass(bloom)
+  composer.addPass(new OutputPass())
+
   let forma: Forma = opcoes.forma
+  let distAlvo = 6.2
+  let amp = 0.75
   let dimBase = 1
   let destaque = false
   let pensar = 0
@@ -217,21 +248,33 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
   const setForma = (f: Forma): void => {
     forma = f
     const real = f === 'humano'
+    const constel = f === 'constelacao'
+    constelacao.grupo.visible = constel
     cortex.visible = f !== 'neuro'
-    cmat.uniforms['uMode']!.value = real ? 0 : 1
-    cmat.blending = real ? THREE.NormalBlending : THREE.AdditiveBlending
-    cmat.depthWrite = real
+    // na constelação a casca fica um pouco atrás em profundidade, para não cortar os pontos da superfície
+    cmat.polygonOffset = constel
+    // a casca tem de ser desenhada antes dos pontos (são todos transparentes e a ordem não é garantida)
+    for (const m of cortex.children) m.renderOrder = constel ? -1 : 0
+    cmat.polygonOffsetFactor = constel ? 2 : 0
+    cmat.polygonOffsetUnits = constel ? 40 : 0
+    cmat.uniforms['uMode']!.value = real ? 0 : constel ? 2 : 1
+    cmat.blending = real || constel ? THREE.NormalBlending : THREE.AdditiveBlending
+    cmat.depthWrite = real || constel
     cmat.side = real ? THREE.FrontSide : THREE.DoubleSide
     cmat.needsUpdate = true
     shell.visible = f === 'neuro'
-    synapses.visible = !real
+    synapses.visible = !real && !constel // na constelação a teia da superfície já faz esse papel
     // no tecido real os neurónios brilham através dele, ténues; a procura acende os certos
-    nmat.depthTest = !real
+    nmat.depthTest = !real // na constelação a casca tapa os neurónios de trás
     pmat.depthTest = !real
     nmat.needsUpdate = true
     pmat.needsUpdate = true
     nmat.uniforms['uBoost']!.value = real ? 3.4 : 2.2
-    dimBase = real ? 0.07 : 1
+    nmat.uniforms['uPix']!.value = renderer.getPixelRatio() * (constel ? 1.9 : 3.2)
+    dimBase = real ? 0.07 : constel ? 0.75 : 1
+    bloom.strength = constel ? 0.75 : f === 'humano' ? 0.2 : 0.55
+    distAlvo = constel ? 3.6 : 6.2
+    amp = constel ? 0.32 : 0.75
     if (!destaque) nmat.uniforms['uDim']!.value = dimBase
   }
   setForma(forma)
@@ -250,7 +293,8 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
   }
 
   // interação: arrastar roda, roda do rato aproxima, clique escolhe um neurónio
-  let rotY = -1.15, sway = 0, rotX = -0.12, dist = 6.2, autoSpin = true
+  // constelação: vista de lado, como o mock E; as outras formas mantêm os 3/4 da Elite
+  let rotY = -1.15, sway = 0, rotX = -0.12, dist = distAlvo, autoSpin = true
   let drag: { x: number; y: number; moved: boolean } | null = null
   const ray = new THREE.Raycaster()
   ray.params.Points = { threshold: 0.025 }
@@ -258,12 +302,37 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
     drag = { x: e.clientX, y: e.clientY, moved: false }
     canvas.setPointerCapture(e.pointerId)
   }
+  let pairado = -1
+  let ultimoPairar = 0
+  const projetado = new THREE.Vector3()
+  const pairar = (e: PointerEvent): void => {
+    const agora = performance.now()
+    if (agora - ultimoPairar < 60) return
+    ultimoPairar = agora
+    const r = canvas.getBoundingClientRect()
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera)
+    const hit = ray.intersectObject(neurons)[0]
+    const i = hit?.index ?? -1
+    if (i !== pairado) {
+      pairado = i
+      opcoes.aoPairar?.(i)
+    }
+  }
+  const sair = (): void => {
+    if (pairado !== -1) {
+      pairado = -1
+      opcoes.aoPairar?.(-1)
+    }
+  }
   const move = (e: PointerEvent): void => {
-    if (!drag) return
+    if (!drag) {
+      pairar(e)
+      return
+    }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y
     if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 3) {
       drag.moved = true
-      rotY += Math.sin(sway) * 0.75
+      rotY += Math.sin(sway) * amp
       sway = 0
     }
     rotY += dx * 0.005
@@ -285,7 +354,7 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
     if (hit?.index !== undefined) opcoes.aoEscolher(hit.index)
   }
   const wheel = (e: WheelEvent): void => {
-    dist = Math.max(1.8, Math.min(11, dist + e.deltaY * 0.002))
+    dist = distAlvo = Math.max(1.8, Math.min(11, dist + e.deltaY * 0.002))
   }
   const dbl = (): void => {
     autoSpin = true
@@ -295,13 +364,15 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
   canvas.addEventListener('pointerup', up)
   canvas.addEventListener('wheel', wheel, { passive: true })
   canvas.addEventListener('dblclick', dbl)
+  canvas.addEventListener('pointerleave', sair)
 
   const resize = (): void => {
     const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600
     renderer.setSize(w, h, false)
+    composer.setSize(w, h)
     camera.aspect = w / h
     // a coluna da esquerda tem os lobos e a procura: o cérebro fica centrado no espaço livre à direita
-    if (w > 500) camera.setViewOffset(w, h, -Math.min(110, w * 0.1), 0, w, h)
+    if (w > 500) camera.setViewOffset(w, h, -Math.min(forma === 'constelacao' ? 150 : 110, w * 0.1), 0, w, h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
   }
@@ -325,7 +396,8 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
     if (!destaque) nmat.uniforms['uDim']!.value = dimBase + (Math.max(dimBase, 0.45) - dimBase) * pensar
     // baloiça à volta da vista de lado (a mais reconhecível) em vez de dar a volta toda
     if (autoSpin && !drag) sway += 0.005 + pensar * 0.006
-    group.rotation.set(rotX, rotY + Math.sin(sway) * 0.75, 0)
+    group.rotation.set(rotX, rotY + Math.sin(sway) * amp, 0)
+    dist += (distAlvo - dist) * 0.06
     camera.position.set(0, 0.05, dist + (1 - Math.min(1, t / 3)) * 1.5) // aproxima-se ao abrir
     camera.lookAt(0, -0.1, 0)
     if (seg.length) {
@@ -341,7 +413,18 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
       })
       a.needsUpdate = true
     }
-    renderer.render(scene, camera)
+    constelacao.atualizar(t, pensar, fadeIn)
+    const m = opcoes.marcador
+    if (m) {
+      if (pairado >= 0) {
+        // o marcador segue o neurónio enquanto o cérebro roda
+        projetado.copy(P[pairado]!).applyMatrix4(group.matrixWorld).project(camera)
+        m.style.setProperty('--x', `${((projetado.x + 1) / 2) * canvas.clientWidth}px`)
+        m.style.setProperty('--y', `${((1 - projetado.y) / 2) * canvas.clientHeight}px`)
+        m.hidden = false
+      } else m.hidden = true
+    }
+    composer.render()
   }
   raf = requestAnimationFrame(frame)
 
@@ -359,6 +442,8 @@ export function criarCena(canvas: HTMLCanvasElement, itens: NeuronioMapa[], opco
       canvas.removeEventListener('pointerup', up)
       canvas.removeEventListener('wheel', wheel)
       canvas.removeEventListener('dblclick', dbl)
+      canvas.removeEventListener('pointerleave', sair)
+      composer.dispose()
       scene.traverse((o) => {
         const m = o as THREE.Mesh
         m.geometry?.dispose()

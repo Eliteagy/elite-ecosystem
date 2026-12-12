@@ -44,33 +44,60 @@ export function IACerebro() {
   if (!e) return <p className="mut pad"><span className="spin" /> A abrir o Cérebro…</p>
   const wa = !e.config.whatsapp ? { cls: '', txt: 'WhatsApp desligado' } : e.whatsapp.ligado ? { cls: 's-done', txt: 'WhatsApp ligado' } : { cls: 's-error', txt: e.whatsapp.erro ?? 'A ligar ao WhatsApp…' }
 
+  const abas = (
+    <div className="cb-vistas" role="tablist" aria-label="Vista">
+      <button type="button" role="tab" aria-selected={vista === '3d'} onClick={() => setVista('3d')}>Cérebro 3D</button>
+      <button type="button" role="tab" aria-selected={vista === 'conversa'} onClick={() => setVista('conversa')}>Conversa</button>
+    </div>
+  )
+
+  if (vista === '3d') {
+    const ult = [...e.conversa].reverse().find((m) => m.de !== 'gui')
+    return (
+      <div className="cb-palco">
+        <Cerebro3D
+          mapa={mapa}
+          aPensar={e.aPensar}
+          instintos={e.instintos}
+          onApagarInstinto={(id) => acao(window.api.cerebro.apagarInstinto(id))}
+          whatsapp={{ texto: wa.txt, ligado: wa.cls === 's-done' }}
+          uso={{ hoje: e.usoHoje, teto: e.config.teto }}
+          topo={abas}
+        >
+          {e.aPensar ? (
+            <p className="cb-ultima"><span className="ia-dot s-working" /> A pensar…</p>
+          ) : ult ? (
+            <button type="button" className="cb-ultima" onClick={() => setVista('conversa')} title="Abrir a conversa">
+              <b>Cérebro:</b> {ult.texto.length > 240 ? `${ult.texto.slice(0, 240)}…` : ult.texto}
+              <span className="cb-abrir">Abrir conversa</span>
+            </button>
+          ) : null}
+          {erro && <p className="err cb-err" role="alert">{erro}</p>}
+          <form
+            className="cb-barra"
+            onSubmit={(ev) => {
+              ev.preventDefault()
+              enviar()
+            }}
+          >
+            <MessageCircle size={16} aria-hidden />
+            <input aria-label="Pergunta ao Cérebro" placeholder="Pergunta ao Cérebro…" maxLength={4000} value={texto} onChange={(ev) => setTexto(ev.target.value)} />
+            <button type="submit" className="cb-enviar" disabled={!texto.trim()} aria-label="Enviar"><Send size={15} /></button>
+          </form>
+        </Cerebro3D>
+      </div>
+    )
+  }
+
   return (
     <div className="ia-cmd cb">
       <section className="ia-main">
         <header className="ia-h">
           <h1><Brain size={18} /> Cérebro</h1>
-          <div className="cb-vistas" role="tablist" aria-label="Vista">
-            <button type="button" role="tab" aria-selected={vista === '3d'} onClick={() => setVista('3d')}>Cérebro 3D</button>
-            <button type="button" role="tab" aria-selected={vista === 'conversa'} onClick={() => setVista('conversa')}>Conversa</button>
-          </div>
+          {abas}
           <span className="ia-est"><span className={`ia-dot ${wa.cls}`} />{wa.txt}</span>
         </header>
-        {vista === '3d' && (
-          <>
-            <Cerebro3D mapa={mapa} aPensar={e.aPensar} />
-            {(() => {
-              const ult = [...e.conversa].reverse().find((m) => m.de !== 'gui')
-              return e.aPensar ? (
-                <p className="ia-est cb-ultima"><span className="ia-dot s-working" /> A pensar…</p>
-              ) : ult ? (
-                <button type="button" className="cb-ultima" onClick={() => setVista('conversa')} title="Abrir a conversa">
-                  <b>Cérebro:</b> {ult.texto.length > 220 ? `${ult.texto.slice(0, 220)}…` : ult.texto}
-                </button>
-              ) : null
-            })()}
-          </>
-        )}
-        <div className="ia-conversa" aria-live="polite" hidden={vista !== 'conversa'}>
+        <div className="ia-conversa" aria-live="polite">
           {e.conversa.length === 0 && (
             <div className="ia-vazio mut">
               <p>Pergunta o que quiseres: leads, Inbox, vídeos, ideias. Usa todas as skills e lembra-se do que aprende.</p>

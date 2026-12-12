@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Brain, MessageCircle, RotateCcw, Send, Trash2 } from 'lucide-react'
 import type { EstadoCerebroUI } from '../../shared/cerebro'
+import { Cerebro3D } from './cerebro3d/Cerebro3D'
 
 /**
  * IAs > Cérebro (12/12/2026): o Claude do plano Max com as skills e o MCP da Ecosystem.
@@ -85,6 +86,7 @@ export function IACerebro() {
       </section>
 
       <aside className="cb-lado">
+        <Cerebro3D instintos={e.instintos} aPensar={e.aPensar} />
         <section>
           <h2>Ligações</h2>
           <label className="cb-linha">

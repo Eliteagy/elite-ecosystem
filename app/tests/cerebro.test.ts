@@ -167,3 +167,14 @@ describe('cérebro: WhatsApp e serviço', () => {
     c.parar()
   })
 })
+
+describe('Cerebro3D — tamanhos dos neurónios', () => {
+  it('um neurónio por instinto, maior com mais confiança, e rede de fundo', async () => {
+    const { tamanhosNeuronios } = await import('../src/renderer/src/cerebro3d/Cerebro3D')
+    const t = tamanhosNeuronios([{ confianca: 0.5 }, { confianca: 0.95 }, { confianca: 7 }], 4)
+    expect(t).toHaveLength(7)
+    expect(t[1]!).toBeGreaterThan(t[0]!)
+    expect(t[2]).toBe(2.2 + 3.2)
+    expect(t.slice(3).every((x) => x === 0.9)).toBe(true)
+  })
+})

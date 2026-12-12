@@ -296,7 +296,7 @@ export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPubl
     abrirCall(): Promise<void>
     abrirAgentFloor(): Promise<void>
     /** Área IA: arranca o WhatsApp Pro (WA-AKG) ou as Automações (n8n) e devolve o endereço loopback. */
-    ligarFerramentaIA(f: 'whatsapp' | 'automacoes'): Promise<string>
+    ligarFerramentaIA(f: 'whatsapp' | 'automacoes' | 'inbox'): Promise<string>
     /** Liga o servidor do Agent Floor na bandeja, sem janela. */
     ligarAgentFloor(): Promise<void>
   }

@@ -11,11 +11,38 @@ import { BrowserWindow, dialog, type IpcMain } from 'electron'
 
 export const AGENT_FLOOR = 'http://127.0.0.1:4317'
 /** O WhatsApp Pro e as Automações só podem mostrar estas páginas (loopback, porta fixa). */
-export const ORIGENS_IA = { whatsapp: 'http://127.0.0.1:4330', automacoes: 'http://127.0.0.1:5678' } as const
+export const ORIGENS_IA = { whatsapp: 'http://127.0.0.1:4330', automacoes: 'http://127.0.0.1:5678', inbox: 'http://127.0.0.1:9000' } as const
 export type FerramentaIA = keyof typeof ORIGENS_IA
-export const PARTICOES_IA: Record<FerramentaIA, string> = { whatsapp: 'persist:waakg', automacoes: 'persist:n8n' }
+export const PARTICOES_IA: Record<FerramentaIA, string> = { whatsapp: 'persist:waakg', automacoes: 'persist:n8n', inbox: 'persist:libredesk' }
 
-const ROTA: Record<FerramentaIA, string> = { whatsapp: 'waakg', automacoes: 'n8n' }
+const ROTA: Record<Exclude<FerramentaIA, 'inbox'>, string> = { whatsapp: 'waakg', automacoes: 'n8n' }
+
+/** Inbox da Agência (Libredesk: email, WhatsApp e chat): Docker Compose nesta pasta, só em 127.0.0.1:9000. */
+export const PASTA_INBOX = process.env['ELITE_INBOX_PASTA'] ?? join(process.env['USERPROFILE'] ?? '', 'Documents', 'apps e wb sites ai', 'Elite Agency', 'Apps', 'libredesk')
+
+async function inboxResponde(): Promise<boolean> {
+  try {
+    const r = await fetch(`${ORIGENS_IA.inbox}/`, { signal: AbortSignal.timeout(3_000) })
+    return r.ok
+  } catch {
+    return false
+  }
+}
+
+async function ligarInbox(): Promise<string> {
+  if (await inboxResponde()) return `${ORIGENS_IA.inbox}/`
+  if (!existsSync(join(PASTA_INBOX, 'docker-compose.yml'))) throw new Error(`Inbox não instalada em ${PASTA_INBOX}`)
+  await new Promise<void>((ok, falha) => {
+    const p = spawn('docker', ['compose', 'up', '-d'], { cwd: PASTA_INBOX, windowsHide: true, stdio: 'ignore' })
+    p.on('error', () => falha(new Error('Docker não encontrado. Abre o Docker Desktop.')))
+    p.on('exit', (c) => (c === 0 ? ok() : falha(new Error('O Docker não arrancou a Inbox. O Docker Desktop está aberto?'))))
+  })
+  for (let i = 0; i < 40; i++) {
+    if (await inboxResponde()) return `${ORIGENS_IA.inbox}/`
+    await new Promise((r) => setTimeout(r, 1_500))
+  }
+  throw new Error('A Inbox não respondeu em 60 s.')
+}
 
 async function json(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
   const r = await fetch(url, { ...init, signal: AbortSignal.timeout(init?.method === 'POST' ? 180_000 : 5_000) })
@@ -26,6 +53,7 @@ async function json(url: string, init?: RequestInit): Promise<Record<string, unk
 
 /** Arranca o WA-AKG ou o n8n (pelo servidor do Agent Floor) e devolve o endereço a mostrar. */
 export async function ligarFerramenta(f: FerramentaIA): Promise<string> {
+  if (f === 'inbox') return ligarInbox()
   const base = `${AGENT_FLOOR}/${ROTA[f]}`
   let st = await json(`${base}/status`).catch(() => {
     throw new Error('O Agent Floor está desligado. Liga-o primeiro.')
@@ -121,7 +149,7 @@ export function registarIA(ipcMain: IpcMain, pastaAgentFloor: string): void {
   ipcMain.handle('ia:rotinaApagar', (_e, id: unknown) => af('/routines/delete', { id: txt(id, 40) }))
   ipcMain.handle('ia:rotinaCorrer', (_e, id: unknown) => af('/routines/run', { id: txt(id, 40) }))
   ipcMain.handle('ia:ligar', (_e, f: unknown) => {
-    if (f !== 'whatsapp' && f !== 'automacoes') throw new Error('invalid tool')
+    if (f !== 'whatsapp' && f !== 'automacoes' && f !== 'inbox') throw new Error('invalid tool')
     return ligarFerramenta(f)
   })
   ipcMain.handle('ia:ligarAgentFloor', () => ligarAgentFloor(pastaAgentFloor))

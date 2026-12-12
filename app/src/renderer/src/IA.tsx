@@ -120,3 +120,31 @@ export function FerramentaIA({ ferramenta }: { ferramenta: 'whatsapp' | 'automac
     </div>
   )
 }
+
+/** Agência > Inbox: Libredesk (WhatsApp, email e chat do site numa caixa partilhada). Não depende do Agent Floor: arranca pelo Docker. */
+export function Inbox() {
+  const [url, setUrl] = useState<string | null>(null)
+  const [aArrancar, setAArrancar] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const arrancar = useCallback(() => {
+    setErro(null)
+    setAArrancar(true)
+    window.api.elite
+      .ligarFerramentaIA('inbox')
+      .then(setUrl)
+      .catch((x) => setErro(msg(x)))
+      .finally(() => setAArrancar(false))
+  }, [])
+  useEffect(arrancar, [arrancar])
+  if (!url)
+    return aArrancar ? (
+      <p className="mut pad"><span className="spin" /> A arrancar a Inbox… (o Docker pode demorar)</p>
+    ) : (
+      <Desligado titulo="Inbox desligada" texto={erro ?? 'Não arrancou.'} aLigar={false} erro={null} onLigar={arrancar} onVerificar={arrancar} />
+    )
+  return (
+    <div className="local ia">
+      <webview src={url} partition="persist:libredesk" webpreferences="contextIsolation=yes,nodeIntegration=no,sandbox=yes" className="local-frame" />
+    </div>
+  )
+}

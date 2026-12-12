@@ -300,21 +300,7 @@ export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPubl
     /** Liga o servidor do Agent Floor na bandeja, sem janela. */
     ligarAgentFloor(): Promise<void>
   }
-  /** Agência > Telemóvel: o NectarLink para Windows pela API local dele. */
-  telemovel: {
-    estado(): Promise<EstadoTelemovel>
-    ligar(): Promise<void>
-    emparelhar(): Promise<void>
-    confirmar(igual: boolean): Promise<void>
-    cancelar(): Promise<void>
-    /** Eventos do emparelhamento (QR, código, fim). Devolve a função para deixar de ouvir. */
-    aoEmparelhar(cb: (e: EventoEmparelhar) => void): () => void
-    clipboard(device: string, texto: string): Promise<void>
-    ficheiros(device: string): Promise<number>
-    tocar(device: string, ligar: boolean): Promise<void>
-    desemparelhar(device: string): Promise<void>
-    abrirPasta(): Promise<void>
-  }
+
   spy: {
     estilos(): Promise<string[]>
     guardarEstilos(l: string[]): Promise<string[]>
@@ -572,25 +558,3 @@ export interface ResultadoExport {
   /** Problemas de layout medidos na pagina renderizada (vazio = nada cortado). */
   transbordo?: string[]
 }
-
-export interface TelemovelDispositivo {
-  id: string
-  nome: string
-  tipo: string
-  ligacao: string
-  online: boolean
-}
-
-export interface EstadoTelemovel {
-  instalado: boolean
-  aCorrer: boolean
-  nomePc: string
-  pasta: string
-  dispositivos: TelemovelDispositivo[]
-}
-
-export type EventoEmparelhar =
-  | { tipo: 'qr'; qr: string; link: string }
-  | { tipo: 'codigo'; codigo: string }
-  | { tipo: 'feito'; mensagem: string }
-  | { tipo: 'erro'; mensagem: string }

@@ -27,7 +27,6 @@ export const DIC = {
   'sec.reverse': { pt: 'Engenharia reversa', en: 'Reverse engineering' },
   'nav.crm': { pt: 'CRM', en: 'CRM' },
   'nav.week': { pt: 'Semana', en: 'Week' },
-  'nav.phone': { pt: 'Telemóvel', en: 'Phone' },
   'nav.inbox': { pt: 'Inbox (WhatsApp e email)', en: 'Inbox (WhatsApp and email)' },
   'nav.clientContent': { pt: 'Conteúdos dos clientes', en: 'Client content' },
   'nav.agents': { pt: 'Agent Floor', en: 'Agent Floor' },

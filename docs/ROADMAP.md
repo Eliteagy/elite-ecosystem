@@ -4,11 +4,12 @@
 
 - Agência > Inbox com Libredesk, login automático, "Verificar emails" dentro da Inbox.
 - Repositório próprio `Eliteagy/elite-ecosystem` (público desde 12/12/2026).
+- Servidor MCP da Ecosystem (`app/mcp/`): CRM (leitura), Inbox, downloads.
 - Separador Telemóvel (NectarLink) feito e retirado a 12/12: o Gui usa iPhone e a app iOS precisa de Mac.
 
 ## A seguir
 
-1. Servidor MCP da Ecosystem (ver `SURFACES.md`).
+1. MCP: engenharia reversa, tendências e guiões (ver `SURFACES.md`).
 2. Coluna "Cost" nos custos: mostrar como estimativa incluída no plano Max, sem alarme vermelho.
 3. Limpar `ANTHROPIC_*` do ambiente sempre que a app chama o `claude` CLI.
 4. Dividir os ficheiros com mais de 500 linhas quando se mexer neles.

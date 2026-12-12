@@ -7,6 +7,7 @@
 | main (Node) | `app/src/main` | Toda a lógica: base de dados, IA, rede, ficheiros, serviços locais. Regista o IPC em `index.ts`. |
 | preload | `app/src/preload/index.ts` | Expõe `window.api` ao ecrã, só com `ipcRenderer.invoke`. |
 | renderer (React) | `app/src/renderer/src` | Os ecrãs. `App.tsx` tem o menu (`AREAS`) e escolhe o ecrã (`tela`). |
+| MCP (Node, sem Electron) | `app/mcp` | Servidor stdio para o Claude: CRM, Inbox, downloads. Reusa módulos do main que não dependem do Electron. |
 | shared | `app/src/shared` | Tipos (`tipos.ts`) e funções puras usadas pelos dois lados. |
 
 O renderer corre com isolamento de contexto e sem Node. Em produção há CSP no `index.ts` do main.

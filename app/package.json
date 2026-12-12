@@ -12,11 +12,15 @@
     "smoke:motores": "tsx scripts/smoke-motores.ts",
     "rebuild": "electron-rebuild -f -w better-sqlite3",
     "dist": "electron-vite build && electron-builder --win nsis",
-    "check": "npm run typecheck && vitest run && electron-vite build"
+    "check": "npm run typecheck && vitest run && electron-vite build",
+    "mcp": "tsx mcp/server.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "ajv": "^8.20.0",
-    "better-sqlite3": "^13.1.1"
+    "better-sqlite3": "^13.1.1",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.1",

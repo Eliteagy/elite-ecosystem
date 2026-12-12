@@ -3,15 +3,14 @@
 Uma funcionalidade fica completa quando se usa na app e, quando faz sentido, fora dela: o Claude (por um
 servidor MCP da Ecosystem) e scripts. A lógica no main torna isso possível sem a escrever duas vezes.
 
-Hoje só existe a app. Cada linha é uma dívida, revista antes de cada versão.
+O servidor MCP está em `app/mcp/` (`npm run mcp`, registado no Claude Code como `elite-ecosystem`).
+Cada "não" é uma dívida, revista antes de cada versão.
 
 | Funcionalidade | App | MCP / Claude | Nota |
 |---|---|---|---|
-| CRM (leads, pipeline) | sim | não | O CRM tem API própria em `localhost:4311` |
-| Inbox (Libredesk) | sim | não | Libredesk tem API REST; falta ligar email e WhatsApp |
-| Descarregar vídeos | sim | não | |
+| CRM (leads, pipeline) | sim | só leitura | `crm_leads`, `crm_clientes`; a tabela `lead` em produção ainda não tem `estado`/`notas` |
+| Inbox (Libredesk) | sim | sim | `inbox_conversas`, `inbox_mensagens`, `inbox_responder`; falta ligar email e WhatsApp |
+| Descarregar vídeos | sim | sim | `descarregar_video`, `downloads_recentes` |
 | Engenharia reversa / Estudo | sim | não | |
 | Tendências, guiões, anúncios | sim | não | |
 | Publicar nas redes | sim | não | |
-
-Próximo passo: servidor MCP `elite-ecosystem` (stdio) que chama os mesmos módulos do main, sem Electron.

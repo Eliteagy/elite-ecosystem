@@ -303,11 +303,17 @@ export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiPubl
   /** Agência > Telemóvel: o NectarLink para Windows pela API local dele. */
   telemovel: {
     estado(): Promise<EstadoTelemovel>
-    abrir(): Promise<void>
-    texto(device: string, texto: string): Promise<void>
+    ligar(): Promise<void>
+    emparelhar(): Promise<void>
+    confirmar(igual: boolean): Promise<void>
+    cancelar(): Promise<void>
+    /** Eventos do emparelhamento (QR, código, fim). Devolve a função para deixar de ouvir. */
+    aoEmparelhar(cb: (e: EventoEmparelhar) => void): () => void
     clipboard(device: string, texto: string): Promise<void>
     ficheiros(device: string): Promise<number>
     tocar(device: string, ligar: boolean): Promise<void>
+    desemparelhar(device: string): Promise<void>
+    abrirPasta(): Promise<void>
   }
   spy: {
     estilos(): Promise<string[]>
@@ -570,17 +576,21 @@ export interface ResultadoExport {
 export interface TelemovelDispositivo {
   id: string
   nome: string
-  sistema: string
-  online: boolean
+  tipo: string
   ligacao: string
-  bateria: { nivel: number; aCarregar: boolean } | null
-  aTocar: boolean
+  online: boolean
 }
 
 export interface EstadoTelemovel {
   instalado: boolean
-  api: boolean
   aCorrer: boolean
-  prontos: boolean
+  nomePc: string
+  pasta: string
   dispositivos: TelemovelDispositivo[]
 }
+
+export type EventoEmparelhar =
+  | { tipo: 'qr'; qr: string; link: string }
+  | { tipo: 'codigo'; codigo: string }
+  | { tipo: 'feito'; mensagem: string }
+  | { tipo: 'erro'; mensagem: string }

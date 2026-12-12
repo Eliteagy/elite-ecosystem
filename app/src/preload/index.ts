@@ -106,11 +106,20 @@ const api: ApiAdscale = {
   },
   telemovel: {
     estado: () => ipcRenderer.invoke('tel:estado'),
-    abrir: () => ipcRenderer.invoke('tel:abrir'),
-    texto: (d, t) => ipcRenderer.invoke('tel:texto', d, t),
+    ligar: () => ipcRenderer.invoke('tel:ligar'),
+    emparelhar: () => ipcRenderer.invoke('tel:emparelhar'),
+    confirmar: (igual) => ipcRenderer.invoke('tel:confirmar', igual),
+    cancelar: () => ipcRenderer.invoke('tel:cancelar'),
+    aoEmparelhar: (cb) => {
+      const f = (_e: Electron.IpcRendererEvent, ev: Parameters<typeof cb>[0]): void => cb(ev)
+      ipcRenderer.on('tel:par', f)
+      return () => ipcRenderer.removeListener('tel:par', f)
+    },
     clipboard: (d, t) => ipcRenderer.invoke('tel:clipboard', d, t),
     ficheiros: (d) => ipcRenderer.invoke('tel:ficheiros', d),
     tocar: (d, l) => ipcRenderer.invoke('tel:tocar', d, l),
+    desemparelhar: (d) => ipcRenderer.invoke('tel:desemparelhar', d),
+    abrirPasta: () => ipcRenderer.invoke('tel:abrirPasta'),
   },
   hooks: {
     listar: () => ipcRenderer.invoke('hooks:listar'),

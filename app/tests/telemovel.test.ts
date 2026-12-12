@@ -1,29 +1,25 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('electron', () => ({ BrowserWindow: {}, dialog: {} }))
-const { lerToken, limparDispositivos } = await import('../src/main/elite/telemovel')
+vi.mock('electron', () => ({ BrowserWindow: {}, dialog: {}, shell: {} }))
+const { configToml, limparDispositivos, partirLinhas } = await import('../src/main/elite/telemovel')
 
-describe('Telemóvel (NectarLink local API)', () => {
-  it('reads a valid token file and refuses bad ones', () => {
-    const d = mkdtempSync(join(tmpdir(), 'nl-'))
-    expect(lerToken(d)).toBeNull()
-    writeFileSync(join(d, 'api-token.json'), JSON.stringify({ port: 53320, token: 'a'.repeat(64) }))
-    expect(lerToken(d)).toEqual({ port: 53320, token: 'a'.repeat(64) })
-    writeFileSync(join(d, 'api-token.json'), JSON.stringify({ port: 80, token: 'a'.repeat(64) }))
-    expect(lerToken(d)).toBeNull()
-    writeFileSync(join(d, 'api-token.json'), JSON.stringify({ port: 53320, token: 'x' }))
-    expect(lerToken(d)).toBeNull()
+describe('Telemóvel (NectarLink daemon)', () => {
+  it('splits JSON lines and keeps the unfinished tail', () => {
+    const r = partirLinhas('{"reply":"pair_link","link":"x"}\nnot json\n{"reply":"do')
+    expect(r.linhas).toEqual([{ reply: 'pair_link', link: 'x' }])
+    expect(r.resto).toBe('{"reply":"do')
+  })
+  it('writes a config with literal strings and no quotes from paths', () => {
+    const t = configToml("C:\\Users\\a'b\\node", 'C:\\Downloads\\Elite Telemóvel')
+    expect(t).toContain("data_dir = 'C:\\Users\\ab\\node'")
+    expect(t).toContain("folder = 'C:\\Downloads\\Elite Telemóvel'")
+    expect(t).toContain("receive = 'file'")
   })
   it('keeps only the fields the screen shows', () => {
-    const r = limparDispositivos([
-      { id: 'abc', name: 'iPhone do Gui', platform: 'ios', online: true, link: 'lan', battery: { level: 80, charging: true }, ringing: false, notificationPolicy: { hidden: ['x'] } },
-      { name: 'sem id' },
-      'lixo',
+    expect(limparDispositivos([{ id: 'abc', name: 'iPhone', kind: 'phone', link: 'online (Lan, 12 ms)' }, { name: 'sem id' }, 'x'])).toEqual([
+      { id: 'abc', nome: 'iPhone', tipo: 'phone', ligacao: 'Ligado por rede local · 12 ms', online: true },
     ])
-    expect(r).toEqual([{ id: 'abc', nome: 'iPhone do Gui', sistema: 'ios', online: true, ligacao: 'lan', bateria: { nivel: 80, aCarregar: true }, aTocar: false }])
+    expect(limparDispositivos([{ id: 'b', name: 'P', kind: 'phone', link: 'offline' }])[0]?.online).toBe(false)
     expect(limparDispositivos(null)).toEqual([])
   })
 })

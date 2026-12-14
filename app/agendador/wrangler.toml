@@ -11,13 +11,15 @@ crons = ["* * * * *"]
 [vars]
 URL_PUBLICO = "https://elite-agendador.goldrajchbusiness.workers.dev"
 
-[[r2_buckets]]
-binding = "VIDEOS"
-bucket_name = "elite-agendador-videos"
+# R2 ainda não está ativo na conta (14/12): sem ele o Worker serve só o link dos clientes.
+# Para o agendamento com o PC desligado: ativar R2 no dashboard, `wrangler r2 bucket create elite-agendador-videos` e descomentar.
+# [[r2_buckets]]
+# binding = "VIDEOS"
+# bucket_name = "elite-agendador-videos"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "elite-agendador"
-database_id = "PREENCHER_DEPOIS_DO_D1_CREATE"
+database_id = "3d48bf62-4220-4e49-8208-29101a68a58e"
 
 # Secrets (wrangler secret put): SEGREDO, CHAVE_TOKENS

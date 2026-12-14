@@ -147,3 +147,11 @@ describe('link de ligação (app)', () => {
   })
 })
 
+
+describe('agendador sem R2', () => {
+  it('serve o link dos clientes e recusa vídeos com 503', async () => {
+    const semVideos: Env = { ...env, VIDEOS: undefined }
+    expect((await http(semVideos, pedido('/video/video-0001', { method: 'PUT', headers: { ...auth, 'content-length': '10' }, body: new Uint8Array(10) }), AGORA)).status).toBe(503)
+    expect((await http(semVideos, pedido('/saude', { headers: auth }), AGORA)).status).toBe(200)
+  })
+})

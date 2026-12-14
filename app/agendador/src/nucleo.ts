@@ -35,7 +35,8 @@ export interface R2Like {
 }
 export interface Env {
   DB: D1Like
-  VIDEOS: R2Like
+  /** Opcional: sem R2 ativo na conta, o Worker serve só o link de ligação dos clientes. */
+  VIDEOS?: R2Like
   /** Bearer que a app usa em todas as rotas. */
   SEGREDO: string
   /** 32 bytes em base64: cifra os tokens das contas em repouso (AES-GCM). */
@@ -44,6 +45,12 @@ export interface Env {
   URL_PUBLICO: string
 }
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
+
+const SEM_R2 = 'Agendamento na nuvem desligado: falta ativar o R2 na conta Cloudflare.'
+function videos(env: Env): R2Like {
+  if (!env.VIDEOS) throw new Error(SEM_R2)
+  return env.VIDEOS
+}
 
 // ---------- cripto ----------
 const enc = new TextEncoder()
@@ -180,7 +187,7 @@ async function passoInstagram(env: Env, f: Fetcher, t: Tarefa, conta: { token: s
 async function passoLinkedin(env: Env, f: Fetcher, t: Tarefa, conta: { token: string; alvo: string }, dados: Record<string, unknown>): Promise<Passo> {
   const h = { Authorization: `Bearer ${conta.token}`, 'LinkedIn-Version': VERSAO_LINKEDIN, 'X-Restli-Protocol-Version': '2.0.0', 'Content-Type': 'application/json' }
   if (t.passo === 'inicio') {
-    const head = await env.VIDEOS.head(t.video_id)
+    const head = await videos(env).head(t.video_id)
     if (!head) throw new ErroDefinitivo('O vídeo já não está no agendador.')
     const r = await f(`${LI}/videos?action=initializeUpload`, { method: 'POST', headers: h, body: JSON.stringify({ initializeUploadRequest: { owner: conta.alvo, fileSizeBytes: head.size, uploadCaptions: false, uploadThumbnail: false } }) })
     const d = await json(r)
@@ -195,7 +202,7 @@ async function passoLinkedin(env: Env, f: Fetcher, t: Tarefa, conta: { token: st
     for (let i = etags.length; i < partes.length; i++) {
       const p = partes[i]!
       const length = p.lastByte - p.firstByte + 1
-      const o = await env.VIDEOS.get(t.video_id, { range: { offset: p.firstByte, length } })
+      const o = await videos(env).get(t.video_id, { range: { offset: p.firstByte, length } })
       if (!o) throw new ErroDefinitivo('O vídeo já não está no agendador.')
       const r = await f(p.uploadUrl, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(length) }, body: corpoFixo(o.body, length) } as RequestInit)
       const etag = r.headers.get('etag')
@@ -275,7 +282,7 @@ export async function avancar(env: Env, f: Fetcher, t: Tarefa, agora: number): P
 /** Apaga o vídeo quando nenhuma tarefa ainda precisa dele. */
 export async function limparVideo(env: Env, videoId: string): Promise<void> {
   const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM tarefa WHERE video_id = ? AND estado IN ('agendado','a_publicar')").bind(videoId).first<{ n: number }>()
-  if (!r?.n) await env.VIDEOS.delete(videoId)
+  if (!r?.n) await videos(env).delete(videoId)
 }
 
 /** Cron: avança as tarefas vencidas (até 10 por execução). */
@@ -304,11 +311,13 @@ export async function http(env: Env, req: Request, agora: number, f: Fetcher = (
   const publica = await rotasPublicas(env, req, agora, f)
   if (publica) return publica
 
+  if (!env.VIDEOS && (partes[0] === 'v' || partes[0] === 'video' || (req.method === 'POST' && u.pathname === '/tarefas'))) return resp({ erro: SEM_R2 }, 503)
+
   // vídeo público com assinatura (o Instagram descarrega daqui)
   if (req.method === 'GET' && partes[0] === 'v' && partes.length === 2) {
     const id = partes[1]!
     if (!ID_RE.test(id) || !(await assinaturaValida(env, id, u.searchParams.get('exp') ?? '', u.searchParams.get('sig') ?? '', agora))) return new Response('forbidden', { status: 403 })
-    const o = await env.VIDEOS.get(id)
+    const o = await videos(env).get(id)
     if (!o) return new Response('not found', { status: 404 })
     return new Response(o.body, { headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(o.size), 'Cache-Control': 'no-store' } })
   }
@@ -326,7 +335,7 @@ export async function http(env: Env, req: Request, agora: number, f: Fetcher = (
     if (!ID_RE.test(id)) return resp({ erro: 'id inválido' }, 400)
     const n = Number(req.headers.get('content-length') ?? 0)
     if (!n || n > MAX_VIDEO) return resp({ erro: `vídeo vazio ou maior que ${MAX_VIDEO / 1048576} MB` }, 413)
-    await env.VIDEOS.put(id, req.body, { httpMetadata: { contentType: 'video/mp4' } })
+    await videos(env).put(id, req.body, { httpMetadata: { contentType: 'video/mp4' } })
     return resp({ ok: true })
   }
 
@@ -334,7 +343,7 @@ export async function http(env: Env, req: Request, agora: number, f: Fetcher = (
     const b = (await req.json().catch(() => null)) as { videoId?: string; quando?: string; tarefas?: NovaTarefa[] } | null
     const quando = Date.parse(b?.quando ?? '')
     if (!b || !ID_RE.test(b.videoId ?? '') || Number.isNaN(quando) || !Array.isArray(b.tarefas) || !b.tarefas.length || b.tarefas.length > 4) return resp({ erro: 'pedido inválido' }, 400)
-    if (!(await env.VIDEOS.head(b.videoId!))) return resp({ erro: 'vídeo não enviado' }, 400)
+    if (!(await videos(env).head(b.videoId!))) return resp({ erro: 'vídeo não enviado' }, 400)
     for (const t of b.tarefas) {
       if (!ID_RE.test(t.id) || (t.rede !== 'instagram' && t.rede !== 'linkedin') || !t.conta?.token || !t.conta?.alvo) return resp({ erro: 'tarefa inválida' }, 400)
     }

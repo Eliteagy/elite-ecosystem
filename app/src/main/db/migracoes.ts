@@ -832,4 +832,27 @@ ALTER TABLE publicacao ADD COLUMN cliente_id INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS idx_publicacao_cliente ON publicacao(cliente_id);
 `,
   },
+  {
+    // Agência → Chamadas: Notas do Gemini de cada Meet, a análise da IA e o contacto do CRM.
+    versao: 25,
+    nome: 'chamadas',
+    sql: `
+CREATE TABLE IF NOT EXISTS chamada (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id TEXT NOT NULL UNIQUE,
+  meet TEXT,
+  inicio TEXT NOT NULL,
+  titulo TEXT NOT NULL,
+  duracao_min INTEGER,
+  notas TEXT NOT NULL,
+  analise TEXT,
+  erro_analise TEXT,
+  contacto TEXT,
+  convidado TEXT,
+  no_crm INTEGER NOT NULL DEFAULT 0,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_chamada_inicio ON chamada(inicio DESC);
+`,
+  },
 ]

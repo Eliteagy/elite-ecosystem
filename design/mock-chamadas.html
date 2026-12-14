@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><title>Mock — Chamadas</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;background:#000;color:#e8e8e8;font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+.tela{width:1440px;height:900px;display:flex;padding:10px;gap:10px;position:relative;border-bottom:2px dashed #222}
+.etq{position:absolute;right:18px;bottom:14px;background:#D3A874;color:#000;font-weight:700;padding:4px 10px;border-radius:8px;font-size:12px}
+.side{width:226px;background:#0e0e0e;border:1px solid #1f1f1f;border-radius:16px;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.logo{font-weight:600;padding:6px 8px 12px}
+.esp{border:1px solid #262626;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.esp b{background:#fff;color:#000;border-radius:5px;width:18px;height:18px;display:grid;place-items:center;font-size:11px}
+.mi{padding:7px 10px;border-radius:9px;color:#cfcfcf}
+.mi.on{background:#1a1a1a}
+.sub{padding:6px 10px 6px 26px;border-radius:9px;color:#bdbdbd}
+.sub.on{background:#4a3a26;border:1px solid #8a6c45;color:#fff}
+main{flex:1;display:flex;flex-direction:column;gap:10px}
+.top{height:40px;display:flex;align-items:center;gap:8px;padding:0 6px;color:#8d8d8d;font-size:14px}
+.top b{color:#fff;font-weight:500}
+.painel{flex:1;background:#0b0b0b;border:1px solid #1f1f1f;border-radius:16px;padding:22px 24px;overflow:hidden}
+h1{font-size:22px;font-weight:600;color:#fff}
+.sub1{color:#8d8d8d;margin-top:2px}
+.lin{display:flex;align-items:center;justify-content:space-between}
+.seg{display:flex;gap:6px;align-items:center}
+.cli{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;border:1px solid #262626;background:#111;color:#cfcfcf}
+.cli i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700;color:#000}
+.cli.on{border-color:#D3A874;background:#2a2118;color:#fff}
+.cli.add{padding:7px 12px;color:#8d8d8d;border-style:dashed}
+.btn{padding:9px 16px;border-radius:999px;background:#D3A874;color:#000;font-weight:600}
+.btn.s{background:#161616;color:#ddd;border:1px solid #2a2a2a;font-weight:500;padding:6px 12px;font-size:12px}
+.btn.g{background:transparent;color:#D3A874;border:1px solid #6b5536;padding:6px 12px;font-size:12px;font-weight:500}
+.grid2{display:grid;grid-template-columns:380px 1fr;gap:16px;margin-top:18px}
+.card{background:#111;border:1px solid #1f1f1f;border-radius:14px;padding:16px}
+.video{height:330px;border:1px dashed #2c2c2c;border-radius:12px;background:linear-gradient(#161616,#0c0c0c);display:grid;place-items:center;color:#666}
+.redes{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.rede{background:#111;border:1px solid #1f1f1f;border-radius:14px;padding:12px;min-height:128px;display:flex;flex-direction:column;gap:6px}
+.rede.on{border-color:#6b5536}
+.ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
+.ok{color:#3ecf6e;font-size:12px}.no{color:#e0a04a;font-size:12px}.mut{color:#7d7d7d;font-size:12px}
+.tg{width:30px;height:17px;border-radius:9px;background:#D3A874;margin-left:auto;position:relative}.tg:after{content:"";position:absolute;right:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff}
+.tg.off{background:#333}.tg.off:after{left:2px;right:auto;background:#888}
+.campo{border:1px solid #262626;border-radius:10px;padding:10px 12px;color:#cfcfcf;margin-top:6px}
+.lab{color:#8d8d8d;font-size:12px;margin-top:12px}
+.hist .r{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid #1c1c1c}
+.tag{font-size:11px;padding:2px 8px;border-radius:6px;background:#10261a;color:#3ecf6e}
+.tag.a{background:#2a2118;color:#D3A874}
+.dd{display:flex;align-items:center;gap:8px;border:1px solid #6b5536;background:#2a2118;border-radius:10px;padding:6px 12px 6px 8px;color:#fff}
+.menu{position:absolute;top:112px;left:526px;width:250px;background:#121212;border:1px solid #2a2a2a;border-radius:12px;padding:6px;box-shadow:0 20px 40px #000}
+.menu .o{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px}
+.menu .o.on{background:#1d1d1d}
+.menu small{margin-left:auto;color:#7d7d7d}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th{color:#8d8d8d;font-weight:500;text-align:left;padding:10px 12px;font-size:12px;border-bottom:1px solid #1f1f1f}
+td{padding:14px 12px;border-bottom:1px solid #1a1a1a;vertical-align:top}
+td .n{display:flex;gap:10px;align-items:center;font-size:14px;color:#fff}
+.cel{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.aviso{margin-top:18px;background:#111;border:1px solid #2a2a2a;border-radius:12px;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.link{font-family:Consolas,monospace;font-size:12px;background:#0a0a0a;border:1px solid #262626;border-radius:8px;padding:7px 10px;color:#cfcfcf;flex:1}
+.yt{background:#ff0033}.tt{background:#111;border:1px solid #444}.ig{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)}.fb{background:#1877f2}.li{background:#0a66c2}.pi{background:#e60023}
+
+.mut{color:#8d8d8d}
+.cg{display:grid;grid-template-columns:330px 1fr;gap:14px;margin-top:16px;height:740px}
+.lst{background:#050505;border:1px solid #1f1f1f;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.fil{display:flex;gap:6px;padding:10px;border-bottom:1px solid #1a1a1a}
+.chip{padding:4px 10px;border-radius:999px;border:1px solid #262626;color:#bdbdbd;font-size:12px}
+.chip.on{border-color:#D3A874;color:#fff;background:#2a2118}
+.it{padding:11px 12px;border-bottom:1px solid #141414;display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.it.on{background:#121212;box-shadow:inset 2px 0 0 #D3A874}
+.it b{color:#fff;font-weight:500}
+.it small{color:#7a7a7a;font-size:11.5px}
+.sc{align-self:center;grid-row:1/3;grid-column:2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;border:1px solid #2a2a2a}
+.s8{color:#7fd19b;border-color:#2c5a3a}.s5{color:#e6c07a;border-color:#5a4a2c}.s3{color:#e88a8a;border-color:#5a2c2c}
+.sem{color:#e6c07a;font-size:11px}
+.det{background:#050505;border:1px solid #1f1f1f;border-radius:14px;padding:20px 22px;overflow:hidden}
+.dh{display:flex;justify-content:space-between;align-items:flex-start}
+.dh h2{font-size:19px;color:#fff;font-weight:600}
+.big{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:700;color:#7fd19b;border:2px solid #2c5a3a}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px}
+.bx{background:#0d0d0d;border:1px solid #1d1d1d;border-radius:12px;padding:12px 14px}
+.bx h4{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8d8d8d;font-weight:600;margin-bottom:6px}
+.bx li{margin-left:14px;color:#ddd;margin-top:3px}
+.prox{margin-top:10px;background:#141008;border:1px solid #4a3a26;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.msg{margin-top:10px;background:#0d0d0d;border:1px solid #1d1d1d;border-radius:12px;padding:12px 14px;color:#ddd}
+.gem{margin-top:10px;background:#0d0d0d;border:1px solid #1d1d1d;border-radius:12px;padding:12px 14px;color:#bdbdbd;max-height:170px;overflow:hidden;position:relative}
+.gem:after{content:"";position:absolute;left:0;right:0;bottom:0;height:50px;background:linear-gradient(transparent,#0d0d0d)}
+</style></head><body>
+<section class="tela" style="height:900px"><div class="etq">Agência → Chamadas</div><aside class="side"><div class="logo">Elite Ecosystem</div><div class="esp"><b>E</b>Elite Agency</div><div class="mi">Marketing</div><div class="mi">Engenharia reversa</div><div class="mi on">Agência</div><div class="sub">Semana</div><div class="sub">Inbox</div><div class="sub">CRM</div><div class="sub on">Chamadas</div><div class="sub">Agentes</div><div class="mi">Anúncios</div><div class="mi">Conta</div></aside>
+<main><div class="top">Agência / <b>Chamadas</b></div><div class="painel">
+<div class="lin"><div><h1>Chamadas</h1><div class="sub1">Notas do Gemini de cada Meet, analisadas e ligadas ao lead certo.</div></div><div class="seg"><span class="mut">Atualizado há 3 min · 63 chamadas</span><div class="btn s">Atualizar</div></div></div>
+<div class="cg"><div class="lst"><div class="fil"><span class="chip on">Todas</span><span class="chip">Sem lead · 4</span><span class="chip">Esta semana</span></div><div class="it on"><b>Lead A</b><span class="sc s8">8</span><small>KW · Almada · qua 09/12 · 41 min</small></div><div class="it"><b>Lead B</b><span class="sc s5">5</span><small>RE/MAX · qua 09/12 · 28 min</small></div><div class="it"><b>Lead C</b><span class="sc s8">7</span><small>C21 · Cascais · ter 08/12 · 35 min</small></div><div class="it"><b>Sem lead</b><span class="sc s3">–</span><small>reunião interna? · seg 07/12 · 12 min</small><span class=sem>● escolher lead</span></div><div class="it"><b>Lead D</b><span class="sc s5">6</span><small>Angola · sex 04/12 · 52 min</small></div><div class="it"><b>Lead E</b><span class="sc s3">3</span><small>KW · Lisboa · qua 02/12 · 30 min</small></div><div class="it"><b>Lead F</b><span class="sc s8">8</span><small>eXp · seg 30/11 · 44 min</small></div><div class="it"><b>Lead G</b><span class="sc s5">5</span><small>RE/MAX · qui 26/11 · 25 min</small></div></div>
+<div class="det"><div class="dh"><div><h2>Lead A · KW Almada</h2><div class="mut">Quarta, 09/12/2026 · 12:49 · 41 min · Meet abc-defg-hij · ligado pelo Calendly</div></div>
+<div style="display:flex;gap:10px;align-items:center"><div class="btn s">Abrir no CRM</div><div class="big">8</div></div></div>
+<div class="msg" style="margin-top:14px"><b style="color:#fff">Resumo.</b> Quer vídeos hiperlocais sobre viver na zona, não só a casa. Tem um apartamento de ~1 M€ a entrar e gostou da ideia de série. Decide sozinho; pediu o mapa de conteúdo antes de fechar.</div>
+<div class="g3"><div class="bx"><h4>Objeções</h4><ul><li>Tempo para gravar</li><li>"Já tentei conteúdo e não deu leads"</li></ul></div>
+<div class="bx"><h4>Sinais de compra</h4><ul><li>Pediu a apresentação de serviços</li><li>Marcou a próxima reunião logo</li><li>Já tem ideias para episódios</li></ul></div>
+<div class="bx"><h4>A melhorar</h4><ul><li>Preço falado antes do valor</li><li>Faltou perguntar o orçamento</li></ul></div></div>
+<div class="prox"><div><div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Próximo passo</div><div style="color:#fff;margin-top:2px">Seg 14/12 às 17h · levar o mapa de conteúdo com as ideias dele</div></div><div class="btn g">Copiar mensagem</div></div>
+<div class="msg"><span class="mut">Mensagem sugerida · </span>Obrigado pela call de hoje! Adorei a ideia dos vídeos hiperlocais. Fica combinado segunda às 17h: levo o mapa de conteúdo já com essas ideias.</div>
+<div class="gem"><div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Notas do Gemini · ▾ ver tudo</div>Resumo: O Gui e o Lead A discutiram a estratégia de conteúdo para a zona de Almada. O Lead A mostrou interesse numa série de vídeos sobre o dia a dia no bairro… Próximos passos: [Gui] Enviar a apresentação de serviços. [Gui] Preparar o mapa de conteúdo para segunda-feira…</div>
+</div></div></div></main></section></body></html>

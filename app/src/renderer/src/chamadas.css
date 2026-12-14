@@ -1,0 +1,56 @@
+/* Agência → Chamadas (mock design/mock-chamadas.png). Fundo preto puro; caixas só um cinzento muito escuro. */
+.cham{display:flex;flex-direction:column;gap:14px;height:100%;min-height:0}
+.cham-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.cham-cab h1{font-size:22px;font-weight:600;color:var(--fg);margin:0}
+.cham-cab p{margin:2px 0 0}
+.cham-acts{display:flex;align-items:center;gap:10px}
+.cham-erro{margin:0}
+.cham-grid{display:grid;grid-template-columns:330px 1fr;gap:14px;flex:1;min-height:560px}
+.cham-lst{background:#000;border:1px solid var(--line-2);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.cham-fil{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
+.cham-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line-2);background:none;color:var(--fg-soft);font:inherit;font-size:12px;cursor:pointer}
+.cham-chip.on{border-color:#D3A874;color:var(--fg);background:rgb(211 168 116 / .14)}
+.cham-itens{overflow-y:auto;flex:1}
+.cham-it{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;color:var(--fg-soft);font:inherit;cursor:pointer}
+.cham-it:hover{background:#0b0b0b}
+.cham-it.on{background:#111;box-shadow:inset 2px 0 0 #D3A874}
+.cham-it b{color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cham-it small{color:var(--muted);font-size:11.5px}
+.cham-sc{grid-row:1/3;grid-column:2;align-self:center;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;border:1px solid var(--line-2);color:var(--muted)}
+.s8{color:#7fd19b;border-color:#2c5a3a}
+.s5{color:#e6c07a;border-color:#5a4a2c}
+.s3{color:#e88a8a;border-color:#5a2c2c}
+.cham-sem{color:#e6c07a;font-size:11px}
+.cham-det{background:#000;border:1px solid var(--line-2);border-radius:14px;padding:20px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.cham-dh{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.cham-dh h2{font-size:19px;color:var(--fg);font-weight:600;margin:0 0 2px}
+.cham-dh-a{display:flex;align-items:center;gap:10px}
+.cham-big{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:700;border:2px solid var(--line-2);flex:none}
+.cham-big.s8{border-color:#2c5a3a}.cham-big.s5{border-color:#5a4a2c}.cham-big.s3{border-color:#5a2c2c}
+.cham-msg{background:#0d0d0d;border:1px solid #1d1d1d;border-radius:12px;padding:12px 14px;color:#ddd;line-height:1.5}
+.cham-msg b{color:var(--fg)}
+.cham-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cham-bx{background:#0d0d0d;border:1px solid #1d1d1d;border-radius:12px;padding:12px 14px}
+.cham-bx h4,.cham-lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 6px}
+.cham-bx ul{margin:0;padding-left:16px;color:#ddd}
+.cham-bx li{margin-top:3px}
+.cham-prox{background:#141008;border:1px solid #4a3a26;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.cham-prox .cham-lab{margin:0}
+.cham-forte{color:var(--fg);margin-top:2px}
+.btn.ouro{color:#D3A874;border-color:#6b5536;background:none}
+.cham-crm{display:flex;gap:8px;align-items:center}
+.cham-gem{background:#0d0d0d;border:1px solid #1d1d1d;border-radius:12px;padding:12px 14px;color:var(--fg-soft)}
+.cham-lab-btn{background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.cham-gem-txt{white-space:pre-wrap;max-height:110px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);font-size:13px;line-height:1.5}
+.cham-gem.aberta .cham-gem-txt{max-height:none;-webkit-mask-image:none;mask-image:none}
+.cham-ct{display:flex;flex-direction:column;gap:6px}
+.cham-ct b{color:var(--fg)}
+.cham-link{background:none;border:0;color:#D3A874;cursor:pointer;font:inherit;padding:0 4px}
+.cham-esc{background:#0d0d0d;border:1px dashed #4a3a26;border-radius:12px;padding:10px 12px}
+.cham-pesq{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.cham-pesq .inp{flex:1}
+.cham-res{display:flex;flex-direction:column;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
+.cham-res button{background:#000;border:0;border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;color:var(--fg-soft);font:inherit;cursor:pointer}
+.cham-res button:hover{background:#111}
+.cham-vazio{max-width:560px;display:flex;flex-direction:column;gap:12px;align-items:flex-start;margin-top:30px}
+.cham-vazio h3{margin:0;color:var(--fg)}

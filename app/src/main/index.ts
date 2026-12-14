@@ -45,6 +45,8 @@ import { registarEmails } from './emails/servico'
 import { registarPublicar, validarVideo } from './publicar/servico'
 import { registarThumbnails } from './publicar/thumbnail'
 import { registarNotion } from './notion/servico'
+import { registarChamadas } from './chamadas/servico'
+import { crmPostgres } from './chamadas/crm'
 import { FFMPEG, registarDescarregar } from './descarregar/servico'
 
 const dev = !app.isPackaged
@@ -788,6 +790,27 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     arranque: { ler: arranqueLigado, definir: definirArranque },
   })
   app.on('before-quit', () => publicar.parar())
+
+  // ---- Elite Ecosystem: Agência → Chamadas (Notas do Gemini do Drive + análise + contacto do CRM) ----
+  const chamadas = registarChamadas({
+    ipcMain,
+    db: repo.conexao,
+    lerConfig: (c) => repo.lerConfig(c),
+    gravarConfig: (c, v) => repo.gravarConfig(c, v),
+    cofre: {
+      disponivel: () => safeStorage.isAsyncEncryptionAvailable(),
+      cifrar: (t) => safeStorage.encryptStringAsync(t),
+      decifrar: async (b) => (await safeStorage.decryptStringAsync(b)).result,
+    },
+    fetcher: (u, i) => fetch(u, i),
+    abrirBrowser: (u) => shell.openExternal(u),
+    chaveGemini: () => elite.chaveGemini(),
+    crm: crmPostgres(process.env.ELITE_CRM_ENV ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'CRM', 'dashboard', '.env.local')),
+    emitir: (e) => {
+      if (janela && !janela.isDestroyed()) janela.webContents.send('chamadas:evento', e)
+    },
+  })
+  app.on('before-quit', () => chamadas.parar())
 
   // ---- Elite Ecosystem: Agência → Semana (página "Preparação da semana" do Notion, nos dois sentidos) ----
   const notion = registarNotion({

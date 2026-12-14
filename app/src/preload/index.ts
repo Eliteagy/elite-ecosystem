@@ -3,6 +3,7 @@ import type { ApiAdscale, EventoOperario } from '../shared/tipos'
 import type { EventoCopiloto } from '../shared/copiloto'
 import type { EventoPesquisa, EventoReverse } from '../shared/pesquisa'
 import type { EventoEmails } from '../shared/emails'
+import type { EventoChamadas } from '../shared/chamadas'
 import type { EventoPublicar } from '../shared/publicar'
 import type { EventoDownload } from '../shared/descarregar'
 import type { EventoNotion } from '../shared/notion'
@@ -305,6 +306,24 @@ const api: ApiAdscale = {
       ipcRenderer.on('descarregar:evento', h)
       return () => {
         ipcRenderer.removeListener('descarregar:evento', h)
+      }
+    },
+  },
+  chamadas: {
+    estado: () => ipcRenderer.invoke('chamadas:estado'),
+    ligar: () => ipcRenderer.invoke('chamadas:ligar'),
+    desligar: () => ipcRenderer.invoke('chamadas:desligar'),
+    atualizar: () => ipcRenderer.invoke('chamadas:atualizar'),
+    listar: () => ipcRenderer.invoke('chamadas:listar'),
+    analisar: (id) => ipcRenderer.invoke('chamadas:analisar', id),
+    procurarContactos: (t) => ipcRenderer.invoke('chamadas:procurarContactos', t),
+    definirContacto: (id, c) => ipcRenderer.invoke('chamadas:definirContacto', id, c),
+    guardarNoCrm: (id) => ipcRenderer.invoke('chamadas:guardarNoCrm', id),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoChamadas): void => cb(ev)
+      ipcRenderer.on('chamadas:evento', h)
+      return () => {
+        ipcRenderer.removeListener('chamadas:evento', h)
       }
     },
   },

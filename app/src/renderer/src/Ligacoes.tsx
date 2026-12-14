@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { IdsLigacao, LigacaoMeta, ResultadoLeitura, ResultadoLogin, ResultadoTeste } from '../../shared/meta'
 import type { ChaveElite, EstadoChaves } from '../../shared/elite'
 import { useT } from './i18n'
-import { AgendamentoPublicar, RedesPublicar } from './Publicar'
+import { AgendamentoPublicar, RedesPublicar } from './LigacoesPublicar'
+import { RedesClientes } from './ClientesPublicar'
 import { LigacaoNotion } from './Semana'
 
 const COR: Record<string, string> = { sem_conta: 'var(--faint)', sem_chave: 'var(--warn)', guardada: 'var(--warn)', ligada: 'var(--ok)', erro: 'var(--no)' }
@@ -111,6 +112,7 @@ export function Ligacoes({ espacoId }: { espacoId: number }) {
       <ChavesElite />
       <LigacaoNotion />
       <RedesPublicar />
+      <RedesClientes />
       <AgendamentoPublicar />
 
       <section className="card lk-fb" data-lk-fb>

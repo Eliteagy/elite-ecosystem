@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><title>Mock — Publicar para clientes</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;background:#000;color:#e8e8e8;font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+.tela{width:1440px;height:900px;display:flex;padding:10px;gap:10px;position:relative;border-bottom:2px dashed #222}
+.etq{position:absolute;right:18px;bottom:14px;background:#D3A874;color:#000;font-weight:700;padding:4px 10px;border-radius:8px;font-size:12px}
+.side{width:226px;background:#0e0e0e;border:1px solid #1f1f1f;border-radius:16px;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.logo{font-weight:600;padding:6px 8px 12px}
+.esp{border:1px solid #262626;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.esp b{background:#fff;color:#000;border-radius:5px;width:18px;height:18px;display:grid;place-items:center;font-size:11px}
+.mi{padding:7px 10px;border-radius:9px;color:#cfcfcf}
+.mi.on{background:#1a1a1a}
+.sub{padding:6px 10px 6px 26px;border-radius:9px;color:#bdbdbd}
+.sub.on{background:#4a3a26;border:1px solid #8a6c45;color:#fff}
+main{flex:1;display:flex;flex-direction:column;gap:10px}
+.top{height:40px;display:flex;align-items:center;gap:8px;padding:0 6px;color:#8d8d8d;font-size:14px}
+.top b{color:#fff;font-weight:500}
+.painel{flex:1;background:#0b0b0b;border:1px solid #1f1f1f;border-radius:16px;padding:22px 24px;overflow:hidden}
+h1{font-size:22px;font-weight:600;color:#fff}
+.sub1{color:#8d8d8d;margin-top:2px}
+.lin{display:flex;align-items:center;justify-content:space-between}
+.seg{display:flex;gap:6px;align-items:center}
+.cli{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;border:1px solid #262626;background:#111;color:#cfcfcf}
+.cli i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700;color:#000}
+.cli.on{border-color:#D3A874;background:#2a2118;color:#fff}
+.cli.add{padding:7px 12px;color:#8d8d8d;border-style:dashed}
+.btn{padding:9px 16px;border-radius:999px;background:#D3A874;color:#000;font-weight:600}
+.btn.s{background:#161616;color:#ddd;border:1px solid #2a2a2a;font-weight:500;padding:6px 12px;font-size:12px}
+.btn.g{background:transparent;color:#D3A874;border:1px solid #6b5536;padding:6px 12px;font-size:12px;font-weight:500}
+.grid2{display:grid;grid-template-columns:380px 1fr;gap:16px;margin-top:18px}
+.card{background:#111;border:1px solid #1f1f1f;border-radius:14px;padding:16px}
+.video{height:330px;border:1px dashed #2c2c2c;border-radius:12px;background:linear-gradient(#161616,#0c0c0c);display:grid;place-items:center;color:#666}
+.redes{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.rede{background:#111;border:1px solid #1f1f1f;border-radius:14px;padding:12px;min-height:128px;display:flex;flex-direction:column;gap:6px}
+.rede.on{border-color:#6b5536}
+.ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
+.ok{color:#3ecf6e;font-size:12px}.no{color:#e0a04a;font-size:12px}.mut{color:#7d7d7d;font-size:12px}
+.tg{width:30px;height:17px;border-radius:9px;background:#D3A874;margin-left:auto;position:relative}.tg:after{content:"";position:absolute;right:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff}
+.tg.off{background:#333}.tg.off:after{left:2px;right:auto;background:#888}
+.campo{border:1px solid #262626;border-radius:10px;padding:10px 12px;color:#cfcfcf;margin-top:6px}
+.lab{color:#8d8d8d;font-size:12px;margin-top:12px}
+.hist .r{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid #1c1c1c}
+.tag{font-size:11px;padding:2px 8px;border-radius:6px;background:#10261a;color:#3ecf6e}
+.tag.a{background:#2a2118;color:#D3A874}
+.dd{display:flex;align-items:center;gap:8px;border:1px solid #6b5536;background:#2a2118;border-radius:10px;padding:6px 12px 6px 8px;color:#fff}
+.menu{position:absolute;top:112px;left:526px;width:250px;background:#121212;border:1px solid #2a2a2a;border-radius:12px;padding:6px;box-shadow:0 20px 40px #000}
+.menu .o{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px}
+.menu .o.on{background:#1d1d1d}
+.menu small{margin-left:auto;color:#7d7d7d}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th{color:#8d8d8d;font-weight:500;text-align:left;padding:10px 12px;font-size:12px;border-bottom:1px solid #1f1f1f}
+td{padding:14px 12px;border-bottom:1px solid #1a1a1a;vertical-align:top}
+td .n{display:flex;gap:10px;align-items:center;font-size:14px;color:#fff}
+.cel{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.aviso{margin-top:18px;background:#111;border:1px solid #2a2a2a;border-radius:12px;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.link{font-family:Consolas,monospace;font-size:12px;background:#0a0a0a;border:1px solid #262626;border-radius:8px;padding:7px 10px;color:#cfcfcf;flex:1}
+.yt{background:#ff0033}.tt{background:#111;border:1px solid #444}.ig{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)}.fb{background:#1877f2}.li{background:#0a66c2}.pi{background:#e60023}
+</style></head><body>
+
+<!-- A: seletor em pills -->
+<section class="tela"><div class="etq">A — cliente em pills</div>
+<aside class="side"><div class="logo">Elite Ecosystem</div><div class="esp"><b>E</b>Elite Agency</div>
+<div class="mi on">Marketing</div><div class="sub">Tendências</div><div class="sub">Guiões virais</div><div class="sub on">Publicar</div><div class="mi">Engenharia reversa</div><div class="mi">Agência</div><div class="mi">Anúncios</div><div class="mi">Conta</div></aside>
+<main><div class="top">Marketing / <b>Publicar</b></div><div class="painel">
+<div class="lin"><div><h1>Publicar vídeo</h1><div class="sub1">Escolhe para quem, arrasta o vídeo e publica nas redes ligadas desse cliente.</div></div><div class="btn">Publicar em 3 redes</div></div>
+<div class="seg" style="margin-top:16px"><span class="mut" style="margin-right:6px">Publicar para</span>
+<div class="cli"><i style="background:#D3A874">EU</i>Eu</div><div class="cli on"><i style="background:#7fb3ff">C</i>Cristiano</div><div class="cli"><i style="background:#e7a6c4">M</i>Marisa</div><div class="cli add">+ Cliente</div></div>
+<div class="grid2"><div class="card"><div class="video">▶ reel-cristiano-cascais.mp4</div><div class="lab">Legenda comum</div><div class="campo">Cascais tem casas que nunca chegam aos portais…</div></div>
+<div><div class="redes">
+<div class="rede on"><div style="display:flex"><div class="ico ig">◎</div><div class="tg"></div></div>Instagram<span class="ok">● @cristiano…</span></div>
+<div class="rede on"><div style="display:flex"><div class="ico fb">f</div><div class="tg"></div></div>Facebook<span class="ok">● Página Cristiano</span></div>
+<div class="rede on"><div style="display:flex"><div class="ico tt">♪</div><div class="tg"></div></div>TikTok<span class="ok">● Ligado pelo link</span></div>
+<div class="rede"><div style="display:flex"><div class="ico yt">▶</div><div class="tg off"></div></div>YouTube<span class="no">○ Não ligado</span><span class="btn s">Ligar</span></div>
+<div class="rede"><div style="display:flex"><div class="ico li">in</div><div class="tg off"></div></div>LinkedIn<span class="no">○ Não ligado</span><span class="btn g">Enviar link</span></div>
+<div class="rede"><div style="display:flex"><div class="ico pi">P</div><div class="tg off"></div></div>Pinterest<span class="no">○ Não ligado</span><span class="btn g">Enviar link</span></div>
+</div>
+<div class="card hist" style="margin-top:14px"><b>Últimas publicações · Cristiano</b>
+<div class="r">casa-cascais.mp4 · ontem 18:00 <span class="tag">Instagram ✓</span><span class="tag">Facebook ✓</span></div>
+<div class="r">dicas-angariacao.mp4 · sex 10:00 <span class="tag a">3 redes · agendado</span></div></div></div></div>
+</div></main></section>
+
+<!-- B: seletor em menu no título -->
+<section class="tela"><div class="etq">B — cliente num menu</div>
+<aside class="side"><div class="logo">Elite Ecosystem</div><div class="esp"><b>E</b>Elite Agency</div>
+<div class="mi on">Marketing</div><div class="sub">Tendências</div><div class="sub">Guiões virais</div><div class="sub on">Publicar</div><div class="mi">Engenharia reversa</div><div class="mi">Agência</div><div class="mi">Anúncios</div><div class="mi">Conta</div></aside>
+<main><div class="top">Marketing / <b>Publicar</b></div><div class="painel">
+<div class="lin"><div style="display:flex;gap:12px;align-items:center"><h1>Publicar para</h1><div class="dd"><span class="cli" style="padding:0;border:0;background:none"><i style="background:#e7a6c4">M</i></span>Marisa · Casas d’Alma ▾</div></div><div class="btn">Publicar em 2 redes</div></div>
+<div class="sub1" style="margin-top:4px">As redes abaixo são as contas da Marisa.</div>
+<div class="menu"><div class="o"><span class="cli" style="padding:0;border:0;background:none"><i style="background:#D3A874">EU</i></span>Eu<small>5 redes</small></div><div class="o"><span class="cli" style="padding:0;border:0;background:none"><i style="background:#7fb3ff">C</i></span>Cristiano<small>3 redes</small></div><div class="o on"><span class="cli" style="padding:0;border:0;background:none"><i style="background:#e7a6c4">M</i></span>Marisa<small>2 redes</small></div><div class="o" style="color:#D3A874">+ Novo cliente</div></div>
+<div class="grid2"><div class="card"><div class="video">▶ aroeira-golfe.mp4</div><div class="lab">Legenda comum</div><div class="campo">Térrea com vista golfe na Aroeira…</div></div>
+<div><div class="redes">
+<div class="rede on"><div style="display:flex"><div class="ico ig">◎</div><div class="tg"></div></div>Instagram<span class="ok">● @casasdalma</span></div>
+<div class="rede on"><div style="display:flex"><div class="ico fb">f</div><div class="tg"></div></div>Facebook<span class="ok">● Casas d’Alma</span></div>
+<div class="rede"><div style="display:flex"><div class="ico tt">♪</div><div class="tg off"></div></div>TikTok<span class="no">○ Não ligado</span><span class="btn g">Enviar link</span></div>
+<div class="rede"><div style="display:flex"><div class="ico yt">▶</div><div class="tg off"></div></div>YouTube<span class="no">○ Não ligado</span><span class="btn s">Ligar</span></div>
+<div class="rede"><div style="display:flex"><div class="ico li">in</div><div class="tg off"></div></div>LinkedIn<span class="no">○ Não ligado</span><span class="btn g">Enviar link</span></div>
+<div class="rede"><div style="display:flex"><div class="ico pi">P</div><div class="tg off"></div></div>Pinterest<span class="no">○ Não ligado</span><span class="btn g">Enviar link</span></div>
+</div></div></div>
+</div></main></section>
+
+<!-- Ligações: grelha cliente × rede -->
+<section class="tela"><div class="etq">Ligações — clientes × redes</div>
+<aside class="side"><div class="logo">Elite Ecosystem</div><div class="esp"><b>E</b>Elite Agency</div>
+<div class="mi">Marketing</div><div class="mi">Engenharia reversa</div><div class="mi">Agência</div><div class="mi">Anúncios</div><div class="mi on">Conta</div><div class="sub on">Ligações</div><div class="sub">Definições</div></aside>
+<main><div class="top">Conta / <b>Ligações</b></div><div class="painel">
+<div class="lin"><div><h1>Redes dos clientes</h1><div class="sub1">Instagram, Facebook e YouTube: o cliente dá-te acesso e ligas tu. TikTok, LinkedIn e Pinterest: envias um link e ele liga no telemóvel.</div></div><div class="btn">+ Novo cliente</div></div>
+<table><tr><th style="width:190px">Cliente</th><th>Instagram</th><th>Facebook</th><th>YouTube</th><th>TikTok</th><th>LinkedIn</th><th>Pinterest</th><th></th></tr>
+<tr><td><div class="n"><span class="cli" style="padding:0;border:0;background:none"><i style="background:#D3A874">EU</i></span>Eu</div></td>
+<td><div class="cel"><span class="ok">● @goldrajch_</span></div></td><td><div class="cel"><span class="ok">● Gui Goldrajch</span></div></td><td><div class="cel"><span class="ok">● Gold</span></div></td><td><div class="cel"><span class="ok">● goldrajch_</span></div></td><td><div class="cel"><span class="ok">● Gui</span></div></td><td><div class="cel"><span class="mut">Trial pendente</span></div></td><td></td></tr>
+<tr><td><div class="n"><span class="cli" style="padding:0;border:0;background:none"><i style="background:#7fb3ff">C</i></span>Cristiano</div></td>
+<td><div class="cel"><span class="no">○ Não ligado</span><span class="btn s">Ligar</span></div></td><td><div class="cel"><span class="no">○ Não ligado</span><span class="btn s">Ligar</span></div></td><td><div class="cel"><span class="no">○ Não ligado</span><span class="btn s">Ligar</span></div></td><td><div class="cel"><span class="mut">Link enviado · à espera</span></div></td><td><div class="cel"><span class="mut">Link enviado · à espera</span></div></td><td><div class="cel"><span class="no">○ —</span></div></td><td><span class="btn g">Copiar link</span></td></tr>
+<tr><td><div class="n"><span class="cli" style="padding:0;border:0;background:none"><i style="background:#e7a6c4">M</i></span>Marisa</div></td>
+<td><div class="cel"><span class="ok">● @casasdalma</span><span class="mut">Desligar</span></div></td><td><div class="cel"><span class="ok">● Casas d’Alma</span><span class="mut">Desligar</span></div></td><td><div class="cel"><span class="no">○ Não ligado</span><span class="btn s">Ligar</span></div></td><td><div class="cel"><span class="no">○ Não ligado</span></div></td><td><div class="cel"><span class="no">○ Não ligado</span></div></td><td><div class="cel"><span class="no">○ Não ligado</span></div></td><td><span class="btn g">Enviar link</span></td></tr>
+</table>
+<div class="aviso"><b style="white-space:nowrap">Link para o Cristiano</b><div class="link">https://elite-agendador.goldrajchbusiness.workers.dev/l/••••••••••••</div><span class="btn s">Copiar</span><span class="mut">válido 7 dias · TikTok, LinkedIn</span></div>
+<div class="aviso" style="margin-top:10px"><b style="white-space:nowrap">Ligar Facebook — escolhe a Página do cliente</b><span class="cli">Gui Goldrajch</span><span class="cli on">Casas d’Alma · @casasdalma</span><span class="cli">Página Cristiano</span></div>
+</div></main></section>
+</body></html>

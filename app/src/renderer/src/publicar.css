@@ -79,3 +79,26 @@
 .pub-thumb-ok{position:absolute;top:10px;left:10px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#D3A874;color:#111}
 .pub-thumb-edit{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pub-thumb-edit .inp{flex:1 1 160px}
+
+/* Publicar para clientes: seletor em pills e grelha cliente × rede (mock design/mock-publicar-clientes.png, A). */
+.pub-clis{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:-4px 0 16px}
+.pub-clis>.mut{margin-right:4px}
+.pub-cli{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg-soft);font:inherit;cursor:pointer}
+.pub-cli:hover{border-color:rgb(var(--accent-rgb, 211 168 116) / .5)}
+.pub-cli.on{border-color:rgb(var(--accent-rgb, 211 168 116));background:rgb(var(--accent-rgb, 211 168 116) / .14);color:var(--fg)}
+.pub-cli.add{padding:6px 12px;border-style:dashed;color:var(--muted)}
+.pub-bola{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:9.5px;font-weight:700;color:#000;flex:none}
+.pub-novo{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pub-novo .inp.sm{width:180px;padding:5px 10px;font-size:12px}
+.pub-ouro{color:rgb(var(--accent-rgb, 211 168 116));border-color:rgb(var(--accent-rgb, 211 168 116) / .5)}
+.pub-cg-tab{overflow-x:auto}
+.pub-cg-l{display:grid;grid-template-columns:150px repeat(6,minmax(104px,1fr)) minmax(150px,auto);gap:10px;align-items:start;padding:12px 4px;border-bottom:1px solid var(--line);min-width:960px}
+.pub-cg-l.cab{color:var(--muted);font-size:12px;padding:6px 4px;align-items:center}
+.pub-cg-l.cab .pub-ic{width:18px;height:18px;font-size:9px;border-radius:5px;display:inline-grid;vertical-align:middle;margin-right:3px}
+.pub-cg-n{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:13.5px}
+.pub-cg-c{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+.pub-cg-c .pub-st{max-width:100%}
+.pub-cg-a{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.pub-link.mut{color:var(--muted)}
+.pub-cg-link{flex-wrap:wrap;margin:0}
+.pub-cg-url{flex:1;min-width:260px;font-size:12px;padding:6px 10px;border:1px solid var(--line-2);border-radius:8px;background:#000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

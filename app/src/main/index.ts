@@ -805,7 +805,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     fetcher: (u, i) => fetch(u, i),
     abrirBrowser: (u) => shell.openExternal(u),
     chaveGemini: () => elite.chaveGemini(),
-    crm: crmPostgres(process.env.ELITE_CRM_ENV ?? resolve(app.getAppPath(), '..', '..', 'Elite Agency', 'CRM', 'dashboard', '.env.local')),
+    crm: crmPostgres(process.env.ELITE_CRM_ENV ?? join(app.getPath('documents'), 'apps e wb sites ai', 'Elite Agency', 'CRM', 'dashboard', '.env.local')),
     emitir: (e) => {
       if (janela && !janela.isDestroyed()) janela.webContents.send('chamadas:evento', e)
     },

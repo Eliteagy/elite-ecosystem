@@ -55,7 +55,8 @@ export const desafio = (g: Grupo, verifier: string): string => {
   return g === 'tiktok' ? h.toString('hex') : b64url(h)
 }
 
-export function urlAutorizacao(g: Grupo, app: AppCred, p: Pkce, redirect = redirectDe(g)): string {
+/** pkce=false: login web do TikTok (link remoto), que não usa PKCE. */
+export function urlAutorizacao(g: Grupo, app: AppCred, p: Pkce, redirect = redirectDe(g), pkce = true): string {
   let u: URL
   if (g === 'youtube') {
     u = new URL('https://accounts.google.com/o/oauth2/v2/auth')
@@ -86,7 +87,7 @@ export function urlAutorizacao(g: Grupo, app: AppCred, p: Pkce, redirect = redir
   u.searchParams.set('response_type', 'code')
   u.searchParams.set('state', p.state)
   // LinkedIn e Pinterest não usam PKCE (cliente confidencial com segredo)
-  if (g !== 'linkedin' && g !== 'pinterest') {
+  if (pkce && g !== 'linkedin' && g !== 'pinterest') {
     u.searchParams.set('code_challenge', desafio(g, p.verifier))
     u.searchParams.set('code_challenge_method', 'S256')
   }
@@ -122,7 +123,7 @@ const formBasic = (app: AppCred, o: Record<string, string>): RequestInit => ({
   body: new URLSearchParams(o).toString(),
 })
 
-interface TokenBruto {
+export interface TokenBruto {
   token: string
   refresh: string | null
   expira: number | null
@@ -133,7 +134,7 @@ interface TokenBruto {
 export async function trocarCodigo(f: Fetcher, g: Grupo, app: AppCred, code: string, verifier: string, agora = Date.now(), redirect = redirectDe(g)): Promise<TokenBruto> {
   let r: Response
   if (g === 'youtube') r = await f('https://oauth2.googleapis.com/token', form({ code, client_id: app.clientId, client_secret: app.clientSecret, redirect_uri: redirect, grant_type: 'authorization_code', code_verifier: verifier }))
-  else if (g === 'tiktok') r = await f('https://open.tiktokapis.com/v2/oauth/token/', form({ client_key: app.clientId, client_secret: app.clientSecret, code, grant_type: 'authorization_code', redirect_uri: redirect, code_verifier: verifier }))
+  else if (g === 'tiktok') r = await f('https://open.tiktokapis.com/v2/oauth/token/', form({ client_key: app.clientId, client_secret: app.clientSecret, code, grant_type: 'authorization_code', redirect_uri: redirect, ...(verifier ? { code_verifier: verifier } : {}) }))
   else if (g === 'linkedin') r = await f('https://www.linkedin.com/oauth/v2/accessToken', form({ code, client_id: app.clientId, client_secret: app.clientSecret, redirect_uri: redirect, grant_type: 'authorization_code' }))
   else if (g === 'pinterest') r = await f(`${PINTEREST}/oauth/token`, formBasic(app, { grant_type: 'authorization_code', code, redirect_uri: redirect }))
   else {
@@ -208,17 +209,46 @@ export async function descobrirContas(f: Fetcher, g: Grupo, t: TokenBruto): Prom
     if (!b.ok || !board) throw new Error('A conta Pinterest não tem nenhum board: cria um no Pinterest e liga outra vez.')
     return { pinterest: { token: t.token, refresh: t.refresh, expira: t.expira, nome: `@${s(d['username'])}`, alvo: board.id! } }
   }
-  // Meta: a 1.ª Página (e o Instagram profissional ligado a ela)
-  const u = new URL(`${GRAPH}/me/accounts`)
-  u.search = new URLSearchParams({ fields: 'id,name,access_token,instagram_business_account{id,username}', limit: '50', access_token: t.token }).toString()
-  const r = await f(u.toString())
-  const d = await json(r)
-  const paginas = ((d['data'] as Array<{ id?: string; name?: string; access_token?: string; instagram_business_account?: { id?: string; username?: string } }>) ?? []).filter((p) => p.id && p.access_token)
-  if (!r.ok || !paginas.length) throw new Error(limparErro(`não encontrei nenhuma Página do Facebook com acesso: ${erroDe(d, r.status)}`, t.token))
-  const p = paginas.find((x) => x.instagram_business_account?.id) ?? paginas[0]!
-  const out: Partial<Record<Rede, Conta>> = { facebook: { token: p.access_token!, refresh: null, expira: null, nome: p.name ?? 'Página', alvo: p.id! } }
-  const ig = p.instagram_business_account
-  if (ig?.id) out.instagram = { token: p.access_token!, refresh: null, expira: null, nome: ig.username ? `@${ig.username}` : 'Instagram', alvo: ig.id }
+  // Meta: a 1.ª Página com Instagram profissional (ou a 1.ª Página)
+  const paginas = await paginasMeta(f, t.token)
+  return contasDaPagina(paginas.find((x) => x.igId) ?? paginas[0]!)
+}
+
+export interface PaginaComToken {
+  id: string
+  nome: string
+  token: string
+  igId: string | null
+  igNome: string | null
+}
+
+/** Todas as Páginas a que o login tem acesso: as do Gui e as que os clientes partilharam com ele. */
+export async function paginasMeta(f: Fetcher, tokenUtilizador: string): Promise<PaginaComToken[]> {
+  const out: PaginaComToken[] = []
+  let proximo: string | null = (() => {
+    const u = new URL(`${GRAPH}/me/accounts`)
+    u.search = new URLSearchParams({ fields: 'id,name,access_token,instagram_business_account{id,username}', limit: '100', access_token: tokenUtilizador }).toString()
+    return u.toString()
+  })()
+  for (let i = 0; i < 5 && proximo; i++) {
+    const r = await f(proximo)
+    const d = await json(r)
+    if (!r.ok) throw new Error(limparErro(`não consegui ler as Páginas do Facebook: ${erroDe(d, r.status)}`, tokenUtilizador))
+    for (const p of (d['data'] as Array<{ id?: string; name?: string; access_token?: string; instagram_business_account?: { id?: string; username?: string } }>) ?? []) {
+      if (!p.id || !p.access_token) continue
+      const ig = p.instagram_business_account
+      out.push({ id: p.id, nome: p.name ?? 'Página', token: p.access_token, igId: ig?.id ?? null, igNome: ig?.id ? (ig.username ? `@${ig.username}` : 'Instagram') : null })
+    }
+    const seg = (d['paging'] as { next?: unknown } | undefined)?.next
+    proximo = typeof seg === 'string' && seg.startsWith(GRAPH) ? seg : null
+  }
+  if (!out.length) throw new Error('não encontrei nenhuma Página do Facebook com acesso. Se é de um cliente: ele tem de te dar acesso à Página (ou ao teu Business) e no login tens de a selecionar.')
+  return out
+}
+
+export function contasDaPagina(p: PaginaComToken): Partial<Record<Rede, Conta>> {
+  const out: Partial<Record<Rede, Conta>> = { facebook: { token: p.token, refresh: null, expira: null, nome: p.nome, alvo: p.id } }
+  if (p.igId) out.instagram = { token: p.token, refresh: null, expira: null, nome: p.igNome ?? 'Instagram', alvo: p.igId }
   return out
 }
 

@@ -8,12 +8,13 @@ import { basename, extname } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import type { IpcMain } from 'electron'
+import { clienteConvites, contasValidas, decifrarDoWorker, ehRedeLink, gerarChaves, type ParChaves } from './convites'
 import { REDES_NUVEM, clienteNuvem, idTarefa, idVideo, lerConfigNuvem, type ConfigNuvem } from './nuvem'
-import { INFO_REDES, REDES, agendaNaRede, type BoardPinterest, type EnvioRede, type EstadoEnvio, type EstadoRede, type EventoPublicar, type InfoVideo, type OpcoesRede, type PedidoPublicar, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
+import { CLIENTE_EU, INFO_REDES, REDES, agendaNaRede, type BoardPinterest, type ClientePub, type PaginaMeta, type ResultadoLigar, type EnvioRede, type EstadoEnvio, type EstadoRede, type EventoPublicar, type InfoVideo, type OpcoesRede, type PedidoPublicar, type Publicacao, type Rede, type TextoRede } from '../../shared/publicar'
 import { CADEIA_GUIOES, ErroGemini, extrairJson, gerarGemini } from '../elite/gemini'
 import type { Cofre } from '../elite/servico'
 import { esperarCodigo } from './loopback'
-import { PINTEREST, descobrirContas, gerarPkce, grupoDe, renovar, trocarCodigo, urlAutorizacao, verificarAutorizacao, type AppCred, type Conta, type Fetcher, type Grupo } from './oauth'
+import { PINTEREST, contasDaPagina, descobrirContas, gerarPkce, paginasMeta, type PaginaComToken, grupoDe, renovar, trocarCodigo, urlAutorizacao, verificarAutorizacao, type AppCred, type Conta, type Fetcher, type Grupo } from './oauth'
 import type { Envio, Publicador, ThumbEnvio } from './redes/comum'
 import { publicarFacebook, publicarInstagram } from './redes/meta'
 import { publicarLinkedin } from './redes/linkedin'
@@ -80,12 +81,17 @@ export function lerPedido(v: unknown): PedidoPublicar {
     if (Number.isNaN(d.getTime())) throw new Error('Data de agendamento inválida.')
     agendadoPara = d.toISOString()
   }
+  const cli = o['clienteId']
+  const clienteId = typeof cli === 'number' && Number.isInteger(cli) && cli >= 0 ? cli : 0
   const th = (o['thumb'] ?? null) as Record<string, unknown> | null
   const thumb = th && typeof th['lote'] === 'string' && typeof th['id'] === 'string' ? { lote: th['lote'].slice(0, 40), id: th['id'].slice(0, 10) } : null
-  return { caminho: String(o['caminho'] ?? ''), redes, textos, opcoes: (o['opcoes'] ?? {}) as OpcoesRede, agendadoPara, thumb }
+  return { caminho: String(o['caminho'] ?? ''), redes, textos, opcoes: (o['opcoes'] ?? {}) as OpcoesRede, agendadoPara, thumb, clienteId }
 }
 
-type LinhaPub = { id: number; ficheiro: string; criado_em: string; agendado_para: string | null; pedido: string }
+type LinhaPub = { id: number; ficheiro: string; criado_em: string; agendado_para: string | null; pedido: string; cliente_id: number }
+
+/** Onde fica o token de uma rede: o Gui (0) mantém as chaves de sempre; cada cliente tem as suas. */
+export const chaveConta = (r: Rede, cliente: number): string => (cliente ? `pub_conta_${r}_c${cliente}` : `pub_conta_${r}`)
 type LinhaRede = { publicacao_id: number; rede: Rede; estado: EstadoEnvio; progresso: number; link: string | null; erro: string | null }
 
 export interface ServicoPublicar {
@@ -124,8 +130,8 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
       return null
     }
   }
-  const lerConta = async (r: Rede): Promise<Conta | null> => {
-    const t = await ler(`pub_conta_${r}`)
+  const lerConta = async (r: Rede, cli = 0): Promise<Conta | null> => {
+    const t = await ler(chaveConta(r, cli))
     if (!t) return null
     try {
       return JSON.parse(t) as Conta
@@ -133,34 +139,36 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
       return null
     }
   }
-  const gravarConta = (r: Rede, c: Conta | null): Promise<void> => gravar(`pub_conta_${r}`, c ? JSON.stringify(c) : null)
+  const gravarConta = (r: Rede, c: Conta | null, cli = 0): Promise<void> => gravar(chaveConta(r, cli), c ? JSON.stringify(c) : null)
 
   /** Conta pronta a usar: renova o token se faltar menos de 5 min. */
-  const contaValida = async (r: Rede): Promise<Conta> => {
-    const c = await lerConta(r)
-    if (!c) throw new Error(`${INFO_REDES[r].nome} não está ligado: vai a Ligações → Redes para publicar.`)
+  const contaValida = async (r: Rede, cli = 0): Promise<Conta> => {
+    const c = await lerConta(r, cli)
+    if (!c) throw new Error(cli ? `${INFO_REDES[r].nome} deste cliente não está ligado: liga-o em Publicar → Clientes.` : `${INFO_REDES[r].nome} não está ligado: vai a Ligações → Redes para publicar.`)
     if (c.expira && c.expira < agora() + 5 * 60_000) {
       const app = await lerApp(grupoDe(r))
       if (!c.refresh || !app) throw new Error(`A ligação ao ${INFO_REDES[r].nome} expirou: carrega em "Ligar" outra vez.`)
       const n = await renovar(d.fetcher, grupoDe(r), app, c.refresh, agora())
       const nova: Conta = { ...c, token: n.token, refresh: n.refresh, expira: n.expira }
-      await gravarConta(r, nova)
+      await gravarConta(r, nova, cli)
       return nova
     }
     return c
   }
 
-  const estados = async (): Promise<EstadoRede[]> =>
+  const estados = async (cli = 0): Promise<EstadoRede[]> =>
     Promise.all(
       REDES.map(async (r) => {
-        const c = await lerConta(r)
+        const c = await lerConta(r, cli)
         return { rede: r, configurada: !!d.lerConfig(`pub_app_${grupoDe(r)}`), ligada: !!c, conta: c?.nome ?? null, expiraEm: c?.expira ? new Date(c.expira).toISOString() : null }
       }),
     )
 
   let loginAberto: AbortController | null = null
   const cancelarLogin = (): void => loginAberto?.abort()
-  const ligar = async (r: Rede): Promise<void> => {
+  /** Páginas Meta da última ligação, à espera que o Gui escolha a do cliente (tokens só aqui, em memória). */
+  const paginasPendentes = new Map<number, PaginaComToken[]>()
+  const ligar = async (r: Rede, cli = 0): Promise<PaginaMeta[] | null> => {
     const g = grupoDe(r)
     const app = await lerApp(g)
     if (!app) throw new Error(`Primeiro guarda o Client ID e o Client Secret da app ${g === 'meta' ? 'Meta' : INFO_REDES[r].nome}.`)
@@ -177,12 +185,46 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
       const ret = await esperarCodigo(url, p.state, { abrir: d.abrirBrowser, sinal: ctl.signal })
       if (!ret.ok) throw new Error(ret.erro)
       const t = await trocarCodigo(d.fetcher, g, app, ret.code, p.verifier, agora())
+      if (g === 'meta' && cli) {
+        // cliente: o login é o do Gui; a Página do cliente vem da lista (partilhada com ele). Uma só: liga já.
+        const paginas = await paginasMeta(d.fetcher, t.token)
+        if (paginas.length > 1) {
+          paginasPendentes.set(cli, paginas)
+          return paginas.map((p) => ({ id: p.id, nome: p.nome, instagram: p.igNome }))
+        }
+        await guardarPagina(cli, paginas[0]!, r)
+        return null
+      }
       const contas = await descobrirContas(d.fetcher, g, t)
-      for (const [rede, c] of Object.entries(contas)) await gravarConta(rede as Rede, c)
+      for (const [rede, c] of Object.entries(contas)) await gravarConta(rede as Rede, c, cli)
       if (g === 'meta' && !contas.instagram && r === 'instagram') throw new Error('Facebook ligado, mas a Página não tem Instagram profissional ligado.')
+      return null
     } finally {
       if (loginAberto === ctl) loginAberto = null
     }
+  }
+
+  const guardarPagina = async (cli: number, p: PaginaComToken, r?: Rede): Promise<void> => {
+    const contas = contasDaPagina(p)
+    await gravarConta('facebook', contas.facebook!, cli)
+    await gravarConta('instagram', contas.instagram ?? null, cli)
+    if (r === 'instagram' && !contas.instagram) throw new Error(`Facebook ligado (${p.nome}), mas essa Página não tem Instagram profissional ligado.`)
+  }
+
+  // ---- clientes ----
+  type LinhaCliente = { id: number; nome: string; cor: string }
+  const COR = /^#[0-9a-fA-F]{6}$/
+  const clientes = (): ClientePub[] => [CLIENTE_EU, ...(d.db.prepare('SELECT id, nome, cor FROM pub_cliente WHERE arquivado = 0 ORDER BY nome COLLATE NOCASE').all() as LinhaCliente[])]
+  const clienteValido = (v: unknown): number => {
+    if (v === undefined || v === null) return 0
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < 0) throw new Error('invalid client')
+    if (v && !d.db.prepare('SELECT 1 FROM pub_cliente WHERE id = ? AND arquivado = 0').get(v)) throw new Error('Esse cliente já não existe.')
+    return v
+  }
+  const nomeCliente = (v: unknown): string => {
+    const n = txt(v, 80).trim()
+    if (n.length < 2) throw new Error('Dá um nome ao cliente.')
+    return n
   }
 
   // ---- base de dados ----
@@ -190,7 +232,7 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
     const p = d.db.prepare('SELECT * FROM publicacao WHERE id = ?').get(id) as LinhaPub | undefined
     if (!p) return null
     const envios = (d.db.prepare('SELECT * FROM publicacao_rede WHERE publicacao_id = ? ORDER BY rowid').all(id) as LinhaRede[]).map((x) => ({ rede: x.rede, estado: x.estado, progresso: x.progresso, link: x.link, erro: x.erro }))
-    return { id: p.id, ficheiro: basename(p.ficheiro), criadoEm: p.criado_em, agendadoPara: p.agendado_para, envios }
+    return { id: p.id, ficheiro: basename(p.ficheiro), criadoEm: p.criado_em, agendadoPara: p.agendado_para, clienteId: p.cliente_id ?? 0, envios }
   }
   const mudar = (id: number, rede: Rede, m: Partial<Omit<EnvioRede, 'rede'>>): void => {
     const atual = d.db.prepare('SELECT * FROM publicacao_rede WHERE publicacao_id = ? AND rede = ?').get(id, rede) as LinhaRede | undefined
@@ -216,7 +258,7 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
       mudar(id, rede, { estado: 'a_enviar', progresso: 0, erro: null })
       try {
         const { caminho, bytes } = validarVideo(p.ficheiro)
-        const conta = await contaValida(rede)
+        const conta = await contaValida(rede, p.cliente_id ?? 0)
         let ultimo = -1
         const e: Envio = {
           caminho,
@@ -258,7 +300,7 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
     const pedido = JSON.parse(p.pedido) as Pick<PedidoPublicar, 'textos' | 'opcoes'>
     const tarefas = []
     for (const rede of redes) {
-      const conta = await contaValida(rede).catch(() => null)
+      const conta = await contaValida(rede, p.cliente_id ?? 0).catch(() => null)
       // token que expira antes da hora: fica no PC (aí ainda pode pedir para ligar outra vez)
       if (!conta || (conta.expira && conta.expira < Date.parse(p.agendado_para) + 2 * 3600_000)) continue
       tarefas.push({ id: idTarefa(c, id, rede), rede, texto: pedido.textos[rede] ?? { titulo: '', texto: '' }, opcoes: pedido.opcoes ?? {}, conta: { token: conta.token, alvo: conta.alvo } })
@@ -308,10 +350,11 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
 
   const enviar = (v: unknown): Publicacao => {
     const pedido = lerPedido(v)
+    const cli = clienteValido(pedido.clienteId)
     const { caminho } = validarVideo(pedido.caminho)
     const futuro = pedido.agendadoPara && Date.parse(pedido.agendadoPara) > agora() + 60_000
     const id = Number(
-      d.db.prepare('INSERT INTO publicacao (ficheiro, agendado_para, pedido) VALUES (?, ?, ?)').run(caminho, futuro ? pedido.agendadoPara : null, JSON.stringify({ textos: pedido.textos, opcoes: pedido.opcoes, thumb: pedido.thumb ? (d.thumbs?.ficheiros(pedido.thumb) ?? null) : null })).lastInsertRowid,
+      d.db.prepare('INSERT INTO publicacao (ficheiro, agendado_para, pedido, cliente_id) VALUES (?, ?, ?, ?)').run(caminho, futuro ? pedido.agendadoPara : null, JSON.stringify({ textos: pedido.textos, opcoes: pedido.opcoes, thumb: pedido.thumb ? (d.thumbs?.ficheiros(pedido.thumb) ?? null) : null }), cli).lastInsertRowid,
     )
     const ins = d.db.prepare('INSERT INTO publicacao_rede (publicacao_id, rede, estado) VALUES (?, ?, ?)')
     // YouTube e Facebook vão já (agendam do lado deles); as outras esperam pela hora
@@ -321,7 +364,63 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
     return lerPub(id)!
   }
 
+  // ---- link de ligação dos clientes (via agendador na nuvem) ----
+  const chavesConvite = async (): Promise<ParChaves> => {
+    const t = await ler('pub_convite_chaves')
+    if (t) {
+      try {
+        const c = JSON.parse(t) as ParChaves
+        if (c.publica && c.privada) return c
+      } catch {
+        /* gera de novo */
+      }
+    }
+    const n = gerarChaves()
+    await gravar('pub_convite_chaves', JSON.stringify(n))
+    return n
+  }
+  const linkCliente = async (cli: number, redes: unknown): Promise<{ url: string; expira: string }> => {
+    if (!cli) throw new Error('O link é para clientes: as tuas contas ligas tu aqui.')
+    const lista = Array.isArray(redes) ? [...new Set(redes.filter(ehRedeLink))] : []
+    if (!lista.length) throw new Error('O link serve para TikTok, LinkedIn e Pinterest. Instagram, Facebook e YouTube ligas tu com o acesso que o cliente te dá.')
+    const c = await lerNuvem()
+    if (!c) throw new Error('Falta ligar o agendador na nuvem: é ele que recebe o login do cliente.')
+    const cli2 = clienteConvites(c, d.fetcher)
+    for (const r of lista) {
+      const app = await lerApp(r)
+      if (!app) throw new Error(`Primeiro guarda o Client ID e o Client Secret da app ${INFO_REDES[r].nome}.`)
+      await cli2.enviarApp(r, app)
+    }
+    const nome = (d.db.prepare('SELECT nome FROM pub_cliente WHERE id = ?').get(cli) as { nome: string }).nome
+    return cli2.criar(cli, nome, lista, (await chavesConvite()).publica)
+  }
+  /** Vai buscar as contas que os clientes ligaram pelo link, guarda-as no cofre e apaga-as da nuvem. */
+  const puxarLigacoes = async (): Promise<void> => {
+    const c = await lerNuvem()
+    if (!c) return
+    const api = clienteConvites(c, d.fetcher)
+    const lista = await api.ligacoes()
+    if (!lista.length) return
+    const { privada } = await chavesConvite()
+    for (const l of lista) {
+      const ativo = Number.isInteger(l.cliente) && l.cliente > 0 && !!d.db.prepare('SELECT 1 FROM pub_cliente WHERE id = ? AND arquivado = 0').get(l.cliente)
+      if (ativo) {
+        let contas: Partial<Record<Rede, Conta>> = {}
+        try {
+          contas = contasValidas(decifrarDoWorker(privada, l.carga))
+        } catch {
+          contas = {} // cifrada para outra instalação ou estragada: não serve, apaga-se
+        }
+        for (const [r, conta] of Object.entries(contas)) await gravarConta(r as Rede, conta, l.cliente)
+        const redes = Object.keys(contas) as Rede[]
+        if (redes.length) d.emitir({ tipo: 'ligacao', clienteId: l.cliente, redes })
+      }
+      await api.apagarLigacao(l.id)
+    }
+  }
+
   const processarAgendadas = async (): Promise<void> => {
+    await puxarLigacoes().catch(() => {})
     await sincronizarNuvem().catch(() => {})
     const agoraIso = new Date(agora()).toISOString()
     // o que estava agendado na rede já saiu (a rede publicou à hora)
@@ -343,7 +442,7 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
     return d.db.transaction((): number | null => {
       const naFila = d.db.prepare("SELECT COUNT(*) AS n FROM publicacao_rede WHERE publicacao_id = ? AND estado = 'agendado'").get(id) as { n: number }
       if (!naFila.n) return null
-      const novo = Number(d.db.prepare('INSERT INTO publicacao (ficheiro, agendado_para, pedido) VALUES (?, ?, ?)').run(p.ficheiro, hora, p.pedido).lastInsertRowid)
+      const novo = Number(d.db.prepare('INSERT INTO publicacao (ficheiro, agendado_para, pedido, cliente_id) VALUES (?, ?, ?, ?)').run(p.ficheiro, hora, p.pedido, p.cliente_id ?? 0).lastInsertRowid)
       d.db.prepare("UPDATE publicacao_rede SET publicacao_id = ?, estado = ? WHERE publicacao_id = ? AND estado = 'agendado'").run(novo, hora ? 'agendado' : 'fila', id)
       const resto = d.db.prepare('SELECT COUNT(*) AS n FROM publicacao_rede WHERE publicacao_id = ?').get(id) as { n: number }
       if (!resto.n) d.db.prepare('DELETE FROM publicacao WHERE id = ?').run(id)
@@ -360,8 +459,8 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
       .map((x) => lerPub(x.id)!)
       .filter(Boolean)
 
-  const boardsPinterest = async (): Promise<BoardPinterest[]> => {
-    const c = await contaValida('pinterest')
+  const boardsPinterest = async (cli = 0): Promise<BoardPinterest[]> => {
+    const c = await contaValida('pinterest', cli)
     const out: BoardPinterest[] = []
     let bookmark = ''
     for (let i = 0; i < 4; i++) {
@@ -424,7 +523,40 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
     if (!ehRede(v)) throw new Error('invalid network')
     return v
   }
-  d.ipcMain.handle('publicar:redes', () => estados())
+  d.ipcMain.handle('publicar:redes', (_e, cli: unknown) => estados(clienteValido(cli)))
+  d.ipcMain.handle('publicar:clientes', () => clientes())
+  d.ipcMain.handle('publicar:criarCliente', (_e, nome: unknown, cor: unknown) => {
+    const n = nomeCliente(nome)
+    const c = typeof cor === 'string' && COR.test(cor) ? cor : CLIENTE_EU.cor
+    const id = Number(d.db.prepare('INSERT INTO pub_cliente (nome, cor) VALUES (?, ?)').run(n, c).lastInsertRowid)
+    return { id, nome: n, cor: c }
+  })
+  d.ipcMain.handle('publicar:editarCliente', (_e, id: unknown, nome: unknown, cor: unknown) => {
+    const cli = clienteValido(id)
+    if (!cli) throw new Error('"Eu" não se edita.')
+    const n = nomeCliente(nome)
+    if (typeof cor !== 'string' || !COR.test(cor)) throw new Error('Cor inválida.')
+    d.db.prepare('UPDATE pub_cliente SET nome = ?, cor = ? WHERE id = ?').run(n, cor, cli)
+    return { id: cli, nome: n, cor }
+  })
+  d.ipcMain.handle('publicar:arquivarCliente', async (_e, id: unknown) => {
+    const cli = clienteValido(id)
+    if (!cli) throw new Error('"Eu" não se arquiva.')
+    // tokens de um cliente que saiu não ficam no PC
+    for (const r of REDES) await gravarConta(r, null, cli)
+    paginasPendentes.delete(cli)
+    d.db.prepare('UPDATE pub_cliente SET arquivado = 1 WHERE id = ?').run(cli)
+    return true
+  })
+  d.ipcMain.handle('publicar:linkCliente', (_e, id: unknown, redes: unknown) => linkCliente(clienteValido(id), redes))
+  d.ipcMain.handle('publicar:escolherPagina', async (_e, id: unknown, pagina: unknown) => {
+    const cli = clienteValido(id)
+    const p = paginasPendentes.get(cli)?.find((x) => x.id === pagina)
+    if (!p) throw new Error('Essa Página já não está na lista: carrega em "Ligar" outra vez.')
+    await guardarPagina(cli, p)
+    paginasPendentes.delete(cli)
+    return estados(cli)
+  })
   d.ipcMain.handle('publicar:guardarApp', async (_e, r: unknown, id: unknown, segredo: unknown, config: unknown) => {
     const clientId = txt(id, 300).trim()
     const clientSecret = txt(segredo, 300).trim()
@@ -438,17 +570,19 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
     await gravar(`pub_app_${grupoDe(rede(r))}`, JSON.stringify({ clientId, clientSecret, ...(configId && grupoDe(rede(r)) === 'meta' ? { configId } : {}) }))
     return estados()
   })
-  d.ipcMain.handle('publicar:ligar', async (_e, r: unknown) => {
-    await ligar(rede(r))
-    return estados()
+  d.ipcMain.handle('publicar:ligar', async (_e, r: unknown, cli: unknown): Promise<ResultadoLigar> => {
+    const c = clienteValido(cli)
+    const paginas = await ligar(rede(r), c)
+    return { estados: await estados(c), ...(paginas ? { paginas } : {}) }
   })
   d.ipcMain.handle('publicar:cancelarLogin', () => {
     cancelarLogin()
     return true
   })
-  d.ipcMain.handle('publicar:desligar', async (_e, r: unknown) => {
-    await gravarConta(rede(r), null)
-    return estados()
+  d.ipcMain.handle('publicar:desligar', async (_e, r: unknown, cli: unknown) => {
+    const c = clienteValido(cli)
+    await gravarConta(rede(r), null, c)
+    return estados(c)
   })
   d.ipcMain.handle('publicar:video', (_e, c: unknown) => info(c))
   d.ipcMain.handle('publicar:escolherVideo', async () => {
@@ -495,7 +629,7 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
     if (novo !== null) void processar(novo)
     return novo !== null
   })
-  d.ipcMain.handle('publicar:boardsPinterest', () => boardsPinterest())
+  d.ipcMain.handle('publicar:boardsPinterest', (_e, cli: unknown) => boardsPinterest(clienteValido(cli)))
   d.ipcMain.handle('publicar:arranque', () => d.arranque?.ler() ?? false)
   d.ipcMain.handle('publicar:definirArranque', (_e, v: unknown) => {
     if (!d.arranque) throw new Error('Só funciona na app instalada no PC.')
@@ -511,7 +645,10 @@ As hashtags vão no fim do texto. Devolve só JSON: {"<rede>": {"titulo": "...",
       return { ligado: true, ok: false, erro: (x instanceof Error ? x.message : String(x)).slice(0, 200) }
     }
   })
-  d.ipcMain.handle('publicar:historico', () => (d.db.prepare('SELECT id FROM publicacao ORDER BY id DESC LIMIT 30').all() as Array<{ id: number }>).map((x) => lerPub(x.id)!).filter(Boolean))
+  d.ipcMain.handle('publicar:historico', (_e, cli: unknown) => {
+    const linhas = (cli === undefined || cli === null ? d.db.prepare('SELECT id FROM publicacao ORDER BY id DESC LIMIT 30').all() : d.db.prepare('SELECT id FROM publicacao WHERE cliente_id = ? ORDER BY id DESC LIMIT 30').all(clienteValido(cli))) as Array<{ id: number }>
+    return linhas.map((x) => lerPub(x.id)!).filter(Boolean)
+  })
   d.ipcMain.handle('publicar:abrirLink', async (_e, u: unknown) => {
     if (typeof u !== 'string' || !/^https:\/\//.test(u)) throw new Error('invalid link')
     await d.abrirBrowser(u)

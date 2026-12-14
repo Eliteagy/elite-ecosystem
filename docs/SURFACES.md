@@ -13,4 +13,4 @@ Cada "não" é uma dívida, revista antes de cada versão.
 | Descarregar vídeos | sim | sim | `descarregar_video`, `downloads_recentes` |
 | Engenharia reversa / Estudo | sim | não | |
 | Tendências, guiões, anúncios | sim | não | |
-| Publicar nas redes | sim | não | |
+| Publicar nas redes | sim | não | por cliente; link remoto do cliente servido pelo agendador (Worker) |

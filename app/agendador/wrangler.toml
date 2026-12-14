@@ -1,6 +1,8 @@
 name = "elite-agendador"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+# node:crypto/Buffer para reutilizar o OAuth da app (link de ligação dos clientes)
+compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 [triggers]

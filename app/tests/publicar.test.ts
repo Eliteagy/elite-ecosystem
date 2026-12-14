@@ -4,14 +4,14 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SqliteRepo } from '../src/main/db/sqlite'
 import { MIGRACOES } from '../src/main/db/migracoes'
-import { desafio, descobrirContas, gerarPkce, limparErro, urlAutorizacao, type Conta, type Fetcher } from '../src/main/publicar/oauth'
+import { contasDaPagina, desafio, descobrirContas, gerarPkce, limparErro, paginasMeta, urlAutorizacao, type Conta, type Fetcher } from '../src/main/publicar/oauth'
 import type { Envio } from '../src/main/publicar/redes/comum'
 import { publicarLinkedin, textoLinkedin } from '../src/main/publicar/redes/linkedin'
 import { publicarFacebook, publicarInstagram } from '../src/main/publicar/redes/meta'
 import { publicarPinterest } from '../src/main/publicar/redes/pinterest'
 import { planoPedacos, publicarTiktok } from '../src/main/publicar/redes/tiktok'
 import { PEDACO_YT, publicarYoutube } from '../src/main/publicar/redes/youtube'
-import { lerPedido, registarPublicar, validarVideo } from '../src/main/publicar/servico'
+import { chaveConta, lerPedido, registarPublicar, validarVideo } from '../src/main/publicar/servico'
 import { agendaNaRede, type EventoPublicar } from '../src/shared/publicar'
 import { enquadrar, linhasTitulo, tamanhoJpeg } from '../src/main/publicar/thumbnail'
 
@@ -517,5 +517,90 @@ describe('Thumbnail', () => {
   it('tamanhoJpeg lê o SOF', () => {
     const b = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0xd0, 0x05, 0x00, 0x03, 0, 0, 0, 0, 0, 0])
     expect(tamanhoJpeg(b)).toEqual({ w: 1280, h: 720 })
+  })
+})
+
+describe('publicar — clientes', () => {
+  function montar(f: Fetcher) {
+    const repo = new SqliteRepo(':memory:')
+    repo.migrar()
+    const handlers = new Map<string, (...a: unknown[]) => unknown>()
+    const s = registarPublicar({
+      ipcMain: { handle: (c: string, h: (...a: unknown[]) => unknown) => handlers.set(c, h) } as never,
+      db: repo.conexao,
+      lerConfig: (c) => repo.lerConfig(c),
+      gravarConfig: (c, v) => repo.gravarConfig(c, v),
+      cofre: { disponivel: async () => true, cifrar: async (t) => Buffer.from(`X${t}`), decifrar: async (b) => b.toString().slice(1) },
+      fetcher: f,
+      chaveGemini: async () => null,
+      abrirBrowser: async () => {},
+      escolherFicheiro: async () => null,
+      emitir: () => {},
+      esperar: async () => {},
+      agora: () => Date.parse('2026-12-14T10:00:00Z'),
+    })
+    const chamar = (c: string, ...a: unknown[]): unknown => handlers.get(c)!({}, ...a)
+    const cofre = (t: string): string => Buffer.from(`X${t}`).toString('base64')
+    return { repo, s, chamar, cofre }
+  }
+
+  it('chaveConta: o Gui mantém as chaves antigas, cada cliente tem as suas', () => {
+    expect(chaveConta('instagram', 0)).toBe('pub_conta_instagram')
+    expect(chaveConta('instagram', 3)).toBe('pub_conta_instagram_c3')
+  })
+
+  it('cria, lista, edita e arquiva clientes; arquivar apaga os tokens', async () => {
+    const { repo, chamar, s, cofre } = montar(falso([]).f)
+    const c = (await chamar('publicar:criarCliente', 'Marisa Casas', '#112233')) as { id: number }
+    expect(((await chamar('publicar:clientes')) as Array<{ nome: string }>).map((x) => x.nome)).toEqual(['Eu', 'Marisa Casas'])
+    await chamar('publicar:editarCliente', c.id, 'Casas d’Alma', '#445566')
+    repo.gravarConfig(chaveConta('tiktok', c.id), cofre(JSON.stringify(conta('t1'))))
+    const est = (await chamar('publicar:redes', c.id)) as Array<{ rede: string; ligada: boolean }>
+    expect(est.find((e) => e.rede === 'tiktok')!.ligada).toBe(true)
+    expect(((await chamar('publicar:redes')) as typeof est).find((e) => e.rede === 'tiktok')!.ligada).toBe(false)
+    await chamar('publicar:arquivarCliente', c.id)
+    expect(repo.lerConfig(chaveConta('tiktok', c.id)) || null).toBeNull()
+    expect(((await chamar('publicar:clientes')) as unknown[]).length).toBe(1)
+    await expect(Promise.resolve().then(() => chamar('publicar:redes', c.id))).rejects.toThrow(/já não existe/)
+    s.parar()
+  })
+
+  it('a publicação usa a conta do cliente, não a do Gui', async () => {
+    const { f, pedidos } = falso([
+      [/fb\.example/, () => j({ success: true })],
+      [/video_reels/, (p) => (new URLSearchParams(String(p.init!.body)).get('upload_phase') === 'start' ? j({ video_id: 'v1', upload_url: 'https://fb.example/u' }) : j({ success: true }))],
+      [/\/v1\?/, () => j({ status: { video_status: 'ready' } })],
+    ])
+    const { repo, chamar, s, cofre } = montar(f)
+    const c = (await chamar('publicar:criarCliente', 'Cliente X')) as { id: number }
+    repo.gravarConfig('pub_conta_facebook', cofre(JSON.stringify({ ...conta('pagina-gui'), token: 'TOKEN-GUI' })))
+    repo.gravarConfig(chaveConta('facebook', c.id), cofre(JSON.stringify({ ...conta('pagina-cliente'), token: 'TOKEN-CLIENTE' })))
+    chamar('publicar:enviar', { caminho: video(100, 'cli.mp4'), redes: ['facebook'], textos: {}, opcoes: {}, clienteId: c.id })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(pedidos.some((p) => p.url.includes('pagina-cliente'))).toBe(true)
+    expect(pedidos.some((p) => p.url.includes('pagina-gui'))).toBe(false)
+    const h = (await chamar('publicar:historico', c.id)) as Array<{ clienteId: number; envios: Array<{ estado: string }> }>
+    expect(h[0]!.clienteId).toBe(c.id)
+    expect(h[0]!.envios[0]!.estado).toBe('publicado')
+    expect(((await chamar('publicar:historico', 0)) as unknown[]).length).toBe(0)
+    s.parar()
+  })
+
+  it('Meta: lista todas as Páginas (com paginação) para o Gui escolher a do cliente', async () => {
+    const { f } = falso([
+      [/after=X/, () => j({ data: [{ id: 'p3', name: 'Cliente Y', access_token: 'c', instagram_business_account: { id: 'ig3', username: 'clientey' } }] })],
+      [/me\/accounts/, () => j({ data: [{ id: 'p1', name: 'Gui', access_token: 'a' }], paging: { next: 'https://graph.facebook.com/v21.0/me/accounts?after=X' } })],
+    ])
+    const p = await paginasMeta(f, 'u')
+    expect(p.map((x) => x.id)).toEqual(['p1', 'p3'])
+    expect(contasDaPagina(p[1]!).instagram).toMatchObject({ alvo: 'ig3', nome: '@clientey', token: 'c' })
+    expect(contasDaPagina(p[0]!).instagram).toBeUndefined()
+  })
+
+  it('pedido sem cliente vai para o Gui; cliente inexistente é recusado', async () => {
+    expect(lerPedido({ caminho: 'x', redes: ['youtube'] }).clienteId).toBe(0)
+    const { chamar, s } = montar(falso([]).f)
+    expect(() => chamar('publicar:enviar', { caminho: video(10, 'z.mp4'), redes: ['youtube'], clienteId: 99 })).toThrow(/já não existe/)
+    s.parar()
   })
 })

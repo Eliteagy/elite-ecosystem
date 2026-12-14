@@ -816,4 +816,20 @@ CREATE TABLE IF NOT EXISTS estudo_regra (
 );
 `,
   },
+  {
+    // Publicar para clientes: lista própria de clientes; cada publicação sabe de que cliente é (0 = o Gui).
+    versao: 24,
+    nome: 'publicar_clientes',
+    sql: `
+CREATE TABLE IF NOT EXISTS pub_cliente (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nome TEXT NOT NULL,
+  cor TEXT NOT NULL DEFAULT '#D3A874',
+  criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+  arquivado INTEGER NOT NULL DEFAULT 0
+);
+ALTER TABLE publicacao ADD COLUMN cliente_id INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS idx_publicacao_cliente ON publicacao(cliente_id);
+`,
+  },
 ]

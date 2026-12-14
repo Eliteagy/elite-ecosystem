@@ -60,6 +60,24 @@ export interface EstadoRede {
   expiraEm: string | null
 }
 
+/** Cliente para quem se publica. id 0 = o Gui (as contas de sempre). */
+export interface ClientePub {
+  id: number
+  nome: string
+  cor: string
+}
+export const CLIENTE_EU: ClientePub = { id: 0, nome: 'Eu', cor: '#D3A874' }
+
+/** Página do Facebook a que o login do Gui tem acesso (própria ou partilhada pelo cliente), com o Instagram ligado. */
+export interface PaginaMeta {
+  id: string
+  nome: string
+  instagram: string | null
+}
+
+/** Resultado de "Ligar": ou ficou ligado, ou há várias Páginas e o Gui escolhe a do cliente. */
+export type ResultadoLigar = { estados: EstadoRede[]; paginas?: PaginaMeta[] }
+
 export interface TextoRede {
   titulo: string
   texto: string
@@ -89,6 +107,8 @@ export interface PedidoPublicar {
   agendadoPara: string | null
   /** Thumbnail escolhida (gerada pela app); sem ela, cada rede usa a capa automática. */
   thumb?: ThumbRef | null
+  /** Cliente dono das contas onde publicar (0 = o Gui). */
+  clienteId?: number
 }
 
 /** Uma proposta de thumbnail gerada a partir do vídeo (frame real + título). */
@@ -132,6 +152,7 @@ export interface Publicacao {
   ficheiro: string
   criadoEm: string
   agendadoPara: string | null
+  clienteId: number
   envios: EnvioRede[]
 }
 
@@ -146,13 +167,24 @@ export interface InfoVideo {
 export type EventoPublicar =
   | { tipo: 'envio'; publicacaoId: number; envio: EnvioRede }
   | { tipo: 'fim'; publicacaoId: number }
+  /** Um cliente ligou contas pelo link remoto. */
+  | { tipo: 'ligacao'; clienteId: number; redes: Rede[] }
 
 export interface ApiPublicar {
   publicar: {
-    redes(): Promise<EstadoRede[]>
+    redes(cliente?: number): Promise<EstadoRede[]>
     guardarApp(rede: Rede, clientId: string, clientSecret: string, configId?: string): Promise<EstadoRede[]>
-    ligar(rede: Rede): Promise<EstadoRede[]>
-    desligar(rede: Rede): Promise<EstadoRede[]>
+    ligar(rede: Rede, cliente?: number): Promise<ResultadoLigar>
+    /** Depois de "Ligar" Meta com várias Páginas: guarda a Página (e o Instagram dela) neste cliente. */
+    escolherPagina(cliente: number, paginaId: string): Promise<EstadoRede[]>
+    desligar(rede: Rede, cliente?: number): Promise<EstadoRede[]>
+    clientes(): Promise<ClientePub[]>
+    criarCliente(nome: string, cor?: string): Promise<ClientePub>
+    editarCliente(id: number, nome: string, cor: string): Promise<ClientePub>
+    /** Esconde o cliente e apaga as contas ligadas dele. */
+    arquivarCliente(id: number): Promise<boolean>
+    /** Link para o cliente ligar TikTok, LinkedIn e Pinterest no telemóvel dele (precisa do agendador na nuvem). */
+    linkCliente(cliente: number, redes: Rede[]): Promise<{ url: string; expira: string }>
     cancelarLogin(): Promise<boolean>
     video(caminho: string): Promise<InfoVideo>
     escolherVideo(): Promise<InfoVideo | null>
@@ -167,13 +199,14 @@ export interface ApiPublicar {
     reagendar(publicacaoId: number, iso: string): Promise<boolean>
     /** Tira da fila e publica já (só o que está na fila da app). */
     publicarJa(publicacaoId: number): Promise<boolean>
-    boardsPinterest(): Promise<BoardPinterest[]>
+    boardsPinterest(cliente?: number): Promise<BoardPinterest[]>
     /** Arrancar com o Windows, escondida, para a fila sair à hora certa. */
     arranque(): Promise<boolean>
     definirArranque(ligado: boolean): Promise<boolean>
     /** Agendador na nuvem: configurado? responde? */
     nuvem(): Promise<{ ligado: boolean; ok: boolean; erro?: string }>
-    historico(): Promise<Publicacao[]>
+    /** Sem cliente: todas. */
+    historico(cliente?: number): Promise<Publicacao[]>
     /** Vê o vídeo (frames + áudio) com o Gemini e devolve 3 propostas de thumbnail (16:9 e 9:16). */
     gerarThumbs(caminho: string): Promise<LoteThumbs>
     /** Volta a compor uma proposta com outro título/destaque. */

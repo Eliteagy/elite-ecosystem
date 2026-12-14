@@ -3,6 +3,7 @@
 // (nada espera dentro da execução, para caber no limite de CPU do plano grátis).
 // Puro e testável: D1/R2/fetch entram por interfaces mínimas.
 import { VERSAO_LINKEDIN, textoLinkedin } from '../../src/shared/linkedin-texto'
+import { rotasApp, rotasPublicas } from './convites'
 
 export const GRAPH = 'https://graph.facebook.com/v21.0'
 const LI = 'https://api.linkedin.com/rest'
@@ -295,9 +296,13 @@ export async function cron(env: Env, f: Fetcher, agora: number): Promise<number>
 // ---------- HTTP ----------
 const resp = (v: unknown, status = 200): Response => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
 
-export async function http(env: Env, req: Request, agora: number): Promise<Response> {
+export async function http(env: Env, req: Request, agora: number, f: Fetcher = (x, i) => fetch(x, i)): Promise<Response> {
   const u = new URL(req.url)
   const partes = u.pathname.split('/').filter(Boolean)
+
+  // link de ligação dos clientes (público: o cliente abre no telemóvel)
+  const publica = await rotasPublicas(env, req, agora, f)
+  if (publica) return publica
 
   // vídeo público com assinatura (o Instagram descarrega daqui)
   if (req.method === 'GET' && partes[0] === 'v' && partes.length === 2) {
@@ -312,6 +317,9 @@ export async function http(env: Env, req: Request, agora: number): Promise<Respo
   if (!env.SEGREDO || !iguais(auth, `Bearer ${env.SEGREDO}`)) return resp({ erro: 'unauthorized' }, 401)
 
   if (req.method === 'GET' && u.pathname === '/saude') return resp({ ok: true })
+
+  const daApp = await rotasApp(env, req, agora)
+  if (daApp) return daApp
 
   if (req.method === 'PUT' && partes[0] === 'video' && partes.length === 2) {
     const id = partes[1]!

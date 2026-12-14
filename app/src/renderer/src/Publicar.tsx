@@ -54,7 +54,7 @@ export function Publicar({ onLigacoes }: { onLigacoes: () => void }) {
     carregar().catch((e) => setErro(msg(e)))
     return window.api.publicar.aoEvento((e) => {
       if (e.tipo === 'fim') void window.api.publicar.historico().then(setHistorico)
-      else setHistorico((h) => h.map((p) => (p.id === e.publicacaoId ? { ...p, envios: p.envios.map((x) => (x.rede === e.envio.rede ? e.envio : x)) } : p)))
+      else if (e.tipo === 'envio') setHistorico((h) => h.map((p) => (p.id === e.publicacaoId ? { ...p, envios: p.envios.map((x) => (x.rede === e.envio.rede ? e.envio : x)) } : p)))
     })
   }, [carregar])
 
@@ -482,7 +482,7 @@ export function RedesPublicar() {
   })
   const ligar = async (r: Rede): Promise<void> => {
     setALigar(r)
-    await correr(() => window.api.publicar.ligar(r))
+    await correr(() => window.api.publicar.ligar(r).then((x) => x.estados))
     setALigar(null)
   }
   const meta = (r: Rede): boolean => r === 'instagram' || r === 'facebook'

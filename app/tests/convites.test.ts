@@ -30,7 +30,7 @@ const ID = 'a'.repeat(43)
 /** TikTok falso: token + perfil. */
 const tiktok: Fetcher = async (url) => {
   if (url.includes('/oauth/token/')) return j({ access_token: 'TOKEN-CLIENTE', refresh_token: 'R', expires_in: 86400, open_id: 'oid' })
-  if (url.includes('/user/info/')) return j({ data: { user: { open_id: 'oid', display_name: 'Casas Alma' } } })
+  if (url.includes('/user/info/')) return j({ data: { user: { open_id: 'oid', display_name: 'Conta Teste' } } })
   return j({ error: 'sem rota' }, 404)
 }
 
@@ -41,7 +41,7 @@ beforeEach(() => {
   env = { DB: d1(db), VIDEOS: semR2, SEGREDO: auth.Authorization.slice(7), CHAVE_TOKENS: Buffer.alloc(32, 7).toString('base64'), URL_PUBLICO: 'https://ag.test' }
 })
 
-async function convidar(nome = 'Casas d’Alma', redes = ['tiktok']): Promise<Response> {
+async function convidar(nome = 'Imobiliária Teste', redes = ['tiktok']): Promise<Response> {
   await http(env, pedido('/apps/tiktok', { method: 'PUT', headers: auth, body: JSON.stringify({ clientId: 'ck-123', clientSecret: 'SEGREDO-APP' }) }), AGORA)
   return http(env, pedido('/convites', { method: 'POST', headers: auth, body: JSON.stringify({ id: ID, cliente: 4, nome, redes, chavePublica: chaves.publica }) }), AGORA)
 }
@@ -59,7 +59,7 @@ describe('link de ligação (Worker)', () => {
     const state = destino.searchParams.get('state')!
     const cb = await http(env, pedido(`/cb?code=CODIGO&state=${state}`), AGORA, tiktok)
     expect(cb.status).toBe(200)
-    expect(await cb.text()).toContain('Casas Alma')
+    expect(await cb.text()).toContain('Conta Teste')
     // o state só serve uma vez
     expect((await http(env, pedido(`/cb?code=CODIGO&state=${state}`), AGORA, tiktok)).status).toBe(400)
     // nada em claro na base de dados do Worker
@@ -68,7 +68,7 @@ describe('link de ligação (Worker)', () => {
     const l = (await (await http(env, pedido('/ligacoes', { headers: auth }), AGORA)).json()) as { ligacoes: Array<{ id: number; cliente: number; carga: string }> }
     expect(l.ligacoes[0]!.cliente).toBe(4)
     const contas = contasValidas(decifrarDoWorker(chaves.privada, l.ligacoes[0]!.carga))
-    expect(contas.tiktok).toMatchObject({ token: 'TOKEN-CLIENTE', refresh: 'R', alvo: 'oid', nome: 'Casas Alma' })
+    expect(contas.tiktok).toMatchObject({ token: 'TOKEN-CLIENTE', refresh: 'R', alvo: 'oid', nome: 'Conta Teste' })
     await http(env, pedido(`/ligacoes/${l.ligacoes[0]!.id}`, { method: 'DELETE', headers: auth }), AGORA)
     expect(db.prepare('SELECT COUNT(*) AS n FROM ligacao').get()).toEqual({ n: 0 })
   })
@@ -128,7 +128,7 @@ describe('link de ligação (app)', () => {
       agora: () => AGORA,
     })
     const chamar = (c: string, ...a: unknown[]): Promise<unknown> => Promise.resolve(handlers.get(c)!({}, ...a))
-    const cli = (await chamar('publicar:criarCliente', 'Casas Alma')) as { id: number }
+    const cli = (await chamar('publicar:criarCliente', 'Conta Teste')) as { id: number }
     await expect(chamar('publicar:linkCliente', cli.id, ['instagram'])).rejects.toThrow(/TikTok, LinkedIn e Pinterest/)
     await expect(chamar('publicar:linkCliente', 0, ['tiktok'])).rejects.toThrow(/clientes/)
     const link = (await chamar('publicar:linkCliente', cli.id, ['tiktok', 'linkedin'].slice(0, 1))) as { url: string }
@@ -140,7 +140,7 @@ describe('link de ligação (app)', () => {
     expect((await http(env, pedido(`/cb?code=C&state=${state}`), AGORA, tiktok)).status).toBe(200)
     await s.processarAgendadas()
     const est = (await chamar('publicar:redes', cli.id)) as Array<{ rede: string; ligada: boolean; conta: string | null }>
-    expect(est.find((e) => e.rede === 'tiktok')).toMatchObject({ ligada: true, conta: 'Casas Alma' })
+    expect(est.find((e) => e.rede === 'tiktok')).toMatchObject({ ligada: true, conta: 'Conta Teste' })
     expect(eventos).toContainEqual({ tipo: 'ligacao', clienteId: cli.id, redes: ['tiktok'] })
     expect(db.prepare('SELECT COUNT(*) AS n FROM ligacao').get()).toEqual({ n: 0 })
     s.parar()

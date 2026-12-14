@@ -551,9 +551,9 @@ describe('publicar — clientes', () => {
 
   it('cria, lista, edita e arquiva clientes; arquivar apaga os tokens', async () => {
     const { repo, chamar, s, cofre } = montar(falso([]).f)
-    const c = (await chamar('publicar:criarCliente', 'Marisa Casas', '#112233')) as { id: number }
-    expect(((await chamar('publicar:clientes')) as Array<{ nome: string }>).map((x) => x.nome)).toEqual(['Eu', 'Marisa Casas'])
-    await chamar('publicar:editarCliente', c.id, 'Casas d’Alma', '#445566')
+    const c = (await chamar('publicar:criarCliente', 'Cliente Teste', '#112233')) as { id: number }
+    expect(((await chamar('publicar:clientes')) as Array<{ nome: string }>).map((x) => x.nome)).toEqual(['Eu', 'Cliente Teste'])
+    await chamar('publicar:editarCliente', c.id, 'Cliente Teste 2', '#445566')
     repo.gravarConfig(chaveConta('tiktok', c.id), cofre(JSON.stringify(conta('t1'))))
     const est = (await chamar('publicar:redes', c.id)) as Array<{ rede: string; ligada: boolean }>
     expect(est.find((e) => e.rede === 'tiktok')!.ligada).toBe(true)

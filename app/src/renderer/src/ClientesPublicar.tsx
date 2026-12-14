@@ -52,7 +52,7 @@ function NovoCliente({ n, onCriado, onFechar }: { n: number; onCriado: (c: Clien
   )
 }
 
-/** Conteúdo → Publicar: "Publicar para  Eu · Cristiano · Marisa · + Cliente". */
+/** Conteúdo → Publicar: "Publicar para  Eu · Cliente A · Cliente B · + Cliente". */
 export function SeletorCliente({ clientes, atual, onEscolher, onCriado }: { clientes: ClientePub[]; atual: number; onEscolher: (id: number) => void; onCriado: (c: ClientePub) => void }) {
   const [novo, setNovo] = useState(false)
   return (

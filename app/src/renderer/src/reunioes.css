@@ -1,0 +1,68 @@
+/* Agência → Reuniões (mock design/mock-reunioes.png). Fundo preto puro; caixas #0b0b0b; dourado #D3A874. */
+.reu{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0}
+.reu-top{display:flex;align-items:center;gap:10px;min-height:40px;flex-wrap:wrap}
+.reu-tit{color:#8d8d8d;font-size:14px;white-space:nowrap}
+.reu-tit b{color:#fff;font-weight:500}
+.reu-f{flex:1}
+.reu-pill{white-space:nowrap;border:1px solid #262626;background:#0b0b0b;border-radius:999px;padding:5px 12px;color:#cfcfcf;display:inline-flex;gap:7px;align-items:center;font-size:12.5px}
+.reu-pill.ok{border-color:#2c5a3a;color:#8fd19e}
+.reu-dot{width:7px;height:7px;border-radius:50%;background:#3ccf7a}
+.reu-busca{display:flex;align-items:center;gap:7px;border:1px solid #262626;background:#0b0b0b;border-radius:10px;padding:0 10px;width:300px;color:#777}
+.reu-busca input,.reu-trb input{flex:1;min-width:0;background:none;border:0;outline:0;color:#e8e8e8;font:inherit;font-size:12.5px;padding:7px 0}
+.reu-erro{border:1px solid #4a2626;background:#160b0b;color:#ff9a9a;border-radius:10px;padding:8px 12px;font-size:12.5px;cursor:pointer}
+.reu-grid{flex:1;display:grid;grid-template-columns:300px minmax(0,1fr) 400px;gap:10px;min-height:560px}
+.reu-card{background:#0b0b0b;border:1px solid #1d1d1d;border-radius:14px;padding:14px 16px;min-width:0}
+.reu-card h3{font-size:12px;font-weight:600;color:#9a9a9a;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.reu-card h3 span{text-transform:none;letter-spacing:0;font-weight:400;color:#777;white-space:nowrap}
+.reu-lst{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.reu-itens{overflow-y:auto;flex:1;margin:0 -6px}
+.reu-dia{color:#6f6f6f;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:10px 10px 4px}
+.reu-re{width:100%;text-align:left;background:none;font:inherit;cursor:pointer;padding:9px 10px;border-radius:10px;border:1px solid transparent;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;color:inherit}
+.reu-re:hover{background:#101010}
+.reu-re.on{background:#14110c;border-color:#5a4a2c}
+.reu-re b{color:#fff;font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reu-re time{color:#8a8a8a;font-size:11.5px;white-space:nowrap}
+.reu-re small{color:#7a7a7a;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reu-re small.reu-exc{grid-column:1/3;white-space:normal;color:#a8a8a8}
+.reu-ic{display:flex;gap:4px;justify-content:flex-end}
+.reu-ic i{font-style:normal;font-size:10px;border:1px solid #2a2a2a;border-radius:5px;padding:0 5px;color:#aaa;white-space:nowrap}
+.reu-ic i.no{opacity:.3}
+.reu-nada{padding:12px 10px}
+.reu-meio{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;overflow-y:auto}
+.reu-video{width:100%;aspect-ratio:16/9;border-radius:12px;background:#000;display:block}
+.reu-semvideo{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;color:#6f6f6f;border:1px dashed #262626;font-size:12.5px;text-align:center;padding:20px}
+.reu-nome{color:#fff;font-size:16px;font-weight:500;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reu-meta{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.reu-meta .muted{white-space:nowrap;font-size:12px}
+.reu-tag{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #333;color:#bbb;white-space:nowrap}
+.reu-tag.ouro{border-color:#8a6c45;color:#e6c07a}
+.reu-res{display:grid;grid-template-columns:1fr 1fr 130px;gap:10px}
+.reu-res p{color:#cfcfcf;font-size:12.5px;margin:0;line-height:1.5}
+.reu-res .muted{margin-top:6px;color:#8a8a8a}
+.reu-k{list-style:none;display:flex;flex-direction:column;gap:5px;margin:0;padding:0}
+.reu-k li{color:#cfcfcf;font-size:12.5px;padding-left:12px;position:relative}
+.reu-k li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#D3A874}
+.reu-nota{font-size:34px;color:#D3A874;font-weight:500;line-height:1}
+.reu-nota span{font-size:13px;color:#8a8a8a}
+.reu-sem{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.reu-sem .muted{display:inline-flex;gap:6px;align-items:center}
+.reu-tr{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.reu-link{background:none;border:0;color:#8a8a8a;font:inherit;font-size:12px;text-transform:none;letter-spacing:0;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+.reu-link:hover{color:#fff}
+.reu-trb{display:flex;align-items:center;gap:7px;border:1px solid #262626;border-radius:9px;padding:0 10px;color:#777;margin-bottom:10px}
+.reu-trb span{color:#ddd;font-size:12px}
+.reu-falas{flex:1;overflow-y:auto;margin:0 -6px}
+.reu-fala{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:7px 6px;border-radius:8px;border-left:2px solid transparent}
+.reu-fala.clica{cursor:pointer}
+.reu-fala.clica:hover{background:#111}
+.reu-fala.agora{background:#14110c;border-left-color:#D3A874}
+.reu-fala time{color:#6f6f6f;font-size:11.5px;padding-top:1px;font-variant-numeric:tabular-nums}
+.reu-fala b{font-weight:500;font-size:12px}
+.reu-fala p{color:#c4c4c4;font-size:12.5px;margin:1px 0 0;line-height:1.45}
+.reu-fala .c0{color:#D3A874}.reu-fala .c1{color:#8cc4ff}.reu-fala .c2{color:#8fd19e}.reu-fala .c3{color:#e3a3d6}
+.reu mark{background:#5a4a2c;color:#fff;border-radius:3px;padding:0 2px}
+.reu-aviso{padding:6px;font-size:12.5px}
+.reu-notas{white-space:pre-wrap;font:inherit;font-size:12.5px;color:#c4c4c4;padding:0 6px;margin:0}
+.reu-vazio{max-width:520px;margin:80px auto;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.reu-vazio h1{font-size:22px;color:#fff;font-weight:600;margin:0}
+.reu-vazio p{margin:0}

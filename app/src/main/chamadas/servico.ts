@@ -70,6 +70,9 @@ export function validarContacto(v: unknown): ContactoCrm | null {
 
 export interface ServicoChamadas {
   atualizar(): Promise<{ novas: number }>
+  /** Token Google (só leitura) para Agência → Reuniões, que usa o mesmo login. */
+  token(): Promise<string>
+  google(): Promise<{ ligada: boolean; conta: string | null }>
   parar(): void
 }
 
@@ -254,5 +257,13 @@ export function registarChamadas(d: DepsChamadas): ServicoChamadas {
   }, 10 * 60_000)
   relogio.unref?.()
 
-  return { atualizar, parar: () => clearInterval(relogio) }
+  return {
+    atualizar,
+    token: tokenValido,
+    google: async () => {
+      const t = await lerToken()
+      return { ligada: !!t, conta: t?.conta ?? null }
+    },
+    parar: () => clearInterval(relogio),
+  }
 }

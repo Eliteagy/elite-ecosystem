@@ -59,6 +59,7 @@ import { registarPublicar, validarVideo } from './publicar/servico'
 import { registarThumbnails } from './publicar/thumbnail'
 import { registarNotion } from './notion/servico'
 import { registarChamadas } from './chamadas/servico'
+import { registarReunioes } from './reunioes/servico'
 import { registarAutomacoes } from './automacoes/servico'
 import { criarCofre, registarCofre } from './cofre/servico'
 import { discoCofre } from './cofre/disco'
@@ -78,6 +79,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'elite-pub', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
   // Frames do Storyboard: elite-sb://f/<quadro>/<ficheiro.jpg> (só ficheiros da pasta desse quadro).
   { scheme: 'elite-sb', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  // Gravações das Reuniões: elite-reuniao://video/<id da reunião> (servidas do Drive por partes, token só no main).
+  { scheme: 'elite-reuniao', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ])
 let janela: BrowserWindow | null = null
 
@@ -219,7 +222,7 @@ function criarJanela(): BrowserWindow {
         responseHeaders: {
           ...d.responseHeaders,
           'Content-Security-Policy': [
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec: elite-sb:; media-src 'self' adscale-video: elite-rev: elite-pub:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec: elite-sb:; media-src 'self' adscale-video: elite-rev: elite-pub: elite-reuniao:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
           ],
         },
       })
@@ -902,6 +905,28 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     },
   })
   app.on('before-quit', () => chamadas.parar())
+
+  // ---- Elite Ecosystem: Agência → Reuniões (gravação + transcrição + resumo de cada Meet, do Drive) ----
+  const reunioes = registarReunioes({
+    ipcMain,
+    db: repo.conexao,
+    lerConfig: (c) => repo.lerConfig(c),
+    gravarConfig: (c, v) => repo.gravarConfig(c, v),
+    fetcher: (u, i) => fetch(u, i),
+    token: () => chamadas.token(),
+    google: () => chamadas.google(),
+    abrirBrowser: (u) => abrirGoogle(u),
+    chaveGemini: () => elite.chaveGemini(),
+    emitir: (e) => {
+      if (janela && !janela.isDestroyed()) janela.webContents.send('reunioes:evento', e)
+    },
+  })
+  app.on('before-quit', () => reunioes.parar())
+  protocol.handle('elite-reuniao', (req) => {
+    const u = new URL(req.url)
+    if (u.hostname !== 'video') return new Response('not found', { status: 404 })
+    return reunioes.video(Number(u.pathname.replace(/^\//, '')), req.headers.get('range'))
+  })
 
   // ---- Elite Ecosystem: Agência → Semana (página "Preparação da semana" do Notion, nos dois sentidos) ----
   const notion = registarNotion({

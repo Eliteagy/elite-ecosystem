@@ -30,6 +30,7 @@ export const DIC = {
   'nav.crm': { pt: 'CRM', en: 'CRM' },
   'nav.week': { pt: 'Semana', en: 'Week' },
   'nav.calls': { pt: 'Chamadas', en: 'Calls' },
+  'nav.meetings': { pt: 'Reuniões', en: 'Meetings' },
   'nav.inbox': { pt: 'Inbox (WhatsApp e email)', en: 'Inbox (WhatsApp and email)' },
   'nav.clientContent': { pt: 'Conteúdos dos clientes', en: 'Client content' },
   'nav.agents': { pt: 'Agent Floor', en: 'Agent Floor' },

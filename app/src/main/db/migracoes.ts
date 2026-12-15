@@ -855,4 +855,28 @@ CREATE TABLE IF NOT EXISTS chamada (
 CREATE INDEX IF NOT EXISTS idx_chamada_inicio ON chamada(inicio DESC);
 `,
   },
+  {
+    // Agência → Reuniões: cada Meet com a gravação, a transcrição e as notas do Drive (só os ids e o texto).
+    versao: 26,
+    nome: 'reunioes',
+    sql: `
+CREATE TABLE IF NOT EXISTS reuniao (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chave TEXT NOT NULL UNIQUE,
+  inicio TEXT NOT NULL,
+  titulo TEXT,
+  meet TEXT,
+  duracao_min INTEGER,
+  video_id TEXT,
+  transcricao_id TEXT,
+  transcricao TEXT,
+  notas_id TEXT,
+  analise TEXT,
+  erro_analise TEXT,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_reuniao_inicio ON reuniao(inicio DESC);
+CREATE INDEX IF NOT EXISTS idx_reuniao_notas ON reuniao(notas_id);
+`,
+  },
 ]

@@ -4,6 +4,7 @@ import type { EventoCopiloto } from '../shared/copiloto'
 import type { EventoPesquisa, EventoReverse } from '../shared/pesquisa'
 import type { EventoEmails } from '../shared/emails'
 import type { EventoChamadas } from '../shared/chamadas'
+import type { EventoReunioes } from '../shared/reunioes'
 import type { EventoPublicar } from '../shared/publicar'
 import type { EventoDownload } from '../shared/descarregar'
 import type { EventoNotion } from '../shared/notion'
@@ -355,6 +356,22 @@ const api: ApiAdscale = {
     guardar: (r) => ipcRenderer.invoke('automacoes:guardar', r),
     apagar: (id) => ipcRenderer.invoke('automacoes:apagar', id),
     ligar: (c) => ipcRenderer.invoke('automacoes:ligar', c),
+  },
+  reunioes: {
+    estado: () => ipcRenderer.invoke('reunioes:estado'),
+    atualizar: () => ipcRenderer.invoke('reunioes:atualizar'),
+    listar: () => ipcRenderer.invoke('reunioes:listar'),
+    abrir: (id) => ipcRenderer.invoke('reunioes:abrir', id),
+    procurar: (t) => ipcRenderer.invoke('reunioes:procurar', t),
+    resumir: (id) => ipcRenderer.invoke('reunioes:resumir', id),
+    abrirDrive: (id) => ipcRenderer.invoke('reunioes:abrirDrive', id),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoReunioes): void => cb(ev)
+      ipcRenderer.on('reunioes:evento', h)
+      return () => {
+        ipcRenderer.removeListener('reunioes:evento', h)
+      }
+    },
   },
   chamadas: {
     estado: () => ipcRenderer.invoke('chamadas:estado'),

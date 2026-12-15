@@ -7,6 +7,7 @@ import type { ApiConteudo } from './conteudo'
 import type { ApiPesquisa } from './pesquisa'
 import type { ApiEmails } from './emails'
 import type { ApiChamadas } from './chamadas'
+import type { ApiReunioes } from './reunioes'
 import type { ApiAutomacoes } from './ig-automacoes'
 import type { ApiCofre } from './cofre'
 import type { ApiPublicar } from './publicar'
@@ -283,7 +284,7 @@ export interface AnexoRec {
   caminho?: string
 }
 
-export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiChamadas, ApiAutomacoes, ApiCofre, ApiPublicar, ApiDescarregar, ApiNotion, ApiStoryboard, ApiEstudo, ApiWhatsapp {
+export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiChamadas, ApiReunioes, ApiAutomacoes, ApiCofre, ApiPublicar, ApiDescarregar, ApiNotion, ApiStoryboard, ApiEstudo, ApiWhatsapp {
   /** Área IA: Comando, 4 IAs, Guia e agentes ativos do Agent Floor (via main). */
   ia: ApiIA
   skills: ApiSkills

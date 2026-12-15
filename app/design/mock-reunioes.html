@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><title>Mock — Reuniões</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;background:#000;color:#e8e8e8;font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+.tela{width:1440px;height:900px;display:flex;padding:10px;gap:10px}
+.side{width:226px;background:#050505;border:1px solid #1f1f1f;border-radius:16px;padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex:none}
+.logo{font-weight:600;padding:6px 8px 12px}
+.esp{border:1px solid #262626;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.esp b{background:#fff;color:#000;border-radius:5px;width:18px;height:18px;display:grid;place-items:center;font-size:11px}
+.mi{padding:7px 10px;border-radius:9px;color:#cfcfcf}
+.mi.on{background:#1a1a1a}
+.sub{padding:6px 10px 6px 26px;border-radius:9px;color:#bdbdbd}
+.sub.on{background:#4a3a26;border:1px solid #8a6c45;color:#fff}
+main{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.top{height:40px;display:flex;align-items:center;gap:10px;padding:0 6px}
+.tit{color:#8d8d8d;font-size:14px;white-space:nowrap}.tit b{color:#fff;font-weight:500}
+.f{flex:1}
+.pill{white-space:nowrap;border:1px solid #262626;background:#0b0b0b;border-radius:999px;padding:5px 12px;color:#cfcfcf;display:flex;gap:7px;align-items:center;font-size:12.5px}
+.pill.ok{border-color:#2c5a3a;color:#8fd19e}
+.pill.ens{border-color:#5a4a2c;color:#e6c07a}
+.dot{width:7px;height:7px;border-radius:50%;background:#3ccf7a}
+.btn{white-space:nowrap;border:1px solid #2a2a2a;background:#111;border-radius:10px;padding:7px 12px;color:#e8e8e8;font-size:12.5px}
+.btn.ouro{background:#D3A874;border-color:#D3A874;color:#111;font-weight:600}
+.btn.perigo{color:#ff8a8a;border-color:#4a2626}
+
+.grid{flex:1;display:grid;grid-template-columns:300px minmax(0,1fr) 400px;gap:10px;min-height:0}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:#0b0b0b;border:1px solid #1d1d1d;border-radius:14px;padding:14px 16px}
+.card h3{font-size:12px;font-weight:600;color:#9a9a9a;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.card h3 span{text-transform:none;letter-spacing:0;font-weight:400;color:#777}
+.mut{color:#8a8a8a;font-size:12px}
+.busca{border:1px solid #262626;background:#0b0b0b;border-radius:10px;padding:7px 12px;color:#777;width:300px;font-size:12.5px}
+.dia{color:#6f6f6f;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:10px 4px 4px}
+.re{padding:9px 10px;border-radius:10px;border:1px solid transparent;display:grid;grid-template-columns:1fr auto;gap:2px}
+.re.on{background:#14110c;border-color:#5a4a2c}
+.re b{color:#fff;font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.re small{color:#7a7a7a;font-size:11.5px;grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.re{grid-template-columns:minmax(0,1fr) auto}.ic i{white-space:nowrap}
+.re time{color:#8a8a8a;font-size:11.5px}
+.ic{display:flex;gap:4px;justify-content:flex-end}
+.ic i{font-style:normal;font-size:10px;border:1px solid #2a2a2a;border-radius:5px;padding:0 5px;color:#aaa}
+.ic i.no{opacity:.3}
+.player{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#1b2430,#0e1218 60%,#16120c);position:relative;overflow:hidden}
+.player .p1,.player .p2{position:absolute;top:12%;bottom:22%;width:44%;border-radius:10px;background:linear-gradient(160deg,#2b3542,#161b22)}
+.player .p1{left:4%}.player .p2{right:4%;background:linear-gradient(160deg,#3a3026,#1a1510)}
+.player .p1::after,.player .p2::after{content:"";position:absolute;left:50%;top:35%;width:70px;height:70px;margin-left:-35px;border-radius:50%;background:#556070}
+.player .p2::after{background:#7a6450}
+.player .nm{position:absolute;bottom:24%;font-size:11px;color:#ddd;background:#0008;padding:2px 8px;border-radius:6px}
+.ctr{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,#000c);display:flex;align-items:center;gap:12px;color:#ddd;font-size:12px}
+.ctr .bar{flex:1;height:4px;border-radius:9px;background:#ffffff30;position:relative}
+.ctr .bar i{position:absolute;left:0;top:0;bottom:0;width:31%;background:#D3A874;border-radius:9px}
+.ctr .bar u{position:absolute;top:-4px;width:2px;height:12px;background:#ffffff70}
+.play{width:30px;height:30px;border-radius:50%;background:#D3A874;display:grid;place-items:center;color:#111;font-size:12px}
+.meta{display:flex;align-items:center;gap:10px;margin-top:12px}
+.meta b{color:#fff;font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.meta .mut,.meta .btn{white-space:nowrap;flex:none}.card h3 span{white-space:nowrap}
+.tag{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #333;color:#bbb;white-space:nowrap}
+.tag.ouro{border-color:#8a6c45;color:#e6c07a}
+.res{display:grid;grid-template-columns:1fr 1fr 110px;gap:10px}
+.res p{color:#cfcfcf;font-size:12.5px}
+.nota{font-size:34px;color:#D3A874;font-weight:500;line-height:1}
+ul.k{list-style:none;display:flex;flex-direction:column;gap:5px}
+ul.k li{color:#cfcfcf;font-size:12.5px;padding-left:12px;position:relative}
+ul.k li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#D3A874}
+.tr{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.trb{border:1px solid #262626;border-radius:9px;padding:6px 10px;color:#777;font-size:12px;margin-bottom:10px}
+.fala{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;padding:7px 6px;border-radius:8px}
+.fala time{color:#6f6f6f;font-size:11.5px;padding-top:1px}
+.fala b{font-weight:500;font-size:12px}
+.fala b.g{color:#D3A874}.fala b.c{color:#8cc4ff}
+.fala p{color:#c4c4c4;font-size:12.5px}
+.fala.agora{background:#14110c;border-left:2px solid #D3A874}
+mark{background:#5a4a2c;color:#fff;border-radius:3px;padding:0 2px}
+</style></head><body><div class="tela">
+<aside class="side"><div class="logo">Elite Ecosystem</div><div class="esp"><b>E</b>Elite Agency</div>
+<div class="mi">Marketing</div><div class="mi">Engenharia reversa</div><div class="mi on">Agência</div>
+<div class="sub">CRM</div><div class="sub">Inbox</div><div class="sub">Chamadas</div><div class="sub on">Reuniões</div>
+<div class="mi">Anúncios</div><div class="mi">IAs</div><div class="mi">Automações</div><div class="mi">Conta</div></aside>
+<main style="min-width:0">
+<div class="top"><div class="tit">Agência → <b>Reuniões</b></div>
+<div class="pill ok"><span class="dot"></span>Google · g•••@gmail.com</div><div class="pill">42 reuniões · 31 com vídeo</div>
+<div class="f"></div><div class="busca">Procurar em todas as transcrições…</div><div class="btn">Atualizar</div></div>
+<div class="grid">
+<div class="card col" style="gap:0;overflow:hidden">
+<h3>Reuniões <span>mais recentes</span></h3>
+<div class="dia">Hoje</div>
+<div class="re on"><b>Ana Exemplo</b><time>15:00</time><small>Consultoria 30 min · 34 min</small><div class="ic"><i>vídeo</i><i>texto</i><i>notas</i></div></div>
+<div class="re"><b>Paulo Exemplo</b><time>13:00</time><small>Reunião · 22 min</small><div class="ic"><i>vídeo</i><i>texto</i><i class="no">notas</i></div></div>
+<div class="dia">Ontem</div>
+<div class="re"><b>Carlos Exemplo</b><time>11:00</time><small>Onboarding · 58 min</small><div class="ic"><i>vídeo</i><i>texto</i><i>notas</i></div></div>
+<div class="re"><b>Miguel Exemplo</b><time>12:00</time><small>Consultoria 30 min · 29 min</small><div class="ic"><i class="no">vídeo</i><i>texto</i><i>notas</i></div></div>
+<div class="re"><b>Sem contacto</b><time>14:00</time><small>abc-defg-hij · 41 min</small><div class="ic"><i>vídeo</i><i class="no">texto</i><i class="no">notas</i></div></div>
+<div class="dia">Sex, 11 dez</div>
+<div class="re"><b>Inês Exemplo</b><time>11:00</time><small>Consultoria 30 min · 31 min</small><div class="ic"><i>vídeo</i><i>texto</i><i>notas</i></div></div>
+<div class="re"><b>Beatriz Exemplo</b><time>14:00</time><small>Consultoria 30 min · 27 min</small><div class="ic"><i>vídeo</i><i>texto</i><i>notas</i></div></div>
+<div class="re"><b>Cláudia Exemplo</b><time>12:00</time><small>Reunião · 18 min</small><div class="ic"><i class="no">vídeo</i><i class="no">texto</i><i>notas</i></div></div>
+</div>
+<div class="col">
+<div class="card">
+<div class="player"><div class="p1"></div><div class="p2"></div><span class="nm" style="left:6%">Gui</span><span class="nm" style="right:42%">Ana Exemplo</span>
+<div class="ctr"><span class="play">▶</span><span>10:32 / 34:05</span><div class="bar"><i></i><u style="left:18%"></u><u style="left:47%"></u><u style="left:72%"></u></div><span>1×</span><span>⛶</span></div></div>
+<div style="color:#fff;font-size:16px;font-weight:500;margin-top:12px">Consultoria 30 min · Ana Exemplo</div><div class="meta" style="margin-top:6px"><span class="tag ouro">Lead · CRM</span><span class="mut">Hoje 15:00 · 34 min</span><div class="f"></div><span class="btn">Abrir no Drive</span><span class="btn">Chamadas</span></div>
+</div>
+<div class="res">
+<div class="card"><h3>Resumo</h3><p>Consultora em Cascais, 6 angariações/ano, quer mais proprietários. Gosta dos reels mas acha o preço alto para começar; pediu proposta com 3 meses.</p></div>
+<div class="card"><h3>Pontos-chave</h3><ul class="k"><li>Objeção: preço do plano Pro</li><li>Sinal: "quero começar em janeiro"</li><li>Decide com o broker</li></ul></div>
+<div class="card"><h3>Nota</h3><div class="nota">8<span class="mut" style="font-size:13px">/10</span></div><p class="mut" style="margin-top:6px">Próximo passo: proposta até qui</p></div>
+</div>
+</div>
+<div class="card tr">
+<h3>Transcrição <span>Copiar tudo</span></h3>
+<div class="trb">Procurar nesta reunião… <span style="color:#ddd">preço</span> · 3</div>
+<div class="fala"><time>09:48</time><div><b class="g">Gui</b><p>Então hoje quantas angariações fazes por ano, mais ou menos?</p></div></div>
+<div class="fala"><time>09:55</time><div><b class="c">Ana Exemplo</b><p>Umas seis. Quase tudo por referência, quase nada vem das redes.</p></div></div>
+<div class="fala"><time>10:14</time><div><b class="g">Gui</b><p>É aí que os reels entram: o proprietário vê-te antes de te ligar.</p></div></div>
+<div class="fala agora"><time>10:31</time><div><b class="c">Ana Exemplo</b><p>Gosto muito, mas o <mark>preço</mark> para começar assusta-me um bocadinho.</p></div></div>
+<div class="fala"><time>10:47</time><div><b class="g">Gui</b><p>Percebo. Podemos começar com 3 meses e vês os resultados antes de decidir.</p></div></div>
+<div class="fala"><time>11:20</time><div><b class="c">Ana Exemplo</b><p>Isso faz sentido. Tenho de falar com o meu broker primeiro.</p></div></div>
+<div class="fala"><time>11:42</time><div><b class="g">Gui</b><p>Claro. Mando-te a proposta até quinta com o <mark>preço</mark> dos 3 meses.</p></div></div>
+<div class="fala"><time>12:05</time><div><b class="c">Ana Exemplo</b><p>Perfeito. Quero mesmo começar em janeiro.</p></div></div>
+<div class="fala"><time>12:30</time><div><b class="g">Gui</b><p>Combinado. Ficas com o link da gravação no email.</p></div></div>
+</div>
+</div></main></div></body></html>

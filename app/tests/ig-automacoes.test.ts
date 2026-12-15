@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { SCHEMA, cron, http, type D1Like, type D1Stmt, type Env } from '../agendador/src/nucleo'
 import { SCHEMA_IG } from '../agendador/src/ig/motor'
+import { SCHEMA_CONVITES } from '../agendador/src/convites'
 import { lerEventos } from '../agendador/src/ig/rotas'
 import { casaTexto, emailValido, escolherVariante, normalizar, validarRegra } from '../src/shared/ig-automacoes'
 
@@ -43,6 +44,7 @@ beforeEach(() => {
   db = new Database(':memory:')
   db.exec(SCHEMA)
   db.exec(SCHEMA_IG)
+  db.exec(SCHEMA_CONVITES)
   env = { DB: d1(db), SEGREDO: 's3gredo-teste', CHAVE_TOKENS: Buffer.alloc(32, 7).toString('base64'), URL_PUBLICO: 'https://ag.test', IG_APP_SECRET: SEGREDO_APP, IG_VERIFY_TOKEN: 'verifica-123' }
   chamadas = []
   segue = true
@@ -66,6 +68,7 @@ async function preparar(extra: Record<string, unknown> = {}): Promise<void> {
   expect((await http(env, pedido('/ig/contas', { method: 'PUT', headers: auth, body: JSON.stringify({ id: CONTA, nome: '@goldrajch_', token: 'TOKEN-PAGINA' }) }), AGORA, meta)).status).toBe(200)
   const r = await http(env, pedido('/ig/regras', { method: 'PUT', headers: auth, body: JSON.stringify(regraBase(extra)) }), AGORA, meta)
   expect(r.status).toBe(200)
+  chamadas = [] // ligar a conta já falou com a Meta (Página e subscrição)
 }
 
 async function webhook(corpo: unknown, assinatura?: string, agora = AGORA): Promise<Response> {
@@ -126,6 +129,25 @@ describe('webhook', () => {
   it('ignora ecos das nossas mensagens', () => {
     const e = lerEventos({ entry: [{ id: CONTA, messaging: [{ sender: { id: CONTA }, recipient: { id: '555' }, message: { text: 'oi', is_echo: true } }] }] })
     expect(e.mensagens).toHaveLength(0)
+  })
+  it('App Secret enviado pela app (sem secret no Worker) valida a assinatura', async () => {
+    const outro = 'a'.repeat(32)
+    env.IG_APP_SECRET = undefined
+    expect((await http(env, pedido('/ig/app', { method: 'PUT', headers: auth, body: JSON.stringify({ segredo: 'curto' }) }), AGORA, meta)).status).toBe(400)
+    expect((await http(env, pedido('/ig/app', { method: 'PUT', headers: auth, body: JSON.stringify({ segredo: outro }) }), AGORA, meta)).status).toBe(200)
+    expect(JSON.stringify(db.prepare('SELECT * FROM app_rede').all())).not.toContain(outro)
+    const txt = JSON.stringify(comentario('olá'))
+    const ok = await http(env, pedido('/ig/webhook', { method: 'POST', headers: { 'x-hub-signature-256': `sha256=${createHmac('sha256', outro).update(txt).digest('hex')}` }, body: txt }), AGORA, meta)
+    expect(ok.status).toBe(200)
+    expect((await webhook(comentario('olá'))).status).toBe(403) // assinado com o segredo antigo
+  })
+  it('ligar conta sem Página descobre-a pelo token e subscreve-a', async () => {
+    const r = await http(env, pedido('/ig/contas', { method: 'PUT', headers: auth, body: JSON.stringify({ id: CONTA, nome: '@x', token: 'TOKEN-PAGINA' }) }), AGORA, async (u, i) => {
+      if (u.includes('/me?fields=id')) return new Response(JSON.stringify({ id: '1122334455' }))
+      return meta(u, i)
+    })
+    expect(r.status).toBe(200)
+    expect(chamadas.some((c) => c.url.includes('/1122334455/subscribed_apps'))).toBe(true)
   })
   it('rotas da app exigem o segredo', async () => {
     expect((await http(env, pedido('/ig/regras'), AGORA, meta)).status).toBe(401)

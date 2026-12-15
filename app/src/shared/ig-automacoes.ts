@@ -191,17 +191,27 @@ export interface NumerosRegra {
   fila: number
 }
 
+export interface ContaLigada {
+  igId: string
+  nome: string
+}
+
 export interface EstadoAutomacoes {
   regras: RegraLocal[]
-  /** Ainda sem ligação ao agendador: os números e o histórico ficam vazios. */
+  /** A app tem a ligação ao agendador na nuvem (a mesma do Publicar). */
   ligado: boolean
+  /** Contas já ligadas às automações, por cliente (0 = Eu). */
+  contas: Record<number, ContaLigada>
   numeros: Record<string, NumerosRegra>
+  /** Aviso a mostrar (ex.: o agendador não respondeu). */
+  aviso: string | null
 }
 
 export interface ApiAutomacoes {
   automacoes: {
     estado: () => Promise<EstadoAutomacoes>
-    guardar: (r: RegraLocal) => Promise<{ ok: true; regra: RegraLocal } | { ok: false; erro: string }>
+    guardar: (r: RegraLocal) => Promise<{ ok: true; regra: RegraLocal; aviso: string | null } | { ok: false; erro: string }>
+    ligar: (cliente: number) => Promise<{ conta: ContaLigada; aviso: string | null }>
     apagar: (id: string) => Promise<void>
   }
 }

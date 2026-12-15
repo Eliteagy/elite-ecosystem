@@ -3,6 +3,9 @@
 .aut-top{display:flex;align-items:center;gap:10px;min-height:40px;flex-wrap:nowrap}
 .aut-conta{display:flex;align-items:center;gap:7px;border:1px solid var(--line-2);border-radius:999px;padding:4px 6px 4px 12px;color:var(--muted);font-size:12.5px;white-space:nowrap}
 .aut-conta select{background:#000;color:var(--fg);border:0;font:inherit;font-weight:500;outline:none;cursor:pointer}
+.aut-estado.ok{color:#8fd19e;border-color:#2c5a3a;background:none}
+button.aut-estado{background:none;font:inherit;font-size:11.5px;cursor:pointer}
+button.aut-estado:hover{border-color:#D3A874}
 .aut-estado{font-size:11.5px;color:#e6c07a;border:1px solid #5a4a2c;border-radius:999px;padding:3px 9px;white-space:nowrap}
 .aut-esp{flex:1}
 .aut-regras{display:flex;gap:6px;overflow-x:auto;max-width:46%;scrollbar-width:none}

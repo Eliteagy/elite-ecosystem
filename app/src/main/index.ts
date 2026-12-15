@@ -801,7 +801,18 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   powerMonitor.on('lock-screen', () => cofre.fechar())
   powerMonitor.on('suspend', () => cofre.fechar())
   app.on('before-quit', () => cofre.fechar())
-  registarAutomacoes({ ipcMain, lerConfig: (c) => repo.lerConfig(c), gravarConfig: (c, v) => repo.gravarConfig(c, v) })
+  registarAutomacoes({ ipcMain, lerConfig: (c) => repo.lerConfig(c), gravarConfig: (c, v) => repo.gravarConfig(c, v),
+    lerSegredo: async (c) => {
+      const b64 = repo.lerConfig(c)
+      if (!b64 || !safeStorage.isAsyncEncryptionAvailable()) return null
+      try {
+        return (await safeStorage.decryptStringAsync(Buffer.from(b64, 'base64'))).result
+      } catch {
+        return null
+      }
+    },
+    fetcher: (u, i) => fetch(u, i),
+  })
   const chamadas = registarChamadas({
     ipcMain,
     db: repo.conexao,

@@ -74,12 +74,25 @@ export function AutomacoesIg() {
       if (!r.ok) return setMsg({ tipo: 'err', texto: r.erro })
       setAtual(r.regra)
       setSujo(false)
-      setMsg({ tipo: 'ok', texto: 'Guardada no PC. Fica a funcionar quando ligarmos a conta.' })
+      setMsg(r.aviso ? { tipo: 'err', texto: r.aviso } : { tipo: 'ok', texto: estado?.contas[cliente] ? 'Guardada e enviada para o agendador.' : 'Guardada no PC. Liga a conta para começar a responder.' })
       await carregar()
     } catch (e) {
       setMsg({ tipo: 'err', texto: e instanceof Error ? e.message : String(e) })
     } finally {
       setAGuardar(false)
+    }
+  }
+  const [aLigar, setALigar] = useState(false)
+  const ligar = async (): Promise<void> => {
+    setALigar(true)
+    try {
+      const l = await window.api.automacoes.ligar(cliente)
+      setMsg(l.aviso ? { tipo: 'err', texto: l.aviso } : { tipo: 'ok', texto: `Ligada a ${l.conta.nome}. As regras desta conta foram enviadas para o agendador.` })
+      await carregar()
+    } catch (e) {
+      setMsg({ tipo: 'err', texto: (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '') })
+    } finally {
+      setALigar(false)
     }
   }
   const apagar = async (): Promise<void> => {
@@ -114,7 +127,11 @@ export function AutomacoesIg() {
             {clientes.map((c) => <option key={c.id} value={c.id}>{c.id === 0 ? 'Eu' : c.nome}</option>)}
           </select>
         </label>
-        <span className="aut-estado" title="Liga a conta Instagram desta pessoa para as regras começarem a responder.">Por ligar</span>
+        {estado.contas[cliente] ? (
+          <span className="aut-estado ok" title="As regras desta conta respondem a partir do agendador na nuvem.">Ligada · {estado.contas[cliente]!.nome}</span>
+        ) : (
+          <button type="button" className="aut-estado" disabled={aLigar} title="Usa o Instagram já ligado no Publicar e envia as regras para o agendador." onClick={() => void ligar()}>{aLigar ? 'A ligar…' : 'Ligar conta'}</button>
+        )}
         <div className="aut-esp" />
         <div className="aut-regras">
           {listaPills.map((x) => (
@@ -153,10 +170,11 @@ export function AutomacoesIg() {
               <>
                 <div className="aut-nums">
                   {([['Comentários', num?.comentarios], ['DMs enviadas', num?.dms], ['Clicaram', num?.cliques], ['Emails', num?.emails], ['Na fila', num?.fila]] as const).map(([l, v]) => (
-                    <div key={l} className="aut-num"><small>{l}</small><b>{estado.ligado && v !== undefined ? v : '—'}</b></div>
+                    <div key={l} className="aut-num"><small>{l}</small><b>{estado.contas[cliente] && v !== undefined ? v : '—'}</b></div>
                   ))}
                   <button type="button" className="btn aut-hist" disabled title="Fica disponível quando a conta estiver ligada."><History size={13} /> Histórico</button>
-                  {!estado.ligado && <span className="aut-nota">Os números aparecem quando ligarmos a conta.</span>}
+                  {!estado.contas[cliente] && <span className="aut-nota">Os números aparecem depois de ligar a conta.</span>}
+                  {estado.aviso && <span className="aut-nota">{estado.aviso}</span>}
                 </div>
                 <div className="aut-paleta">
                   <button type="button" disabled={cheio} onClick={() => juntarPasso({ tipo: 'texto', texto: 'Mensagem nova' })}>+ Mensagem</button>

@@ -2,7 +2,7 @@
 // Públicas: /ig/webhook (a Meta chama; GET = verificação, POST = eventos com assinatura X-Hub-Signature-256).
 // Da app (Bearer SEGREDO): contas, regras, disparos e leads.
 import { ID_REGRA_RE, validarRegra } from '../../../src/shared/ig-automacoes'
-import { cifrar, iguais, type Env, type Fetcher } from '../nucleo'
+import { cifrar, decifrar, GRAPH, iguais, type Env, type Fetcher } from '../nucleo'
 import { subscreverPagina } from './graph'
 import { aoComentario, aoMensagem, type Comentario, type Mensagem } from './motor'
 
@@ -18,6 +18,18 @@ export async function assinaturaMeta(segredo: string, corpo: string, cabecalho: 
   const k = await crypto.subtle.importKey('raw', enc.encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const hex = [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(corpo)))].map((b) => b.toString(16).padStart(2, '0')).join('')
   return iguais(`sha256=${hex}`, cabecalho.toLowerCase())
+}
+
+/** App Secret da Meta: o secret do Worker, ou o que a app enviou (guardado cifrado no D1). */
+async function segredoApp(env: Env): Promise<string> {
+  if (env.IG_APP_SECRET) return env.IG_APP_SECRET
+  const r = await env.DB.prepare("SELECT cred_cifrada FROM app_rede WHERE grupo = 'ig_meta'").first<{ cred_cifrada: string }>()
+  if (!r) return ''
+  try {
+    return s(JSON.parse(await decifrar(env, r.cred_cifrada))['segredo'])
+  } catch {
+    return ''
+  }
 }
 
 /** Tira os eventos que interessam do corpo do webhook (o resto é ignorado). */
@@ -57,7 +69,7 @@ export async function rotasIgPublicas(env: Env, req: Request, agora: number, f: 
   if (req.method !== 'POST') return new Response('method not allowed', { status: 405 })
   if (Number(req.headers.get('content-length') ?? 0) > MAX_CORPO) return new Response('too large', { status: 413 })
   const corpo = await req.text()
-  if (corpo.length > MAX_CORPO || !(await assinaturaMeta(env.IG_APP_SECRET ?? '', corpo, req.headers.get('x-hub-signature-256') ?? ''))) return new Response('forbidden', { status: 403 })
+  if (corpo.length > MAX_CORPO || !(await assinaturaMeta(await segredoApp(env), corpo, req.headers.get('x-hub-signature-256') ?? ''))) return new Response('forbidden', { status: 403 })
   let dados: unknown
   try {
     dados = JSON.parse(corpo)
@@ -77,6 +89,13 @@ export async function rotasIgApp(env: Env, req: Request, agora: number, f: Fetch
   const p = u.pathname.split('/').filter(Boolean)
   if (p[0] !== 'ig') return null
 
+  if (req.method === 'PUT' && p[1] === 'app' && p.length === 2) {
+    const segredo = s(obj(await req.json().catch(() => null))['segredo'])
+    if (!/^[0-9a-f]{32}$/i.test(segredo)) return resp({ erro: 'App Secret da Meta inválido (32 caracteres hexadecimais).' }, 400)
+    await env.DB.prepare("INSERT INTO app_rede (grupo, cred_cifrada) VALUES ('ig_meta', ?) ON CONFLICT(grupo) DO UPDATE SET cred_cifrada = excluded.cred_cifrada").bind(await cifrar(env, JSON.stringify({ segredo }))).run()
+    return resp({ ok: true })
+  }
+
   if (p[1] === 'contas') {
     if (req.method === 'GET' && p.length === 2) {
       const { results } = await env.DB.prepare('SELECT id, nome, cliente, estado, erro, atualizado_em FROM ig_conta ORDER BY nome').all()
@@ -86,10 +105,16 @@ export async function rotasIgApp(env: Env, req: Request, agora: number, f: Fetch
       const b = obj(await req.json().catch(() => null))
       const id = s(b['id'])
       const token = s(b['token'])
-      const pagina = s(b['pagina'])
+      let pagina = s(b['pagina'])
       if (!ID_META_RE.test(id) || !token || token.length > 1000 || (pagina && !ID_META_RE.test(pagina))) return resp({ erro: 'conta inválida' }, 400)
       // sem a Página subscrita, os cliques nos botões e os emails não chegam ao webhook
       let aviso: string | null = null
+      // o token guardado é o da Página: /me devolve o id dela
+      if (!pagina && token) {
+        const me = obj(await f(`${GRAPH}/me?fields=id`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()).catch(() => ({})))
+        pagina = ID_META_RE.test(s(me['id'])) ? s(me['id']) : ''
+        if (!pagina) aviso = 'Não consegui ver a Página do Facebook desta conta: volta a Ligar o Instagram.'
+      }
       if (pagina) await subscreverPagina(f, token, pagina).catch((e: unknown) => (aviso = e instanceof Error ? e.message : String(e)))
       await env.DB.prepare(
         "INSERT INTO ig_conta (id, nome, cliente, token_cifrado, estado, erro, atualizado_em) VALUES (?, ?, ?, ?, 'ok', NULL, ?) ON CONFLICT(id) DO UPDATE SET nome = excluded.nome, cliente = excluded.cliente, token_cifrado = excluded.token_cifrado, estado = 'ok', erro = NULL, atualizado_em = excluded.atualizado_em",
@@ -113,9 +138,10 @@ export async function rotasIgApp(env: Env, req: Request, agora: number, f: Fetch
           (SELECT COUNT(*) FROM ig_disparo d WHERE d.regra = r.id AND d.enviado_em IS NOT NULL) AS dms,
           (SELECT COUNT(*) FROM ig_disparo d WHERE d.regra = r.id AND d.igsid IS NOT NULL) AS cliques,
           (SELECT COUNT(*) FROM ig_disparo d WHERE d.regra = r.id AND d.email IS NOT NULL) AS emails,
-          (SELECT COUNT(*) FROM ig_disparo d WHERE d.regra = r.id AND d.estado = 'fim') AS concluidos
+          (SELECT COUNT(*) FROM ig_disparo d WHERE d.regra = r.id AND d.estado = 'fim') AS concluidos,
+          (SELECT COUNT(*) FROM ig_disparo d WHERE d.regra = r.id AND d.estado = 'fila') AS fila
         FROM ig_regra r ORDER BY r.atualizado_em DESC`,
-      ).all<{ dados: string; ativa: number; comentarios: number; dms: number; cliques: number; emails: number; concluidos: number }>()
+      ).all<{ dados: string; ativa: number; comentarios: number; dms: number; cliques: number; emails: number; concluidos: number; fila: number }>()
       return resp({ regras: results.map(({ dados, ativa, ...n }) => ({ ...JSON.parse(dados), ativa: ativa === 1, numeros: n })) })
     }
     if (req.method === 'PUT' && p.length === 2) {

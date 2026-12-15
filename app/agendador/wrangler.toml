@@ -22,4 +22,4 @@ binding = "DB"
 database_name = "elite-agendador"
 database_id = "3d48bf62-4220-4e49-8208-29101a68a58e"
 
-# Secrets (wrangler secret put): SEGREDO, CHAVE_TOKENS
+# Secrets (wrangler secret put): SEGREDO, CHAVE_TOKENS, IG_APP_SECRET, IG_VERIFY_TOKEN

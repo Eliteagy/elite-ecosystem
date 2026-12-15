@@ -4,6 +4,8 @@
 // Puro e testável: D1/R2/fetch entram por interfaces mínimas.
 import { VERSAO_LINKEDIN, textoLinkedin } from '../../src/shared/linkedin-texto'
 import { rotasApp, rotasPublicas } from './convites'
+import { cronIg } from './ig/motor'
+import { rotasIgApp, rotasIgPublicas } from './ig/rotas'
 
 export const GRAPH = 'https://graph.facebook.com/v21.0'
 const LI = 'https://api.linkedin.com/rest'
@@ -43,6 +45,10 @@ export interface Env {
   CHAVE_TOKENS: string
   /** URL público deste Worker (para o Instagram descarregar o vídeo). */
   URL_PUBLICO: string
+  /** App Secret da app Meta: valida a assinatura dos webhooks do Instagram. */
+  IG_APP_SECRET?: string
+  /** Texto combinado com o painel Meta na verificação do webhook. */
+  IG_VERIFY_TOKEN?: string
 }
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -287,6 +293,8 @@ export async function limparVideo(env: Env, videoId: string): Promise<void> {
 
 /** Cron: avança as tarefas vencidas (até 10 por execução). */
 export async function cron(env: Env, f: Fetcher, agora: number): Promise<number> {
+  // as automações Instagram não dependem do R2: correm sempre, e um erro delas não trava a publicação
+  await cronIg(env, f, agora).catch(() => 0)
   const { results } = await env.DB.prepare("SELECT * FROM tarefa WHERE estado IN ('agendado','a_publicar') AND quando <= ? ORDER BY quando LIMIT 10").bind(new Date(agora).toISOString()).all<Tarefa>()
   let n = 0
   for (const t of results) {
@@ -310,6 +318,8 @@ export async function http(env: Env, req: Request, agora: number, f: Fetcher = (
   // link de ligação dos clientes (público: o cliente abre no telemóvel)
   const publica = await rotasPublicas(env, req, agora, f)
   if (publica) return publica
+  const webhook = await rotasIgPublicas(env, req, agora, f)
+  if (webhook) return webhook
 
   if (!env.VIDEOS && (partes[0] === 'v' || partes[0] === 'video' || (req.method === 'POST' && u.pathname === '/tarefas'))) return resp({ erro: SEM_R2 }, 503)
 
@@ -329,6 +339,8 @@ export async function http(env: Env, req: Request, agora: number, f: Fetcher = (
 
   const daApp = await rotasApp(env, req, agora)
   if (daApp) return daApp
+  const ig = await rotasIgApp(env, req, agora, f)
+  if (ig) return ig
 
   if (req.method === 'PUT' && partes[0] === 'video' && partes.length === 2) {
     const id = partes[1]!

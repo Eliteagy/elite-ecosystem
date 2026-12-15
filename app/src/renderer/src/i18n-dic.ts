@@ -43,7 +43,7 @@ export const DIC = {
   'nav.iaComando': { pt: 'Comando', en: 'Command' },
   'nav.iaTres': { pt: '4 IAs', en: '4 AIs' },
   'nav.iaGuia': { pt: 'Guia', en: 'Guide' },
-  'nav.iaFluxo': { pt: 'Fluxo IA', en: 'AI flow' },
+  'nav.iaFluxo': { pt: 'WhatsApp', en: 'WhatsApp' },
   'nav.iaWhatsapp': { pt: 'WhatsApp Pro', en: 'WhatsApp Pro' },
   'nav.iaAutomacoes': { pt: 'Fluxos n8n', en: 'n8n flows' },
   'nav.iaPredio': { pt: 'Agent Floor', en: 'Agent Floor' },

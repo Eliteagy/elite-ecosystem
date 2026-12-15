@@ -30,9 +30,10 @@ import { Viral } from './Viral'
 import { Publicar } from './Publicar'
 import { AutomacoesIg } from './AutomacoesIg'
 import { Cofre } from './Cofre'
+import { WhatsappFluxo } from './WhatsappFluxo'
 import { Descarregar } from './Descarregar'
 import { AgentFloor, Crm } from './Local'
-import { ComAgentFloor, FerramentaIA, InboxAgencia, PainelAgentFloor } from './IA'
+import { ComAgentFloor, FerramentaIA, InboxAgencia } from './IA'
 import { IAComando } from './IAComando'
 import { IAGuia } from './IAGuia'
 import { IARotinas } from './IARotinas'
@@ -51,7 +52,7 @@ const ICO: Record<string, ReactNode> = {
   review: <ClipboardCheck />, campaigns: <Megaphone />, ads: <LayoutGrid />, performance: <ChartColumn />, create: <Plus />, scripts: <FileText />,
   templates: <PanelsTopLeft />, winners: <Trophy />, spy: <Search />, brand: <Clock />, costs: <Wallet />, links: <Link2 />, settings: <SettingsIcon />,
   trends: <Flame />, viral: <PenLine />, hooks: <Zap />, strategies: <CalendarDays />, carousels: <GalleryHorizontal />, research: <Globe />, reverse: <ScanSearch />, reverseLib: <Library />, storyboard: <Film />, study: <GraduationCap />, emails: <MailCheck />, crm: <Users />, agents: <Bot />, clientContent: <Clapperboard />, publish: <Upload />, igAuto: <Workflow />, vault: <KeyRound />, download: <DownloadIco />, week: <ListChecks />,
-  iaComando: <Bot />, iaTres: <Columns3 />, iaGuia: <Compass />, iaFluxo: <Workflow />, iaWhatsapp: <MessageCircle />, iaAutomacoes: <Zap />, iaRotinas: <Clock />, iaPredio: <Box />, inbox: <Inbox2 />, calls: <PhoneCall />, iaSkills: <Puzzle />, iaCerebro: <Brain />,
+  iaComando: <Bot />, iaTres: <Columns3 />, iaGuia: <Compass />, iaFluxo: <MessageCircle />, iaWhatsapp: <MessageCircle />, iaAutomacoes: <Zap />, iaRotinas: <Clock />, iaPredio: <Box />, inbox: <Inbox2 />, calls: <PhoneCall />, iaSkills: <Puzzle />, iaCerebro: <Brain />,
 }
 const NAME_KEY: Record<Tela, string> = {
   review: 'nav.review', campaigns: 'nav.campaigns', ads: 'nav.ads', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
@@ -460,7 +461,7 @@ function Shell() {
           {tela === 'iaComando' && <ComAgentFloor><IAComando modoInicial="diretor" /></ComAgentFloor>}
           {tela === 'iaTres' && <ComAgentFloor><IAComando modoInicial="comparar" /></ComAgentFloor>}
           {tela === 'iaGuia' && <ComAgentFloor><IAGuia /></ComAgentFloor>}
-          {tela === 'iaFluxo' && <PainelAgentFloor painel="fluxo" />}
+          {tela === 'iaFluxo' && <WhatsappFluxo />}
           {tela === 'inbox' && <InboxAgencia />}
           {tela === 'iaWhatsapp' && <FerramentaIA ferramenta="whatsapp" />}
           {tela === 'iaAutomacoes' && <FerramentaIA ferramenta="automacoes" />}

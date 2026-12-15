@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, protocol, safeStorage, session, shell, Tray, webContents } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, powerMonitor, nativeImage, net, Notification, protocol, safeStorage, session, shell, Tray, webContents } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -47,6 +47,8 @@ import { registarThumbnails } from './publicar/thumbnail'
 import { registarNotion } from './notion/servico'
 import { registarChamadas } from './chamadas/servico'
 import { registarAutomacoes } from './automacoes/servico'
+import { criarCofre, registarCofre } from './cofre/servico'
+import { discoCofre } from './cofre/disco'
 import { crmPostgres } from './chamadas/crm'
 import { FFMPEG, registarDescarregar } from './descarregar/servico'
 
@@ -793,6 +795,12 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   app.on('before-quit', () => publicar.parar())
 
   // ---- Elite Ecosystem: Agência → Chamadas (Notas do Gemini do Drive + análise + contacto do CRM) ----
+  const cofre = criarCofre({ disco: discoCofre(join(app.getPath('userData'), 'cofre')), clipboard: { escrever: (t) => clipboard.writeText(t), ler: () => clipboard.readText(), limpar: () => clipboard.clear() } })
+  registarCofre(ipcMain, cofre)
+  // o cofre fecha quando o Windows bloqueia ou adormece
+  powerMonitor.on('lock-screen', () => cofre.fechar())
+  powerMonitor.on('suspend', () => cofre.fechar())
+  app.on('before-quit', () => cofre.fechar())
   registarAutomacoes({ ipcMain, lerConfig: (c) => repo.lerConfig(c), gravarConfig: (c, v) => repo.gravarConfig(c, v) })
   const chamadas = registarChamadas({
     ipcMain,

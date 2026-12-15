@@ -309,6 +309,18 @@ const api: ApiAdscale = {
       }
     },
   },
+  cofre: {
+    estado: () => ipcRenderer.invoke('cofre:estado'),
+    criar: (pw) => ipcRenderer.invoke('cofre:criar', pw),
+    abrir: (pw) => ipcRenderer.invoke('cofre:abrir', pw),
+    bloquear: () => ipcRenderer.invoke('cofre:bloquear'),
+    guardar: (e) => ipcRenderer.invoke('cofre:guardar', e),
+    apagar: (id) => ipcRenderer.invoke('cofre:apagar', id),
+    revelar: (id, campo) => ipcRenderer.invoke('cofre:revelar', id, campo),
+    copiar: (id, campo) => ipcRenderer.invoke('cofre:copiar', id, campo),
+    gerar: (n) => ipcRenderer.invoke('cofre:gerar', n),
+    mudarMestra: (a, n) => ipcRenderer.invoke('cofre:mudarMestra', a, n),
+  },
   automacoes: {
     estado: () => ipcRenderer.invoke('automacoes:estado'),
     guardar: (r) => ipcRenderer.invoke('automacoes:guardar', r),

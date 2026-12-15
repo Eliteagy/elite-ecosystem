@@ -1,0 +1,51 @@
+/* Conta → Cofre. Mesmo esqueleto do ecrã Chamadas: lista à esquerda, detalhe à direita, fundo preto. */
+.cf{display:flex;flex-direction:column;gap:14px;height:100%;min-height:0}
+.cf-cab,.cf-dh{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.cf-cab h1{font-size:22px;font-weight:600;color:var(--fg);margin:0}
+.cf-cab p,.cf-dh p{margin:2px 0 0}
+.cf-cab-a{display:flex;gap:8px;align-items:center}
+.cf-grid{display:grid;grid-template-columns:320px 1fr;gap:14px;flex:1;min-height:480px}
+.cf-lst{background:#000;border:1px solid var(--line-2);border-radius:14px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.cf-busca{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
+.cf-busca input{flex:1;background:none;border:0;color:var(--fg);font:inherit;outline:none}
+.cf-fil{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.cf-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line-2);background:none;color:var(--fg-soft);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.cf-chip.on{border-color:#D3A874;color:var(--fg);background:rgb(211 168 116 / .14)}
+.cf-itens{overflow-y:auto;flex:1}
+.cf-it{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 12px;color:var(--muted);font:inherit;cursor:pointer}
+.cf-it:hover{background:#0b0b0b}
+.cf-it.on{background:#111;box-shadow:inset 2px 0 0 #D3A874}
+.cf-it span{display:flex;flex-direction:column;min-width:0}
+.cf-it b{color:var(--fg);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-it small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-vazio{padding:14px}
+.cf-det{background:#000;border:1px solid var(--line-2);border-radius:14px;padding:20px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+.cf-dh h2{font-size:19px;color:var(--fg);font-weight:600;margin:0}
+.cf-linha{display:grid;grid-template-columns:130px 1fr auto auto;gap:8px;align-items:center;background:#0d0d0d;border:1px solid #1d1d1d;border-radius:10px;padding:8px 12px}
+.cf-rot{color:var(--muted);font-size:12px}
+.cf-val{color:var(--fg);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit}
+code.cf-val{font-family:ui-monospace,Consolas,monospace;letter-spacing:.02em}
+.cf-val a{color:#7fb0ff}
+.cf-ib{background:#151515;border:1px solid #262626;border-radius:8px;width:28px;height:28px;display:grid;place-items:center;color:var(--fg-soft);cursor:pointer}
+.cf-ib:hover{color:#fff;border-color:#3a3a3a}
+.cf-notas{background:#0d0d0d;border:1px solid #1d1d1d;border-radius:10px;padding:10px 12px;color:#ddd;white-space:pre-wrap;word-break:break-word}
+.cf-nada{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:var(--muted);max-width:340px}
+.cf-entrar{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px}
+.cf-entrar h2{margin:6px 0 0;font-size:20px;color:var(--fg)}
+.cf-entrar p{margin:0;max-width:400px}
+.cf-cad{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#111;border:1px solid #2a2a2a;color:#D3A874}
+.cf-aviso{color:#e6c07a;font-size:12.5px}
+.cf-form{display:flex;flex-direction:column;gap:8px;width:320px;margin-top:8px}
+.cf-form input,.cf-ed input,.cf-ed select,.cf-ed textarea{background:#121212;border:1px solid #2a2a2a;border-radius:10px;padding:9px 11px;color:#eee;font:inherit;font-size:13px;outline:none}
+.cf-form input:focus,.cf-ed input:focus,.cf-ed select:focus,.cf-ed textarea:focus{border-color:#8a6c45}
+.cf-ed{display:flex;flex-direction:column;gap:12px}
+.cf-ed-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cf-ed label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:12px}
+.cf-full{grid-column:1/-1}
+.cf-pw{display:flex;gap:6px;align-items:center}
+.cf-pw input{flex:1}
+.cf-extras{display:flex;flex-direction:column;gap:6px}
+.cf-extra{display:grid;grid-template-columns:160px 1fr auto auto;gap:6px;align-items:center}
+.cf-chk{flex-direction:row!important;align-items:center;gap:5px!important;white-space:nowrap}
+.cf-acts{display:flex;justify-content:flex-end;gap:8px}
+.ap-perigo{color:#ff8a8a}

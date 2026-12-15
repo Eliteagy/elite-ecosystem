@@ -12,6 +12,7 @@ import type { ApiCofre } from './cofre'
 import type { ApiPublicar } from './publicar'
 import type { ApiDescarregar } from './descarregar'
 import type { ApiNotion } from './notion'
+import type { ApiWhatsapp } from './whatsapp'
 import type { DadosBiblioteca, RegistoVeredicto, VeredictoVencedor } from './biblioteca'
 
 export type NomeMotor = 'claude' | 'codex'
@@ -282,7 +283,7 @@ export interface AnexoRec {
   caminho?: string
 }
 
-export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiChamadas, ApiAutomacoes, ApiCofre, ApiPublicar, ApiDescarregar, ApiNotion, ApiStoryboard, ApiEstudo {
+export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiChamadas, ApiAutomacoes, ApiCofre, ApiPublicar, ApiDescarregar, ApiNotion, ApiStoryboard, ApiEstudo, ApiWhatsapp {
   /** Área IA: Comando, 4 IAs, Guia e agentes ativos do Agent Floor (via main). */
   ia: ApiIA
   skills: ApiSkills

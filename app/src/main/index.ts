@@ -35,6 +35,18 @@ import { criarHandlerGanchos, gerarViaFila, N_MAX, TIPO_TAREFA_GANCHOS } from '.
 import { registarElite } from './elite/servico'
 import { ORIGENS_IA, PARTICOES_IA, registarIA, webviewIAPermitido } from './elite/ia'
 import { criarCerebro, registarCerebro } from './cerebro/servico'
+import { criarPonteWhatsapp } from './cerebro/whatsapp'
+import { correrReal } from './cerebro/motor'
+import { criarWhatsapp, registarWhatsapp } from './whatsapp/servico'
+import { fabricaClienteReal } from './whatsapp/cliente'
+import { crmWhatsappPostgres } from './whatsapp/crm'
+import { criarAgenda } from './whatsapp/agenda'
+import { criarEscritorIA } from './whatsapp/ia'
+import { criarProcuraMaps } from './whatsapp/mapa'
+import { lerListas } from './whatsapp/fontes'
+import { criarConhecimento } from './whatsapp/resposta'
+import { criarTranscritor } from './whatsapp/transcrever'
+import { importarDoAgentFloor } from './whatsapp/estado'
 import { registarSkills } from './elite/skills'
 import { dataUriDe, registarConteudo } from './conteudo/servico'
 import { registarPesquisa } from './pesquisa/servico'
@@ -602,6 +614,51 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   const claudeBin = (): string | null => resolverReal.claude()
   // Cérebro (IAs > Cérebro): Claude + skills + MCP, pela app e pela conversa "Mensagem para mim" do WhatsApp.
   const pastaProjetos = resolve(app.getAppPath(), '..', '..')
+
+  // ---- WhatsApp do Gui (era do Agent Floor): respostas, ronda diária e a conversa do Cérebro ----
+  const pastaWa = join(dados, 'whatsapp')
+  const ficheiroWa = join(pastaWa, 'state.json')
+  importarDoAgentFloor(join(app.getPath('home'), '.agent-floor', 'whatsapp', 'state.json'), ficheiroWa, (m) => console.log(m))
+  const pastaCrmDashboard = join(app.getPath('documents'), 'apps e wb sites ai', 'Elite Agency', 'CRM')
+  const trabalhoWa = join(pastaWa, 'trabalho')
+  mkdirSync(trabalhoWa, { recursive: true })
+  const transcritor = criarTranscritor({
+    script: app.isPackaged ? join(process.resourcesPath, 'whatsapp', 'transcrever.py') : resolve(app.getAppPath(), 'src', 'main', 'whatsapp', 'transcrever.py'),
+    log: (m) => console.log(m),
+  })
+  const whatsapp = criarWhatsapp({
+    ficheiro: ficheiroWa,
+    log: (m) => console.log(m),
+    emitir: (e) => {
+      if (janela && !janela.isDestroyed()) janela.webContents.send('whatsapp:evento', e)
+    },
+    notificar: (titulo, corpo) => {
+      if (Notification.isSupported()) new Notification({ title: titulo, body: corpo.slice(0, 200) }).show()
+    },
+    ia: criarEscritorIA({ claudeBin, correr: correrReal, cwd: trabalhoWa, chaveGemini: () => elite.chaveGemini() }),
+    crm: crmWhatsappPostgres({ ficheiroEnv: process.env.ELITE_CRM_ENV ?? join(pastaCrmDashboard, 'dashboard', '.env.local') }),
+    fabricaCliente: fabricaClienteReal({ pastaSessao: join(pastaWa, 'session') }),
+    listas: () => lerListas(join(pastaCrmDashboard, 'prospeccao-whatsapp')),
+    maps: criarProcuraMaps({ pastaPerfil: join(pastaWa, 'maps-profile') }),
+    transcrever: (b64, ext) => transcritor.transcrever(b64, ext),
+    agenda: criarAgenda({
+      ficheiro: join(pastaWa, 'google.json'),
+      cofre: {
+        disponivel: () => safeStorage.isAsyncEncryptionAvailable(),
+        cifrar: (t) => safeStorage.encryptStringAsync(t),
+        decifrar: async (b) => (await safeStorage.decryptStringAsync(b)).result,
+      },
+      abrirBrowser: (u) => shell.openExternal(u),
+      log: (m) => console.log(m),
+    }),
+    conhecimento: criarConhecimento(join(pastaCrmDashboard, 'dashboard', '.claude', 'conhecimento-vendas')),
+  })
+  registarWhatsapp(ipcMain, whatsapp)
+  app.on('before-quit', () => {
+    transcritor.fechar()
+    void whatsapp.fechar()
+  })
+
   const cerebroIA = criarCerebro({
     pasta: join(dados, 'cerebro'),
     claudeBin,
@@ -609,6 +666,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     pastasLeitura: [pastaProjetos, join(app.getPath('home'), 'Obsidian', 'Agencia')],
     emitir: () => janela?.webContents.send('cerebro:evento', { tipo: 'estado' }),
     ficheiroMapa: join(pastaProjetos, 'Elite Agency', 'Apps', 'Apollo Super IA', 'memoria', 'cerebro.json'),
+    ponte: criarPonteWhatsapp(whatsapp),
   })
   registarCerebro(ipcMain, cerebroIA)
   app.on('before-quit', () => cerebroIA.parar())

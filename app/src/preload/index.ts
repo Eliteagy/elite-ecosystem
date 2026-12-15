@@ -10,6 +10,7 @@ import type { EventoNotion } from '../shared/notion'
 import type { EventoStoryboard } from '../shared/storyboard'
 import type { EventoEstudo } from '../shared/estudo'
 import type { EventoCerebro } from '../shared/cerebro'
+import type { EventoWhatsapp } from '../shared/whatsapp'
 
 const api: ApiAdscale = {
   spy: {
@@ -70,6 +71,32 @@ const api: ApiAdscale = {
     estado: () => ipcRenderer.invoke('motores:estado'),
     testar: (motor) => ipcRenderer.invoke('motores:testar', motor),
     registo: () => ipcRenderer.invoke('motores:registo'),
+  },
+  whatsapp: {
+    estado: () => ipcRenderer.invoke('whatsapp:estado'),
+    config: (c) => ipcRenderer.invoke('whatsapp:config', c),
+    ligar: () => ipcRenderer.invoke('whatsapp:ligar'),
+    desligar: (logout) => ipcRenderer.invoke('whatsapp:desligar', logout === true),
+    correrRonda: (max) => ipcRenderer.invoke('whatsapp:correrRonda', max),
+    pararRonda: () => ipcRenderer.invoke('whatsapp:pararRonda'),
+    pausarTudo: () => ipcRenderer.invoke('whatsapp:pausarTudo'),
+    pausarConversa: (t, h) => ipcRenderer.invoke('whatsapp:pausarConversa', t, h),
+    optOut: (t) => ipcRenderer.invoke('whatsapp:optOut', t),
+    passagemFeita: (id) => ipcRenderer.invoke('whatsapp:passagemFeita', id),
+    diag: (h) => ipcRenderer.invoke('whatsapp:diag', h),
+    verificar: (t) => ipcRenderer.invoke('whatsapp:verificar', t),
+    enviarManual: (t, texto, nome) => ipcRenderer.invoke('whatsapp:enviarManual', t, texto, nome),
+    responderAgora: (t, dica) => ipcRenderer.invoke('whatsapp:responderAgora', t, dica),
+    agendaCliente: (c) => ipcRenderer.invoke('whatsapp:agendaCliente', c),
+    agendaLigar: () => ipcRenderer.invoke('whatsapp:agendaLigar'),
+    agendaDesligar: () => ipcRenderer.invoke('whatsapp:agendaDesligar'),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoWhatsapp): void => cb(ev)
+      ipcRenderer.on('whatsapp:evento', h)
+      return () => {
+        ipcRenderer.removeListener('whatsapp:evento', h)
+      }
+    },
   },
   cerebro: {
     estado: () => ipcRenderer.invoke('cerebro:estado'),

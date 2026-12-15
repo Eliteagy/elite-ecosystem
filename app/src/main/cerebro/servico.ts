@@ -5,7 +5,7 @@ import type { ConfigCerebro, EstadoCerebroUI, MapaCerebro, MensagemCerebro, Orig
 import { lerMapa } from './mapa'
 import { apagarInstinto, blocoMemoria, contarUso, gravarEstado, juntarInstinto, lerEstado, limitarTeto, registarMensagem, sessaoDoDia, usoHoje, type EstadoCerebro } from './memoria'
 import { argsCerebro, correrReal, lerResposta, MAX_PERGUNTA, separarMemorias, sistemaCerebro, type CorrerProcesso } from './motor'
-import { criarPonteWhatsapp, type PonteWhatsapp } from './whatsapp'
+import type { PonteWhatsapp } from './whatsapp'
 
 /**
  * Serviço do Cérebro: uma pergunta de cada vez (fila), da app ou do WhatsApp. Arranca com a Ecosystem,
@@ -22,7 +22,8 @@ export interface OpcoesCerebro {
   /** memoria/cerebro.json da Elite: inventário das skills, agentes e MCP para o cérebro 3D. */
   ficheiroMapa?: string | null
   correr?: CorrerProcesso
-  ponte?: PonteWhatsapp
+  /** Conversa "Mensagem para mim" (módulo WhatsApp da Ecosystem). */
+  ponte: PonteWhatsapp
   agora?: () => number
   intervaloWhatsappMs?: number
 }
@@ -52,7 +53,7 @@ export function criarCerebro(o: OpcoesCerebro): Cerebro {
   )
   const agora = o.agora ?? Date.now
   const correr = o.correr ?? correrReal
-  const ponte = o.ponte ?? criarPonteWhatsapp()
+  const ponte = o.ponte
   const e: EstadoCerebro = lerEstado(ficheiro)
   let aPensar = false
   let fila: Promise<unknown> = Promise.resolve()

@@ -7,7 +7,8 @@
 | main (Node) | `app/src/main` | Toda a lógica: base de dados, IA, rede, ficheiros, serviços locais. Regista o IPC em `index.ts`. |
 | preload | `app/src/preload/index.ts` | Expõe `window.api` ao ecrã, só com `ipcRenderer.invoke`. |
 | renderer (React) | `app/src/renderer/src` | Os ecrãs. `App.tsx` tem o menu (`AREAS`) e escolhe o ecrã (`tela`). |
-| Cérebro | `app/src/main/cerebro` | `claude -p` só leitura (skills, sem hooks, MCP elite-ecosystem), sessão por dia com `--resume`, instintos em `userData/cerebro/estado.json`, WhatsApp pela rota `/whatsapp/self` do Agent Floor. |
+| Cérebro | `app/src/main/cerebro` | `claude -p` só leitura (skills, sem hooks, MCP elite-ecosystem), sessão por dia com `--resume`, instintos em `userData/cerebro/estado.json`, WhatsApp pela ponte `cerebro/whatsapp.ts` para o módulo WhatsApp da própria app (conversa "Mensagem para mim"). |
+| WhatsApp | `app/src/main/whatsapp` | Veio do Agent Floor (15/12). `whatsapp-web.js` 1.34.8 (com `patches/whatsapp-web.js+1.34.8.patch`, aplicado no `postinstall`) no Brave sem janela; sessão e `state.json` em `userData/whatsapp`. Respostas só a leads do CRM (espera 45 s, horário, fila fora de horas, pausa de 48 h quando o Gui escreve, opt-out, passagens ao Gui), ronda diária (seguimentos 3/7/14, novas do CRM, listas e Google Maps, pára com 3 erros seguidos), notas de voz (faster-whisper local), Google Calendar (tokens cifrados com `safeStorage`). Por defeito tudo desligado e em Ensaio. Na 1.ª vez importa o estado de `~/.agent-floor/whatsapp/state.json` (só lê). IPC `whatsapp:*`; ainda sem ecrã. |
 | MCP (Node, sem Electron) | `app/mcp` | Servidor stdio para o Claude: CRM, Inbox, downloads. Reusa módulos do main que não dependem do Electron. |
 | shared | `app/src/shared` | Tipos (`tipos.ts`) e funções puras usadas pelos dois lados. |
 

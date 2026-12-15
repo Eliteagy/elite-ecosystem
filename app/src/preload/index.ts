@@ -345,6 +345,8 @@ const api: ApiAdscale = {
     apagar: (id) => ipcRenderer.invoke('cofre:apagar', id),
     revelar: (id, campo) => ipcRenderer.invoke('cofre:revelar', id, campo),
     copiar: (id, campo) => ipcRenderer.invoke('cofre:copiar', id, campo),
+    importar: () => ipcRenderer.invoke('cofre:importar'),
+    apagarCsv: () => ipcRenderer.invoke('cofre:apagarCsv'),
     gerar: (n) => ipcRenderer.invoke('cofre:gerar', n),
     mudarMestra: (a, n) => ipcRenderer.invoke('cofre:mudarMestra', a, n),
   },

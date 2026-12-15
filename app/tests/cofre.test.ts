@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarCofre, type Disco } from '../src/main/cofre/servico'
 import { gerarPassword, lerFicheiro } from '../src/main/cofre/cripto'
 import { comContaGoogle } from '../src/main/cofre/google'
+import { lerCsv, linhasDoCsv } from '../src/main/cofre/importar'
 
 // scrypt leve só nos testes (o mínimo que o cofre aceita); a app usa N = 2^17
 const KDF = { N: 2 ** 14, r: 8, p: 1 }
@@ -140,6 +141,29 @@ describe('cofre', () => {
     expect(comContaGoogle('https://www.tiktok.com/v2/auth/authorize/', 'eu@exemplo.pt')).not.toContain('login_hint')
     expect(comContaGoogle('https://accounts.google.com.mau.pt/x', 'eu@exemplo.pt')).not.toContain('login_hint')
     expect(comContaGoogle('https://accounts.google.com/x', null)).toBe('https://accounts.google.com/x')
+  })
+
+  it('importa CSV do Google/Brave: aspas, vírgulas, duplicados', async () => {
+    const csv = '\uFEFFname,url,username,password,note\r\n' +
+      'site-a.exemplo,https://www.site-a.exemplo/login,ana@exemplo.pt,"pa,ss""1",\r\n' +
+      ',https://site-b.exemplo/,bob,pw2,"nota\nduas linhas"\r\n' +
+      'repetida,https://site-a.exemplo/outra,ana@exemplo.pt,nova-pw,\r\n'
+    expect(lerCsv(csv)[1]![3]).toBe('pa,ss"1')
+    const l = linhasDoCsv(csv)
+    expect(l[1]!.titulo).toBe('site-b.exemplo')
+    expect(l[1]!.notas).toBe('nota\nduas linhas')
+    const { c, dd } = novo()
+    await c.criar(MESTRA)
+    const r = await c.importar(csv)
+    expect(r).toEqual({ novas: 2, atualizadas: 0, ignoradas: 0 })
+    const s = await c.estado()
+    const a = s.estado === 'aberto' ? s.entradas.find((e) => e.utilizador === 'ana@exemplo.pt')! : null
+    expect(c.revelar(a!.id, 'password')).toBe('nova-pw')
+    expect(dd.txt).not.toContain('nova-pw')
+    expect(await c.importar(csv)).toEqual({ novas: 0, atualizadas: 0, ignoradas: 2 })
+    expect(() => linhasDoCsv('a,b\n1,2')).toThrow(/reconheço/)
+    c.fechar()
+    await expect(c.importar(csv)).rejects.toThrow(/fechado/)
   })
 
   it('gerador: tamanho, variedade e sem caracteres ambíguos', () => {

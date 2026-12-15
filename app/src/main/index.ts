@@ -1,5 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, powerMonitor, nativeImage, net, Notification, protocol, safeStorage, session, shell, Tray, webContents } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFile, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { CamposCriativo, CriativoEntrada, EntradaMeuTemplate, EstadoCriativo, FicheiroUpload, EventoOperario, FiltroFila, NomeMotor, PedidoGanchos, ResultadoMotor, ScriptEntrada } from '../shared/tipos'
@@ -857,7 +858,15 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   app.on('before-quit', () => publicar.parar())
 
   // ---- Elite Ecosystem: Agência → Chamadas (Notas do Gemini do Drive + análise + contacto do CRM) ----
-  registarCofre(ipcMain, cofre)
+  registarCofre(ipcMain, cofre, {
+    escolher: async () => {
+      const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Passwords exportadas (Google ou Brave)', properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv'] }] })
+      return r.canceled ? null : (r.filePaths[0] ?? null)
+    },
+    ler: (f) => readFile(f, 'utf8'),
+    tamanho: async (f) => (await stat(f)).size,
+    apagar: (f) => shell.trashItem(f),
+  })
   // o cofre fecha quando o Windows bloqueia ou adormece
   powerMonitor.on('lock-screen', () => cofre.fechar())
   powerMonitor.on('suspend', () => cofre.fechar())

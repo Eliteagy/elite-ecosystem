@@ -40,6 +40,9 @@ export interface ApiCofre {
     apagar: (id: string) => Promise<void>
     revelar: (id: string, campo: string) => Promise<string>
     copiar: (id: string, campo: string) => Promise<void>
+    /** Escolhe o CSV exportado do Google/Brave e junta-o ao cofre. null = cancelado. */
+    importar: () => Promise<{ novas: number; atualizadas: number; ignoradas: number } | null>
+    apagarCsv: () => Promise<void>
     gerar: (tamanho: number) => Promise<string>
     mudarMestra: (atual: string, nova: string) => Promise<void>
   }

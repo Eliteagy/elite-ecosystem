@@ -1,7 +1,7 @@
 // Conta → Cofre: passwords e números dos clientes e do Gui. Fechado por defeito; abre com a password mestra.
 // O ecrã nunca tem a lista de passwords: cada uma vem do main só quando se carrega em ver ou copiar.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, Eye, EyeOff, KeyRound, Lock, Plus, Search, ShieldCheck, Trash2, Wand2, X } from 'lucide-react'
+import { Copy, Download, Eye, EyeOff, KeyRound, Lock, Plus, Search, ShieldCheck, Trash2, Wand2, X } from 'lucide-react'
 import type { EntradaVisivel, EstadoCofre } from '../../shared/cofre'
 import { LIM_COFRE } from '../../shared/cofre'
 import { CLIENTE_EU, type ClientePub } from '../../shared/publicar'
@@ -189,6 +189,12 @@ export function Cofre() {
         <div><h1>Cofre</h1><p className="mut">{entradas.length} entrada{entradas.length === 1 ? '' : 's'} · fecha sozinho após {st.bloqueiaEmMin} min sem uso ou quando bloqueias o Windows.</p></div>
         <div className="cf-cab-a">
           <button type="button" className="btn" onClick={() => { setSelId(null); setRasc({ id: novoId(), cliente: filtro === 'todos' ? 0 : filtro, titulo: '', url: '', utilizador: '', password: '', notas: '', extras: [], google: false, nova: true }) }}><Plus size={14} /> Nova entrada</button>
+          <button type="button" className="btn" title="Junta as passwords exportadas do Google Password Manager ou do Brave (ficheiro CSV)" onClick={() => void acao(async () => {
+            const r = await window.api.cofre.importar()
+            if (!r) return
+            const apagar = window.confirm(`Importadas: ${r.novas} novas, ${r.atualizadas} atualizadas, ${r.ignoradas} iguais.\n\nO ficheiro CSV tem as passwords sem cifra. Mandá-lo para a Reciclagem agora? (Depois esvazia a Reciclagem.)`)
+            if (apagar) await window.api.cofre.apagarCsv()
+          })}><Download size={14} /> Importar</button>
           <button type="button" className="btn" onClick={() => void acao(() => window.api.cofre.bloquear())}><Lock size={14} /> Fechar cofre</button>
         </div>
       </div>

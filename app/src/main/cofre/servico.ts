@@ -2,6 +2,7 @@
 // fecha sozinho por inatividade e quando o Windows bloqueia. O ecrã nunca recebe a lista com passwords.
 import { randomBytes } from 'node:crypto'
 import { EMAIL_RE, LIM_COFRE, ID_ENTRADA_RE, validarEntrada, visivel, type EntradaCofre, type EstadoCofre, type EntradaVisivel } from '../../shared/cofre'
+import { linhasDoCsv, MAX_CSV, type LinhaImportada } from './importar'
 import { cifrarCom, decifrarCom, derivar, gerarPassword, lerFicheiro, novoKdf, KDF_PADRAO, type FicheiroCofre } from './cripto'
 
 export interface Disco {
@@ -148,6 +149,61 @@ export function criarCofre(d: DepsCofre) {
       }, d.limparClipboardMs ?? 20_000)
       timerClip.unref?.()
     },
+    /** Junta as linhas de um export (Google/Brave). Mesmo site + mesmo utilizador: atualiza a password. */
+    async importar(txt: string): Promise<{ novas: number; atualizadas: number; ignoradas: number }> {
+      aberto()
+      const linhas: LinhaImportada[] = linhasDoCsv(txt)
+      const chaveDe = (url: string, u: string): string => {
+        let h = url
+        try {
+          h = new URL(url).hostname.replace(/^www\./, '')
+        } catch {
+          /* fica o texto */
+        }
+        return `${h.toLowerCase()}|${u.toLowerCase()}`
+      }
+      let novas = 0
+      let atualizadas = 0
+      let ignoradas = 0
+      const quando = new Date(agora()).toISOString()
+      // o mesmo site + utilizador repetido no export: fica a última linha (a mais recente)
+      const unicas = new Map<string, LinhaImportada>()
+      for (const l of linhas) {
+        const k = chaveDe(l.url, l.utilizador)
+        unicas.delete(k)
+        unicas.set(k, l)
+      }
+      for (const [k, l] of unicas) {
+        const igual = entradas.find((e) => chaveDe(e.url, e.utilizador) === k)
+        if (igual) {
+          if (igual.password === l.password) ignoradas++
+          else {
+            igual.password = l.password.slice(0, LIM_COFRE.password)
+            igual.atualizadaEm = quando
+            atualizadas++
+          }
+          continue
+        }
+        if (entradas.length >= LIM_COFRE.entradas) {
+          ignoradas++
+          continue
+        }
+        entradas.push({
+          id: novoIdEntrada(),
+          cliente: 0,
+          titulo: l.titulo.slice(0, LIM_COFRE.titulo),
+          url: l.url.slice(0, LIM_COFRE.url),
+          utilizador: l.utilizador.slice(0, LIM_COFRE.utilizador),
+          password: l.password.slice(0, LIM_COFRE.password),
+          notas: l.notas.slice(0, LIM_COFRE.notas),
+          extras: [],
+          atualizadaEm: quando,
+        })
+        novas++
+      }
+      if (novas || atualizadas) await gravar()
+      return { novas, atualizadas, ignoradas }
+    },
     gerar: (n: unknown): string => gerarPassword(Number(n)),
     /**
      * Email da conta Google marcada no cofre para este cliente (0 = Eu), para o login Google abrir já nela.
@@ -181,7 +237,32 @@ export function criarCofre(d: DepsCofre) {
 
 export const novoIdEntrada = (): string => randomBytes(12).toString('base64url')
 
-export function registarCofre(ipc: { handle(c: string, f: (e: unknown, ...a: unknown[]) => unknown): void }, c: ReturnType<typeof criarCofre>): void {
+export interface DepsImportar {
+  escolher(): Promise<string | null>
+  ler(caminho: string): Promise<string>
+  tamanho(caminho: string): Promise<number>
+  /** Manda o CSV para a Reciclagem: tem as passwords em claro. */
+  apagar(caminho: string): Promise<void>
+}
+
+export function registarCofre(ipc: { handle(c: string, f: (e: unknown, ...a: unknown[]) => unknown): void }, c: ReturnType<typeof criarCofre>, imp?: DepsImportar): void {
+  // o caminho do último CSV importado fica só no main: o ecrã não escolhe que ficheiro se apaga
+  let ultimoCsv: string | null = null
+  ipc.handle('cofre:importar', async () => {
+    if (!imp) throw new Error('Importar não está disponível.')
+    const f = await imp.escolher()
+    if (!f) return null
+    if ((await imp.tamanho(f)) > MAX_CSV) throw new Error('Ficheiro grande demais (máx. 5 MB).')
+    const r = await c.importar(await imp.ler(f))
+    ultimoCsv = f
+    return r
+  })
+  ipc.handle('cofre:apagarCsv', async () => {
+    if (!imp || !ultimoCsv) return
+    const f = ultimoCsv
+    ultimoCsv = null
+    await imp.apagar(f)
+  })
   ipc.handle('cofre:estado', () => c.estado())
   ipc.handle('cofre:criar', (_e, pw) => c.criar(pw))
   ipc.handle('cofre:abrir', (_e, pw) => c.abrir(pw))

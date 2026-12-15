@@ -17,6 +17,8 @@ export interface EntradaCofre {
   password: string
   notas: string
   extras: CampoExtra[]
+  /** Conta Google desta pessoa: ao ligar o Google na app, o login abre já nesta conta (login_hint). */
+  google?: boolean
   atualizadaEm: string
 }
 
@@ -46,6 +48,7 @@ export interface ApiCofre {
 export const LIM_COFRE = { entradas: 2000, titulo: 120, url: 500, utilizador: 200, password: 500, notas: 4000, extras: 12, extraNome: 40, extraValor: 500, mestraMin: 10, mestraMax: 200 } as const
 export const ID_ENTRADA_RE = /^[A-Za-z0-9_-]{8,64}$/
 
+export const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i
 const t = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '')
 
 /** Valida a entrada vinda do ecrã. password null = manter a que já existe. */
@@ -55,6 +58,9 @@ export function validarEntrada(v: unknown): { ok: true; valor: Omit<EntradaCofre
   if (!ID_ENTRADA_RE.test(id)) return { ok: false, erro: 'Entrada inválida.' }
   const titulo = t(o['titulo'], LIM_COFRE.titulo).trim()
   if (!titulo) return { ok: false, erro: 'Dá um nome à entrada (ex.: Instagram da Marisa).' }
+  const utilizador = t(o['utilizador'], LIM_COFRE.utilizador).trim()
+  const google = o['google'] === true
+  if (google && !EMAIL_RE.test(utilizador)) return { ok: false, erro: 'Numa conta Google, o utilizador tem de ser o email (ex.: nome@gmail.com).' }
   const cli = Number(o['cliente'])
   const extras = (Array.isArray(o['extras']) ? o['extras'] : []).slice(0, LIM_COFRE.extras).flatMap((x) => {
     const e = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>
@@ -69,7 +75,8 @@ export function validarEntrada(v: unknown): { ok: true; valor: Omit<EntradaCofre
       cliente: Number.isInteger(cli) && cli >= 0 && cli < 1e9 ? cli : 0,
       titulo,
       url: t(o['url'], LIM_COFRE.url).trim(),
-      utilizador: t(o['utilizador'], LIM_COFRE.utilizador).trim(),
+      utilizador,
+      google,
       password: o['password'] === null ? null : t(o['password'], LIM_COFRE.password),
       notas: t(o['notas'], LIM_COFRE.notas),
       extras,

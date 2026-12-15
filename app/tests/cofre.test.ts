@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarCofre, type Disco } from '../src/main/cofre/servico'
 import { gerarPassword, lerFicheiro } from '../src/main/cofre/cripto'
+import { comContaGoogle } from '../src/main/cofre/google'
 
 // scrypt leve só nos testes (o mínimo que o cofre aceita); a app usa N = 2^17
 const KDF = { N: 2 ** 14, r: 8, p: 1 }
@@ -116,6 +117,29 @@ describe('cofre', () => {
     f.kdf.N = 1024
     dd.txt = JSON.stringify(f)
     await expect(novo(dd).c.abrir(MESTRA)).rejects.toThrow(/parâmetros/)
+  })
+
+  it('conta Google: só com email, só com o cofre aberto, por pessoa', async () => {
+    const { c } = novo()
+    await c.criar(MESTRA)
+    await expect(c.guardar(entrada({ google: true, utilizador: 'sem-arroba' }))).rejects.toThrow(/email/)
+    await c.guardar(entrada({ id: 'entrada-eu-01', google: true, utilizador: 'eu@exemplo.pt' }))
+    await c.guardar(entrada({ id: 'entrada-cli-7', cliente: 7, google: true, utilizador: 'cliente7@exemplo.pt' }))
+    await c.guardar(entrada({ id: 'entrada-nao-g', cliente: 3, utilizador: 'outro@exemplo.pt' }))
+    expect(c.emailGoogle(0)).toBe('eu@exemplo.pt')
+    expect(c.emailGoogle(7)).toBe('cliente7@exemplo.pt')
+    expect(c.emailGoogle(3)).toBeNull()
+    c.fechar()
+    expect(c.emailGoogle(0)).toBeNull()
+  })
+
+  it('login_hint só em links do Google', () => {
+    const g = comContaGoogle('https://accounts.google.com/o/oauth2/v2/auth?client_id=1', 'eu@exemplo.pt')
+    expect(new URL(g).searchParams.get('login_hint')).toBe('eu@exemplo.pt')
+    expect(new URL(g).searchParams.get('client_id')).toBe('1')
+    expect(comContaGoogle('https://www.tiktok.com/v2/auth/authorize/', 'eu@exemplo.pt')).not.toContain('login_hint')
+    expect(comContaGoogle('https://accounts.google.com.mau.pt/x', 'eu@exemplo.pt')).not.toContain('login_hint')
+    expect(comContaGoogle('https://accounts.google.com/x', null)).toBe('https://accounts.google.com/x')
   })
 
   it('gerador: tamanho, variedade e sem caracteres ambíguos', () => {

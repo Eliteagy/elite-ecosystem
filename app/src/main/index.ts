@@ -61,6 +61,7 @@ import { registarChamadas } from './chamadas/servico'
 import { registarAutomacoes } from './automacoes/servico'
 import { criarCofre, registarCofre } from './cofre/servico'
 import { discoCofre } from './cofre/disco'
+import { comContaGoogle } from './cofre/google'
 import { crmPostgres } from './chamadas/crm'
 import { FFMPEG, registarDescarregar } from './descarregar/servico'
 
@@ -241,6 +242,9 @@ function criarJanela(): BrowserWindow {
 }
 
 void app.whenReady().then(() => {
+  const cofre = criarCofre({ disco: discoCofre(join(app.getPath('userData'), 'cofre')), clipboard: { escrever: (t) => clipboard.writeText(t), ler: () => clipboard.readText(), limpar: () => clipboard.clear() } })
+  // login Google já na conta marcada no cofre para essa pessoa (0 = Eu)
+  const abrirGoogle = (u: string, cli = 0): Promise<void> => shell.openExternal(comContaGoogle(u, cofre.emailGoogle(cli)))
   const dados = app.getPath('userData')
   mkdirSync(dados, { recursive: true })
   const repo = new SqliteRepo(join(dados, 'adscaleai.db'))
@@ -648,7 +652,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
         cifrar: (t) => safeStorage.encryptStringAsync(t),
         decifrar: async (b) => (await safeStorage.decryptStringAsync(b)).result,
       },
-      abrirBrowser: (u) => shell.openExternal(u),
+      abrirBrowser: (u) => abrirGoogle(u),
       log: (m) => console.log(m),
     }),
     conhecimento: criarConhecimento(join(pastaCrmDashboard, 'dashboard', '.claude', 'conhecimento-vendas')),
@@ -840,7 +844,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     },
     fetcher: (u, i) => fetch(u, i),
     chaveGemini: () => elite.chaveGemini(),
-    abrirBrowser: (u) => shell.openExternal(u),
+    abrirBrowser: (u, cli) => abrirGoogle(u, cli ?? 0),
     escolherFicheiro: async () => {
       const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Vídeo para publicar', properties: ['openFile'], filters: [{ name: 'Vídeo', extensions: ['mp4', 'mov', 'm4v', 'webm'] }] })
       return r.canceled ? null : (r.filePaths[0] ?? null)
@@ -853,7 +857,6 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   app.on('before-quit', () => publicar.parar())
 
   // ---- Elite Ecosystem: Agência → Chamadas (Notas do Gemini do Drive + análise + contacto do CRM) ----
-  const cofre = criarCofre({ disco: discoCofre(join(app.getPath('userData'), 'cofre')), clipboard: { escrever: (t) => clipboard.writeText(t), ler: () => clipboard.readText(), limpar: () => clipboard.clear() } })
   registarCofre(ipcMain, cofre)
   // o cofre fecha quando o Windows bloqueia ou adormece
   powerMonitor.on('lock-screen', () => cofre.fechar())
@@ -882,7 +885,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
       decifrar: async (b) => (await safeStorage.decryptStringAsync(b)).result,
     },
     fetcher: (u, i) => fetch(u, i),
-    abrirBrowser: (u) => shell.openExternal(u),
+    abrirBrowser: (u) => abrirGoogle(u),
     chaveGemini: () => elite.chaveGemini(),
     crm: crmPostgres(process.env.ELITE_CRM_ENV ?? join(app.getPath('documents'), 'apps e wb sites ai', 'Elite Agency', 'CRM', 'dashboard', '.env.local')),
     emitir: (e) => {

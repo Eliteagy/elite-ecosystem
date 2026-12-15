@@ -1,7 +1,7 @@
 // Cofre de passwords. A chave vive só na memória do processo principal enquanto o cofre está aberto;
 // fecha sozinho por inatividade e quando o Windows bloqueia. O ecrã nunca recebe a lista com passwords.
 import { randomBytes } from 'node:crypto'
-import { LIM_COFRE, ID_ENTRADA_RE, validarEntrada, visivel, type EntradaCofre, type EstadoCofre, type EntradaVisivel } from '../../shared/cofre'
+import { EMAIL_RE, LIM_COFRE, ID_ENTRADA_RE, validarEntrada, visivel, type EntradaCofre, type EstadoCofre, type EntradaVisivel } from '../../shared/cofre'
 import { cifrarCom, decifrarCom, derivar, gerarPassword, lerFicheiro, novoKdf, KDF_PADRAO, type FicheiroCofre } from './cripto'
 
 export interface Disco {
@@ -149,6 +149,15 @@ export function criarCofre(d: DepsCofre) {
       timerClip.unref?.()
     },
     gerar: (n: unknown): string => gerarPassword(Number(n)),
+    /**
+     * Email da conta Google marcada no cofre para este cliente (0 = Eu), para o login Google abrir já nela.
+     * Só com o cofre aberto (fechado, as entradas nem estão em memória) e não conta como uso.
+     */
+    emailGoogle(cliente: number): string | null {
+      if (!chave || agora() - ultimoUso > minutos * 60_000) return null
+      const e = entradas.find((x) => x.google && x.cliente === cliente && EMAIL_RE.test(x.utilizador))
+      return e ? e.utilizador : null
+    },
     async mudarMestra(atual: unknown, nova: unknown): Promise<void> {
       aberto()
       const txt = await d.disco.ler()

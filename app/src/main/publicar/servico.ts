@@ -34,7 +34,8 @@ export interface DepsPublicar {
   cofre: Cofre
   fetcher: Fetcher
   chaveGemini: () => Promise<string | null>
-  abrirBrowser: (url: string) => Promise<void>
+  /** cliente: quem está a ligar (0 = Eu), para o login Google abrir já na conta dele. */
+  abrirBrowser: (url: string, cliente?: number) => Promise<void>
   escolherFicheiro: () => Promise<string | null>
   emitir: (e: EventoPublicar) => void
   esperar?: (ms: number) => Promise<void>
@@ -182,7 +183,7 @@ export function registarPublicar(d: DepsPublicar): ServicoPublicar {
       const problema = await verificarAutorizacao(d.fetcher, g, url)
       if (problema) throw new Error(problema)
       if (ctl.signal.aborted) throw new Error('Login cancelado.')
-      const ret = await esperarCodigo(url, p.state, { abrir: d.abrirBrowser, sinal: ctl.signal })
+      const ret = await esperarCodigo(url, p.state, { abrir: (u) => d.abrirBrowser(u, cli), sinal: ctl.signal })
       if (!ret.ok) throw new Error(ret.erro)
       const t = await trocarCodigo(d.fetcher, g, app, ret.code, p.verifier, agora())
       if (g === 'meta' && cli) {

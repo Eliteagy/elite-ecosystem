@@ -10,7 +10,7 @@ import './cofre.css'
 const msgDe = (e: unknown): string => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e))
 const novoId = (): string => `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
 
-type Rasc = { id: string; cliente: number; titulo: string; url: string; utilizador: string; password: string; notas: string; extras: Array<{ nome: string; valor: string; secreto: boolean }>; nova: boolean }
+type Rasc = { id: string; cliente: number; titulo: string; url: string; utilizador: string; password: string; notas: string; extras: Array<{ nome: string; valor: string; secreto: boolean }>; google: boolean; nova: boolean }
 
 function Entrar({ criar, espera, onFeito }: { criar: boolean; espera: number; onFeito: () => void }) {
   const [pw, setPw] = useState('')
@@ -111,6 +111,7 @@ function Editar({ r, clientes, onCancelar, onGuardado }: { r: Rasc; clientes: Cl
           </div>
         </label>
       </div>
+      <label className="cf-chk cf-google"><input type="checkbox" checked={x.google} onChange={(e) => set({ google: e.target.checked })} />Conta Google desta pessoa: ao ligar o Google na app (YouTube, Chamadas, Agenda), o login abre já neste email. Só funciona com o cofre aberto.</label>
       <div className="cf-extras">
         <span className="cf-rot">Números e outros campos (NIF, telefone, PIN, código 2FA de recuperação…)</span>
         {x.extras.map((c, i) => (
@@ -187,7 +188,7 @@ export function Cofre() {
       <div className="cf-cab">
         <div><h1>Cofre</h1><p className="mut">{entradas.length} entrada{entradas.length === 1 ? '' : 's'} · fecha sozinho após {st.bloqueiaEmMin} min sem uso ou quando bloqueias o Windows.</p></div>
         <div className="cf-cab-a">
-          <button type="button" className="btn" onClick={() => { setSelId(null); setRasc({ id: novoId(), cliente: filtro === 'todos' ? 0 : filtro, titulo: '', url: '', utilizador: '', password: '', notas: '', extras: [], nova: true }) }}><Plus size={14} /> Nova entrada</button>
+          <button type="button" className="btn" onClick={() => { setSelId(null); setRasc({ id: novoId(), cliente: filtro === 'todos' ? 0 : filtro, titulo: '', url: '', utilizador: '', password: '', notas: '', extras: [], google: false, nova: true }) }}><Plus size={14} /> Nova entrada</button>
           <button type="button" className="btn" onClick={() => void acao(() => window.api.cofre.bloquear())}><Lock size={14} /> Fechar cofre</button>
         </div>
       </div>
@@ -201,7 +202,7 @@ export function Cofre() {
           <div className="cf-itens">
             {vis.map((e) => (
               <button key={e.id} type="button" className={`cf-it ${selId === e.id ? 'on' : ''}`} onClick={() => { setRasc(null); setSelId(e.id) }}>
-                <KeyRound size={14} /><span><b>{e.titulo}</b><small>{nomeCli(e.cliente)}{e.utilizador ? ` · ${e.utilizador}` : ''}</small></span>
+                <KeyRound size={14} /><span><b>{e.titulo}{e.google && <span className="cf-tag">Google</span>}</b><small>{nomeCli(e.cliente)}{e.utilizador ? ` · ${e.utilizador}` : ''}</small></span>
               </button>
             ))}
             {!vis.length && <p className="mut cf-vazio">{entradas.length ? 'Nada encontrado.' : 'Ainda vazio. Carrega em "Nova entrada".'}</p>}
@@ -214,7 +215,7 @@ export function Cofre() {
             <>
               <div className="cf-dh"><div><h2>{sel.titulo}</h2><p className="mut">{nomeCli(sel.cliente)} · atualizada {new Date(sel.atualizadaEm).toLocaleDateString('pt-PT')}</p></div>
                 <div className="cf-cab-a">
-                  <button type="button" className="btn" onClick={() => setRasc({ id: sel.id, cliente: sel.cliente, titulo: sel.titulo, url: sel.url, utilizador: sel.utilizador, password: '', notas: sel.notas, extras: sel.extras.map((x) => ({ nome: x.nome, valor: x.valor ?? '', secreto: x.secreto })), nova: false })}>Editar</button>
+                  <button type="button" className="btn" onClick={() => setRasc({ id: sel.id, cliente: sel.cliente, titulo: sel.titulo, url: sel.url, utilizador: sel.utilizador, password: '', notas: sel.notas, extras: sel.extras.map((x) => ({ nome: x.nome, valor: x.valor ?? '', secreto: x.secreto })), google: sel.google === true, nova: false })}>Editar</button>
                   <button type="button" className="btn ap-perigo" onClick={() => window.confirm(`Apagar "${sel.titulo}"? Não dá para desfazer.`) && void acao(async () => { await window.api.cofre.apagar(sel.id); setSelId(null) })}><Trash2 size={14} /></button>
                 </div>
               </div>

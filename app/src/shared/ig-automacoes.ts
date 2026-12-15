@@ -115,13 +115,14 @@ function validarPasso(v: unknown, i: number): Res<PassoFluxo> {
   return { ok: false, erro: `Passo ${i + 1}: tipo desconhecido.` }
 }
 
-/** Valida tudo o que vem de fora (ecrã ou rede). Devolve a regra limpa ou o erro em PT-PT. */
-export function validarRegra(v: unknown): Res<RegraIg> {
+/** Valida tudo o que vem de fora (ecrã ou rede). Devolve a regra limpa ou o erro em PT-PT.
+ *  contaOpcional: rascunho na app, antes de a conta estar ligada (conta = ''). O Worker exige sempre a conta. */
+export function validarRegra(v: unknown, opcoes: { contaOpcional?: boolean } = {}): Res<RegraIg> {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   const id = typeof o['id'] === 'string' ? o['id'] : ''
   if (!ID_REGRA_RE.test(id)) return { ok: false, erro: 'Id da regra inválido.' }
   const conta = typeof o['conta'] === 'string' ? o['conta'] : ''
-  if (!ID_META_RE.test(conta)) return { ok: false, erro: 'Escolhe a conta de Instagram.' }
+  if (!ID_META_RE.test(conta) && !(opcoes.contaOpcional && conta === '')) return { ok: false, erro: 'Escolhe a conta de Instagram.' }
   const nome = txt(o['nome'], LIMITES.nome) || 'Sem nome'
 
   let posts: string[] | 'todos'
@@ -165,5 +166,90 @@ export function validarRegra(v: unknown): Res<RegraIg> {
   return {
     ok: true,
     valor: { id, conta, nome, ativa: o['ativa'] !== false, posts, palavras, modo, respostaPublica, abertura, seguirObrigatorio, textoSeguir, pedirEmail, textoEmail, passos, limiteHora },
+  }
+}
+
+// ---------- app: regras guardadas no PC (antes e depois de ligar ao Worker) ----------
+
+/** Cartões do quadro. Os passos usam `passo-<n>`. */
+export type IdCartao = 'gatilho' | 'publica' | 'abertura' | 'seguir' | 'email' | 'fim' | `passo-${number}`
+export type Posicoes = Partial<Record<IdCartao, { x: number; y: number }>>
+
+export interface RegraLocal {
+  regra: RegraIg
+  /** Cliente da lista do Publicar (0 = Eu). A conta de Instagram fica em regra.conta quando estiver ligada. */
+  cliente: number
+  posicoes: Posicoes
+  atualizadaEm: string
+}
+
+export interface NumerosRegra {
+  comentarios: number
+  dms: number
+  cliques: number
+  emails: number
+  fila: number
+}
+
+export interface EstadoAutomacoes {
+  regras: RegraLocal[]
+  /** Ainda sem ligação ao agendador: os números e o histórico ficam vazios. */
+  ligado: boolean
+  numeros: Record<string, NumerosRegra>
+}
+
+export interface ApiAutomacoes {
+  automacoes: {
+    estado: () => Promise<EstadoAutomacoes>
+    guardar: (r: RegraLocal) => Promise<{ ok: true; regra: RegraLocal } | { ok: false; erro: string }>
+    apagar: (id: string) => Promise<void>
+  }
+}
+
+export const MAX_REGRAS_LOCAIS = 100
+const COORD = 5000
+
+/** Valida a regra vinda do ecrã antes de a gravar no PC. */
+export function validarRegraLocal(v: unknown): Res<RegraLocal> {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+  const r = validarRegra(o['regra'], { contaOpcional: true })
+  if (!r.ok) return r
+  const cli = Number(o['cliente'])
+  const cliente = Number.isInteger(cli) && cli >= 0 && cli < 1e9 ? cli : 0
+  const posicoes: Posicoes = {}
+  const pos = (o['posicoes'] && typeof o['posicoes'] === 'object' ? o['posicoes'] : {}) as Record<string, unknown>
+  for (const [k, p] of Object.entries(pos).slice(0, 40)) {
+    if (!/^(gatilho|publica|abertura|seguir|email|fim|passo-\d{1,2})$/.test(k)) continue
+    const q = (p && typeof p === 'object' ? p : {}) as Record<string, unknown>
+    const x = Number(q['x'])
+    const y = Number(q['y'])
+    if (Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < COORD && Math.abs(y) < COORD) posicoes[k as IdCartao] = { x: Math.round(x), y: Math.round(y) }
+  }
+  return { ok: true, valor: { regra: r.valor, cliente, posicoes, atualizadaEm: new Date().toISOString() } }
+}
+
+/** Regra nova, já válida exceto a palavra-chave (o ecrã pede-a). */
+export function regraNova(id: string, cliente: number): RegraLocal {
+  return {
+    cliente,
+    posicoes: {},
+    atualizadaEm: new Date().toISOString(),
+    regra: {
+      id,
+      conta: '',
+      nome: 'Nova regra',
+      ativa: false,
+      posts: 'todos',
+      palavras: [],
+      modo: 'palavra',
+      respostaPublica: ['Enviei-te DM {nome} 👀'],
+      abertura: { texto: 'Obrigado por comentares {nome}! Tenho isto pronto para ti 👇', botao: 'Ok, seguir em frente' },
+      seguirObrigatorio: false,
+      textoSeguir: 'Para receberes, segue a conta e carrega outra vez no botão 👇',
+      pedirEmail: false,
+      textoEmail: 'Qual é o teu melhor email? Escreve-o aqui na conversa.',
+      passos: [{ tipo: 'link', texto: 'Aqui está, {nome} 🙌', botao: 'Abrir', url: 'https://eliteagency.digital' }],
+      limiteHora: 60,
+    },
   }
 }

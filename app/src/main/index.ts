@@ -46,6 +46,7 @@ import { registarPublicar, validarVideo } from './publicar/servico'
 import { registarThumbnails } from './publicar/thumbnail'
 import { registarNotion } from './notion/servico'
 import { registarChamadas } from './chamadas/servico'
+import { registarAutomacoes } from './automacoes/servico'
 import { crmPostgres } from './chamadas/crm'
 import { FFMPEG, registarDescarregar } from './descarregar/servico'
 
@@ -792,6 +793,7 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
   app.on('before-quit', () => publicar.parar())
 
   // ---- Elite Ecosystem: Agência → Chamadas (Notas do Gemini do Drive + análise + contacto do CRM) ----
+  registarAutomacoes({ ipcMain, lerConfig: (c) => repo.lerConfig(c), gravarConfig: (c, v) => repo.gravarConfig(c, v) })
   const chamadas = registarChamadas({
     ipcMain,
     db: repo.conexao,

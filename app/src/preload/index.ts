@@ -309,6 +309,11 @@ const api: ApiAdscale = {
       }
     },
   },
+  automacoes: {
+    estado: () => ipcRenderer.invoke('automacoes:estado'),
+    guardar: (r) => ipcRenderer.invoke('automacoes:guardar', r),
+    apagar: (id) => ipcRenderer.invoke('automacoes:apagar', id),
+  },
   chamadas: {
     estado: () => ipcRenderer.invoke('chamadas:estado'),
     ligar: () => ipcRenderer.invoke('chamadas:ligar'),

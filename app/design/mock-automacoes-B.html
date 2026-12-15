@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><title>Mock — Automações Instagram (B, quadro)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;background:#000;color:#e8e8e8;font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+.tela{width:1440px;height:900px;display:flex;padding:10px;gap:10px}
+.side{width:226px;background:#0e0e0e;border:1px solid #1f1f1f;border-radius:16px;padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex:none}
+.logo{font-weight:600;padding:6px 8px 12px}
+.esp{border:1px solid #262626;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.esp b{background:#fff;color:#000;border-radius:5px;width:18px;height:18px;display:grid;place-items:center;font-size:11px}
+.mi{padding:7px 10px;border-radius:9px;color:#cfcfcf}
+.mi.on{background:#1a1a1a}
+.sub{padding:6px 10px 6px 26px;border-radius:9px;color:#bdbdbd}
+.sub.on{background:#4a3a26;border:1px solid #8a6c45;color:#fff}
+main{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.top{height:40px;display:flex;align-items:center;gap:10px;padding:0 6px}
+.top .tit{color:#8d8d8d;font-size:14px}.top .tit b{color:#fff;font-weight:500}
+.pill{white-space:nowrap;border:1px solid #262626;background:#0e0e0e;border-radius:999px;padding:5px 12px;color:#cfcfcf;display:flex;gap:7px;align-items:center;font-size:12.5px}
+.pill.on{background:#4a3a26;border-color:#8a6c45;color:#fff}
+.dot{width:7px;height:7px;border-radius:50%;background:#3ccf7a}
+.dot.off{background:#555}
+.esp2{flex:1}
+.btn{white-space:nowrap;border:1px solid #2c2c2c;background:#151515;border-radius:10px;padding:7px 13px;color:#e8e8e8;font-size:12.5px}
+.btn.ouro{background:#D3A874;border-color:#D3A874;color:#000;font-weight:600}
+.tog{width:34px;height:20px;border-radius:999px;background:#3ccf7a;position:relative;flex:none}.tog::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.corpo{flex:1;display:flex;gap:10px;min-height:0}
+.quadro{flex:1;position:relative;background:#050505;border:1px solid #1f1f1f;border-radius:16px;overflow:hidden;
+  background-image:radial-gradient(#1e1e1e 1px,transparent 1px);background-size:22px 22px}
+.nums{position:absolute;left:16px;top:14px;right:16px;display:flex;gap:8px;z-index:3}
+.num{background:#0e0e0e;border:1px solid #222;border-radius:12px;padding:8px 14px;min-width:112px}
+.num small{color:#8d8d8d;font-size:11.5px;display:block}.num b{font-size:18px;font-weight:600;color:#fff}.num i{font-style:normal;color:#8d8d8d;font-size:11.5px;margin-left:6px}
+.nums .hist{margin-left:auto;align-self:center}
+svg.fios{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.card{position:absolute;width:236px;background:#0f0f0f;border:1px solid #262626;border-radius:14px;z-index:2;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.card.sel{border-color:#D3A874;box-shadow:0 0 0 3px rgba(211,168,116,.18),0 10px 30px rgba(0,0,0,.5)}
+.ch{display:flex;align-items:center;gap:8px;padding:10px 12px 8px;border-bottom:1px solid #1d1d1d;font-weight:600;font-size:12.5px}
+.ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;flex:none}
+.ic.ig{background:linear-gradient(135deg,#f58529,#dd2a7b,#8134af)}
+.ic.dm{background:#1d2a44;color:#7fb0ff}.ic.pub{background:#2a2a2a}.ic.seg{background:#1f3326;color:#6fe09a}.ic.em{background:#3a2f1d;color:#D3A874}.ic.ln{background:#1d2a44;color:#7fb0ff}.ic.fim{background:#2a2a2a}
+.ch small{margin-left:auto;color:#777;font-weight:400;font-size:11px}
+.cb{padding:9px 12px 12px;color:#cfcfcf;font-size:12px}
+.lbl{color:#7d7d7d;font-size:11px;margin:2px 0 5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:7px;padding:2px 8px;font-size:11.5px;color:#e8e8e8}
+.chip.ouro{border-color:#8a6c45;background:#2a2115;color:#e9c99c}
+.post{display:flex;gap:8px;align-items:center;margin-bottom:9px}
+.thumb{width:34px;height:44px;border-radius:6px;background:linear-gradient(160deg,#3a3a3a,#151515);flex:none;position:relative}
+.thumb::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:#bbb}
+.bolha{background:#1b1b1b;border-radius:12px;padding:8px 10px;font-size:12px;color:#eee}
+.bbtn{margin-top:6px;border:1px solid #333;border-radius:9px;text-align:center;padding:5px;font-size:11.5px;color:#7fb0ff;background:#121212}
+.saida{display:flex;justify-content:space-between;margin-top:8px;font-size:11px}
+.saida span{padding:2px 8px;border-radius:6px}
+.sim{background:#1f3326;color:#6fe09a}.nao{background:#3a1f1f;color:#ff8a8a}
+.porta{position:absolute;width:10px;height:10px;border-radius:50%;background:#000;border:2px solid #555;z-index:3}
+.mini{position:absolute;z-index:2;background:#0f0f0f;border:1px dashed #3a3a3a;border-radius:12px;padding:9px 11px;width:200px;font-size:11.5px;color:#bdbdbd}
+.mais{position:absolute;z-index:2;width:34px;height:34px;border-radius:50%;border:1px dashed #555;color:#999;display:grid;place-items:center;font-size:18px;background:#0a0a0a}
+.zoom{position:absolute;left:16px;bottom:14px;display:flex;gap:6px;z-index:3}
+.zoom span{background:#0e0e0e;border:1px solid #222;border-radius:9px;padding:5px 10px;color:#bdbdbd;font-size:12px}
+.paleta{position:absolute;right:16px;bottom:14px;z-index:3;display:flex;gap:6px;background:#0e0e0e;border:1px solid #222;border-radius:12px;padding:6px}
+.paleta span{padding:5px 10px;border-radius:8px;color:#cfcfcf;font-size:12px;background:#151515}
+.painel{width:330px;flex:none;background:#0b0b0b;border:1px solid #1f1f1f;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.painel h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.campo{display:flex;flex-direction:column;gap:5px}
+.campo label{color:#8d8d8d;font-size:11.5px}
+.inp{background:#121212;border:1px solid #2a2a2a;border-radius:10px;padding:8px 10px;color:#eee;font-size:12.5px}
+.inp.area{min-height:64px}
+.dica{color:#6f6f6f;font-size:11px}
+.sep{height:1px;background:#1d1d1d}
+.prev{background:#000;border:1px solid #222;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:7px}
+.prev .cab{display:flex;gap:8px;align-items:center;font-size:12px;color:#ddd;padding-bottom:6px;border-bottom:1px solid #1a1a1a}
+.av{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#D3A874,#6b5232)}
+.eu{align-self:flex-end;background:#3a2f1d;color:#f1dcc0;border-radius:14px;padding:7px 10px;max-width:85%;font-size:12px}
+.ele{align-self:flex-start;background:#1b1b1b;border-radius:14px;padding:7px 10px;max-width:85%;font-size:12px}
+.ele .bbtn{margin-top:6px}
+.etq{position:absolute;right:20px;top:58px;background:#D3A874;color:#000;font-weight:700;padding:3px 9px;border-radius:7px;font-size:11px;z-index:9}
+</style></head><body>
+<section class="tela">
+<aside class="side"><div class="logo">Elite Ecosystem</div><div class="esp"><b>E</b>Elite Agency</div>
+<div class="mi on">Marketing</div><div class="sub">Tendências</div><div class="sub">Guiões virais</div><div class="sub">Publicar</div><div class="sub on">Automações</div><div class="sub">Descarregar</div>
+<div class="mi">Engenharia reversa</div><div class="mi">Agência</div><div class="mi">Anúncios</div><div class="mi">Conta</div></aside>
+<main>
+<div class="top">
+  <div class="tit" style="white-space:nowrap">Marketing → <b>Automações</b></div>
+  <div class="pill">Conta: <b style="color:#fff;font-weight:500">Eu · @goldrajch_</b> ▾</div>
+  <div class="esp2"></div>
+  <div class="pill on"><span class="dot"></span>Arroz</div><div class="pill"><span class="dot"></span>Guia grátis</div><div class="pill"><span class="dot off"></span>Black Friday</div>
+  <div class="btn">+ Nova regra</div>
+  <div style="display:flex;gap:7px;align-items:center;color:#cfcfcf;font-size:12.5px"><span class="tog"></span>Ativa</div>
+  <div class="btn ouro">Guardar</div>
+</div>
+<div class="corpo">
+<div class="quadro">
+  <div class="nums">
+    <div class="num"><small>Comentários</small><b>312</b></div>
+    <div class="num"><small>DMs enviadas</small><b>298</b><i>96%</i></div>
+    <div class="num"><small>Clicaram</small><b>211</b><i>71%</i></div>
+    <div class="num"><small>Emails</small><b>140</b><i>47%</i></div>
+    <div class="num"><small>Na fila</small><b>3</b></div>
+    <div class="btn hist">Histórico ›</div>
+  </div>
+
+  <svg class="fios">
+    <g fill="none" stroke-width="2">
+      <path d="M262 176 L 318 176" stroke="#5a5a5a"/>
+      <path d="M554 176 L 610 176" stroke="#D3A874"/>
+      <path d="M144 262 L 144 392" stroke="#5a5a5a" stroke-dasharray="5 5"/>
+      <path d="M806 222 C 806 330, 724 320, 724 420" stroke="#3ccf7a"/>
+      <path d="M644 222 C 644 330, 480 340, 480 452" stroke="#ff8a8a" stroke-dasharray="5 5"/>
+      <path d="M724 574 L 724 640" stroke="#5a5a5a"/>
+      <path d="M612 716 L 470 716" stroke="#5a5a5a"/>
+    </g>
+  </svg>
+
+  <!-- 1 gatilho -->
+  <div class="card" style="left:26px;top:96px">
+    <div class="ch"><span class="ic ig">◎</span>Comentário no post<small>gatilho</small></div>
+    <div class="cb">
+      <div class="post"><div class="thumb"></div><div><div style="color:#eee">Reel · "3 erros ao vender casa"</div><div class="dica">publicado há 2 dias</div></div></div>
+      <div class="lbl">Palavras-chave · palavra inteira</div>
+      <div class="chips"><span class="chip ouro">arroz</span><span class="chip">guia</span><span class="chip">+</span></div>
+    </div>
+  </div>
+  <!-- 2 resposta pública -->
+  <div class="card" style="left:26px;top:392px">
+    <div class="ch"><span class="ic pub">💬</span>Resposta pública<small>3 variantes</small></div>
+    <div class="cb"><div class="bolha">Enviei-te DM {nome} 👀</div><div class="dica" style="margin-top:6px">+ "Vê as mensagens 📩" · + "Já está na tua DM"</div></div>
+  </div>
+  <!-- 3 DM abertura (selecionado) -->
+  <div class="card sel" style="left:318px;top:96px">
+    <div class="ch"><span class="ic dm">✉</span>1.ª DM com botão<small>Private Reply</small></div>
+    <div class="cb"><div class="bolha">Obrigado por comentares {nome}! Tenho o guia pronto para ti 👇<div class="bbtn">Ok, seguir em frente</div></div></div>
+  </div>
+  <!-- 4 seguir -->
+  <div class="card" style="left:610px;top:96px;width:228px">
+    <div class="ch"><span class="ic seg">✓</span>Segue a conta?<small>condição</small></div>
+    <div class="cb">Só continua se a pessoa seguir @goldrajch_.<div class="saida"><span class="nao">Não</span><span class="sim">Sim</span></div></div>
+  </div>
+  <!-- não: pede para seguir -->
+  <div class="mini" style="left:380px;top:452px">↺ <b style="color:#ddd">Pede para seguir</b><br>"Segue a conta e carrega outra vez no botão 👇" — volta a verificar.</div>
+  <!-- 5 email -->
+  <div class="card" style="left:610px;top:420px;width:228px">
+    <div class="ch"><span class="ic em">@</span>Pedir email<small>vai para o CRM</small></div>
+    <div class="cb"><div class="bolha">Qual é o teu melhor email? Escreve-o aqui 👇</div><div class="dica" style="margin-top:6px">Valida o email; se estiver mal, pede outra vez.</div></div>
+  </div>
+  <!-- 6 link -->
+  <div class="card" style="left:612px;top:640px;width:226px">
+    <div class="ch"><span class="ic ln">↗</span>Mensagem com link</div>
+    <div class="cb"><div class="bolha">Aqui está o guia, {nome} 🙌<div class="bbtn">Abrir guia</div></div></div>
+  </div>
+  <!-- 7 fim -->
+  <div class="card" style="left:236px;top:664px;width:234px">
+    <div class="ch"><span class="ic fim">■</span>Fim<small>lead no CRM</small></div>
+    <div class="cb">Lead criado com @, email e origem "Instagram · Arroz".</div>
+  </div>
+  <div class="mais" style="left:186px;top:703px">+</div>
+
+  <div class="zoom"><span>−</span><span>100%</span><span>+</span><span>Ajustar</span></div>
+  <div class="paleta"><span>+ Mensagem</span><span>+ Botão</span><span>+ Link</span><span>+ Seguir</span><span>+ Email</span></div>
+</div>
+
+<aside class="painel">
+  <h3><span class="ic dm">✉</span>1.ª DM com botão</h3>
+  <div class="campo"><label>Texto</label><div class="inp area">Obrigado por comentares {nome}! Tenho o guia pronto para ti 👇</div><div class="dica">{nome} = @ da pessoa · até 640 caracteres</div></div>
+  <div class="campo"><label>Texto do botão</label><div class="inp">Ok, seguir em frente</div><div class="dica">até 20 caracteres</div></div>
+  <div class="sep"></div>
+  <div class="campo"><label>Limite anti-spam</label><div class="inp">60 DMs por hora · 1 por pessoa por post</div></div>
+  <div class="sep"></div>
+  <div class="lbl" style="font-size:11.5px">Pré-visualização</div>
+  <div class="prev">
+    <div class="cab"><span class="av"></span>goldrajch_</div>
+    <div class="dica" style="align-self:center">Respondeu ao teu comentário: "arroz"</div>
+    <div class="ele">Obrigado por comentares @ana! Tenho o guia pronto para ti 👇<div class="bbtn">Ok, seguir em frente</div></div>
+    <div class="eu">Ok, seguir em frente</div>
+    <div class="ele">Qual é o teu melhor email? Escreve-o aqui 👇</div>
+  </div>
+</aside>
+</div>
+</main>
+</section>
+<div class="etq">MOCK · números de exemplo</div>
+</body></html>

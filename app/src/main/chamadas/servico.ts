@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import type { IpcMain } from 'electron'
 import type { AnaliseChamada, Chamada, ContactoCrm, EstadoChamadas, EventoChamadas } from '../../shared/chamadas'
+import type { EstadoGravacao, MarcaGravacao, SegmentoFala } from '../../shared/gravador'
 import { esperarCodigo, PORTA_PUBLICAR } from '../publicar/loopback'
 import { gerarPkce, renovar, trocarCodigo, type AppCred, type Fetcher } from '../publicar/oauth'
 import { analisar, type Gerador } from './analise'
@@ -32,6 +33,9 @@ type Token = { token: string; refresh: string | null; expira: number | null; con
 type Linha = {
   id: number; doc_id: string; meet: string | null; inicio: string; titulo: string; duracao_min: number | null; notas: string
   analise: string | null; erro_analise: string | null; contacto: string | null; convidado: string | null; no_crm: number
+  // migração 27 (gravador); opcionais para as linhas dos testes antigos
+  origem?: string; pasta?: string | null; grav_estado?: string | null; grav_progresso?: number | null; grav_erro?: string | null
+  marcas?: string | null; falas?: string | null
 }
 
 const CHAVE_TOKEN = 'cham_google'
@@ -58,6 +62,18 @@ export const deLinha = (l: Linha): Chamada => ({
   contacto: json<ContactoCrm>(l.contacto),
   convidado: json<{ nome: string | null; email: string | null }>(l.convidado),
   noCrm: !!l.no_crm,
+  origem: l.origem === 'gravador' ? 'gravador' : 'gemini',
+  gravacao:
+    l.origem === 'gravador'
+      ? {
+          estado: (l.grav_estado as EstadoGravacao | null) ?? 'erro',
+          progresso: l.grav_progresso ?? null,
+          erro: l.grav_erro ?? null,
+          marcas: json<MarcaGravacao[]>(l.marcas ?? null) ?? [],
+          falas: json<SegmentoFala[]>(l.falas ?? null) ?? [],
+          temVideo: !!l.pasta,
+        }
+      : null,
 })
 
 export function validarContacto(v: unknown): ContactoCrm | null {
@@ -70,6 +86,9 @@ export function validarContacto(v: unknown): ContactoCrm | null {
 
 export interface ServicoChamadas {
   atualizar(): Promise<{ novas: number }>
+  /** Análise do Gemini de uma chamada já na tabela (o gravador chama-a no fim da transcrição). */
+  analisar(id: number): Promise<Chamada>
+  procurarContactos(texto: string): Promise<ContactoCrm[]>
   /** Token Google (só leitura) para Agência → Reuniões, que usa o mesmo login. */
   token(): Promise<string>
   google(): Promise<{ ligada: boolean; conta: string | null }>
@@ -259,6 +278,8 @@ export function registarChamadas(d: DepsChamadas): ServicoChamadas {
 
   return {
     atualizar,
+    analisar: analisarUma,
+    procurarContactos: (t) => d.crm.procurar(t.slice(0, 100)),
     token: tokenValido,
     google: async () => {
       const t = await lerToken()

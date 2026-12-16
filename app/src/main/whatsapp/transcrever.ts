@@ -10,8 +10,17 @@ import type { Transcrever } from './tipos'
 const MAX_AUDIO = 12 * 1024 * 1024
 const TIMEOUT_MS = 120_000
 const MAX_FILA = 20
+// Uma chamada de 4 h na CPU pode levar mais de uma hora.
+const TIMEOUT_SEGMENTOS_MS = 4 * 3600_000
 
-export function criarTranscritor(o: { script: string; python?: string; inativoMs?: number; log?: (m: string) => void }): { transcrever: Transcrever; fechar(): void } {
+export type SegmentoBruto = { de: number; ate: number; texto: string }
+
+export function criarTranscritor(o: { script: string; python?: string; inativoMs?: number; log?: (m: string) => void }): {
+  transcrever: Transcrever
+  /** Ficheiro de áudio/vídeo inteiro com tempos (gravações das Chamadas); o ficheiro fica onde está. */
+  segmentos(ficheiro: string, progresso?: (pct: number) => void): Promise<SegmentoBruto[]>
+  fechar(): void
+} {
   const python = o.python ?? process.env['ELITE_PYTHON'] ?? 'python'
   const log = o.log ?? (() => undefined)
   let filho: ChildProcessWithoutNullStreams | null = null
@@ -19,7 +28,7 @@ export function criarTranscritor(o: { script: string; python?: string; inativoMs
   let timerInativo: ReturnType<typeof setTimeout> | null = null
   let seq = 0
   let buffer = ''
-  const pendentes = new Map<string, { ok(t: string): void; falha(e: Error): void }>()
+  const pendentes = new Map<string, { ok(t: string): void; falha(e: Error): void; segmentos?(s: SegmentoBruto[]): void; progresso?(p: number): void }>()
   let fila: Promise<unknown> = Promise.resolve()
   let naFila = 0
 
@@ -61,13 +70,14 @@ export function criarTranscritor(o: { script: string; python?: string; inativoMs
       p.stderr.on('data', () => undefined)
       p.stdout.on('data', (d: Buffer) => {
         buffer += d.toString('utf8')
-        if (buffer.length > 1_000_000) buffer = ''
+        // uma chamada longa vem numa só linha (todos os segmentos)
+        if (buffer.length > 40_000_000) buffer = ''
         let nl: number
         while ((nl = buffer.indexOf('\n')) >= 0) {
           const linha = buffer.slice(0, nl).trim()
           buffer = buffer.slice(nl + 1)
           if (!linha) continue
-          let m: { ready?: boolean; model?: string; id?: string; text?: string; error?: string }
+          let m: { ready?: boolean; model?: string; id?: string; text?: string; error?: string; progress?: number; segments?: Array<{ s?: unknown; e?: unknown; t?: unknown }> }
           try {
             m = JSON.parse(linha) as typeof m
           } catch {
@@ -80,8 +90,14 @@ export function criarTranscritor(o: { script: string; python?: string; inativoMs
           }
           const x = pendentes.get(String(m.id))
           if (!x) continue
+          if (typeof m.progress === 'number') {
+            x.progresso?.(m.progress)
+            continue
+          }
           pendentes.delete(String(m.id))
           if (m.error) x.falha(new Error(String(m.error).slice(0, 300)))
+          else if (Array.isArray(m.segments) && x.segmentos)
+            x.segmentos(m.segments.slice(0, 50_000).map((g) => ({ de: Number(g.s), ate: Number(g.e), texto: String(g.t ?? '').slice(0, 2000) })))
           else x.ok(String(m.text ?? ''))
         }
       })
@@ -111,8 +127,37 @@ export function criarTranscritor(o: { script: string; python?: string; inativoMs
     }
   }
 
+  async function segmentosDe(ficheiro: string, progresso?: (pct: number) => void): Promise<SegmentoBruto[]> {
+    try {
+      await arrancar()
+      const id = String(++seq)
+      return await new Promise<SegmentoBruto[]>((ok, falha) => {
+        const timer = setTimeout(() => {
+          pendentes.delete(id)
+          falha(new Error('A transcrição da gravação demorou demasiado.'))
+        }, TIMEOUT_SEGMENTOS_MS)
+        const fim = (): void => clearTimeout(timer)
+        pendentes.set(id, {
+          ok: () => (fim(), ok([])),
+          segmentos: (s) => (fim(), ok(s)),
+          progresso: (p) => progresso?.(p),
+          falha: (e) => (fim(), falha(e)),
+        })
+        filho?.stdin.write(`${JSON.stringify({ id, path: ficheiro, language: 'pt', mode: 'segments' })}\n`)
+      })
+    } finally {
+      armarInativo()
+    }
+  }
+
   return {
     fechar,
+    segmentos(ficheiro, progresso) {
+      naFila++
+      const vez = fila.then(() => segmentosDe(ficheiro, progresso))
+      fila = vez.catch(() => undefined).finally(() => naFila--)
+      return vez
+    },
     transcrever(base64, ext) {
       const audio = Buffer.from(String(base64 ?? ''), 'base64')
       if (!audio.length) return Promise.reject(new Error('Áudio vazio.'))

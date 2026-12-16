@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><title>Mock — revisão da gravação</title>
+<link rel="stylesheet" href="mock-gravador-base.css"><style>
+.tela{width:1440px;height:900px;display:flex;padding:10px;gap:10px}
+.side{width:226px;background:#050505;border:1px solid #1f1f1f;border-radius:16px;padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex:none}
+.logo{font-weight:600;padding:6px 8px 12px}
+.mi{padding:7px 10px;border-radius:9px;color:#cfcfcf}.mi.on{background:#1a1a1a}
+.sub{padding:6px 10px 6px 26px;border-radius:9px;color:#bdbdbd}
+.sub.on{background:#4a3a26;border:1px solid #8a6c45;color:#fff}
+main{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.top{height:40px;display:flex;align-items:center;gap:10px;padding:0 6px}
+.tit{color:#8d8d8d;font-size:14px}.tit b{color:#fff;font-weight:500}
+.f{flex:1}
+.pill{border:1px solid #262626;background:#0b0b0b;border-radius:999px;padding:5px 12px;color:#cfcfcf;font-size:12.5px;display:flex;gap:7px;align-items:center}
+.grid{flex:1;display:grid;grid-template-columns:270px minmax(0,1fr) 390px;gap:10px;min-height:0}
+.card{background:#0b0b0b;border:1px solid #1d1d1d;border-radius:14px;padding:14px 16px}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.re{padding:9px 10px;border-radius:10px;display:grid;grid-template-columns:1fr auto;gap:2px}
+.re.on{background:#161616;border:1px solid #2a2a2a}
+.re b{color:#fff;font-weight:500}.re time{color:#888;font-size:12px}.re small{color:#888;grid-column:1/3}
+.o{font-size:10.5px;border-radius:6px;padding:1px 6px;margin-right:4px}
+.o.g{background:#2a2219;color:#D3A874}.o.n{background:#14202e;color:#7fb4ff}
+.dia{color:#666;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:10px 10px 4px}
+.player{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(160deg,#2a2d33,#17191d);position:relative;overflow:hidden}
+.player .p1,.player .p2{position:absolute;top:14%;bottom:24%;border-radius:10px;background:#3a3f47}
+.player .p1{left:4%;width:44%}.player .p2{right:4%;width:44%}
+.ctr{position:absolute;left:0;right:0;bottom:0;padding:12px 14px;display:flex;align-items:center;gap:12px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:12px;color:#ddd}
+.bar{flex:1;height:4px;background:#333;border-radius:2px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:38%;background:#D3A874;border-radius:2px}
+.bar u{position:absolute;top:-4px;width:3px;height:12px;background:#fff;border-radius:2px}
+.bar u.s{background:#D3A874;height:14px;top:-5px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tag{border:1px solid #262626;border-radius:999px;padding:3px 10px;font-size:12px;color:#cfcfcf}
+.tag.ouro{border-color:#8a6c45;color:#D3A874}
+.tr{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.fr{display:grid;grid-template-columns:44px 1fr;gap:10px;font-size:13px;line-height:1.5}
+.fr time{color:#666;font-variant-numeric:tabular-nums;font-size:12px;padding-top:1px}
+.fr .q{font-weight:600;margin-right:6px}
+.fr .q.g{color:#D3A874}.fr .q.c{color:#7fb4ff}
+.fr.on{background:#141414;border-radius:8px;padding:6px 8px;margin:0 -8px}
+.nt{display:grid;grid-template-columns:44px 1fr;gap:10px;font-size:12.5px;color:#e6d3b8;background:#17120c;border:1px solid #3a2e1e;border-radius:8px;padding:6px 8px;margin:0 -8px}
+.nt time{color:#D3A874;font-size:12px}
+h3{font-size:12px;font-weight:600;color:#9a9a9a;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between}
+h3 span{text-transform:none;letter-spacing:0;font-weight:400;color:#777}
+.nota10{font-size:34px;color:#fff;font-weight:600}.nota10 small{font-size:14px;color:#777}
+ul{padding-left:16px;color:#cfcfcf;font-size:12.5px;display:flex;flex-direction:column;gap:5px}
+.busca{border:1px solid #262626;background:#0b0b0b;border-radius:10px;padding:6px 12px;color:#777;font-size:12.5px}
+</style></head><body><div class="tela">
+<aside class="side"><div class="logo">Elite Ecosystem</div>
+<div class="mi">Marketing</div><div class="mi">Engenharia reversa</div><div class="mi on">Agência</div>
+<div class="sub">CRM</div><div class="sub">Inbox</div><div class="sub on">Chamadas</div><div class="sub">Reuniões</div>
+<div class="mi">Anúncios</div><div class="mi">IAs</div><div class="mi">Automações</div><div class="mi">Conta</div></aside>
+<main>
+<div class="top"><div class="tit">Agência → <b>Chamadas</b></div><div class="pill">18 chamadas · 6 gravadas</div><div class="f"></div>
+<div class="busca">Procurar nas transcrições…</div><span class="btn">Atualizar</span><span class="btn ouro"><span class="rec" style="box-shadow:none;background:#b3261e"></span>Gravar chamada</span></div>
+<div class="grid">
+<div class="card col" style="gap:0;padding:10px 8px">
+<div class="dia">Hoje</div>
+<div class="re on"><b>Ana Exemplo</b><time>15:00</time><small><span class="o g">Gravada</span>34 min · nota 8</small></div>
+<div class="re"><b>Paulo Exemplo</b><time>13:00</time><small><span class="o n">Gemini</span>22 min · nota 6</small></div>
+<div class="dia">Ontem</div>
+<div class="re"><b>Carlos Exemplo</b><time>11:00</time><small><span class="o g">Gravada</span>58 min · nota 9</small></div>
+<div class="re"><b>Sem contacto</b><time>17:20</time><small><span class="o g">Gravada</span>A transcrever… 62 %</small></div>
+<div class="dia">Sex, 11 dez</div>
+<div class="re"><b>Inês Exemplo</b><time>11:00</time><small><span class="o n">Gemini</span>31 min · nota 7</small></div>
+<div class="re"><b>Beatriz Exemplo</b><time>14:00</time><small><span class="o g">Gravada</span>27 min · nota 5</small></div>
+</div>
+<div class="col">
+<div class="card">
+<div class="player"><div class="p1"></div><div class="p2"></div>
+<div class="ctr"><span>▶</span><span>12:48 / 34:05</span><div class="bar"><i></i><u class="s" style="left:9%"></u><u class="s" style="left:22%"></u><u style="left:30%"></u><u class="s" style="left:37%"></u></div><span>1,5×</span><span>⛶</span></div></div>
+<div style="color:#fff;font-size:16px;font-weight:500;margin-top:12px">Consultoria 30 min · Ana Exemplo</div>
+<div class="meta"><span class="tag ouro">Lead · Ana Exemplo</span><span class="tag">Hoje 15:00 · 34 min</span><span class="tag">Ecrã + Tu + Cliente</span><span class="tag">1,1 GB</span></div>
+</div>
+<div class="card col tr">
+<h3>Transcrição <span>clica numa frase para saltar no vídeo</span></h3>
+<div class="fr"><time>12:21</time><div><span class="q c">Cliente</span>O problema é que já trabalhei com uma agência e no fim não vi nada de concreto.</div></div>
+<div class="fr"><time>12:30</time><div><span class="q g">Gui</span>Faz sentido. O que é que eles te mostravam ao fim de cada mês?</div></div>
+<div class="nt"><time>12:30</time><div>✎ Quer começar em janeiro, orçamento ~400 €/mês</div></div>
+<div class="fr on"><time>12:48</time><div><span class="q c">Cliente</span>Só números de visualizações. Eu queria era saber quantas pessoas me ligaram por causa disso.</div></div>
+<div class="fr"><time>13:05</time><div><span class="q g">Gui</span>Então o que mediríamos contigo são contactos de proprietários, não vistas.</div></div>
+<div class="fr"><time>13:19</time><div><span class="q c">Cliente</span>Isso sim, era o que me interessava.</div></div>
+</div>
+</div>
+<div class="col">
+<div class="card"><h3>Análise <span>Gemini</span></h3>
+<div class="nota10">8<small> / 10</small></div>
+<div style="color:#cfcfcf;font-size:12.5px;margin:6px 0 12px">Interessada, com orçamento e data. Desconfia de agências por más experiências.</div>
+<div class="etq" style="margin-bottom:6px">Objeções</div>
+<ul><li>Agência anterior sem resultados concretos</li><li>Medir contactos, não vistas</li></ul>
+<div class="etq" style="margin:12px 0 6px">Próximo passo</div>
+<ul><li>Enviar proposta até quinta com métrica de contactos</li></ul>
+</div>
+<div class="card"><h3>Notas e momentos <span>4</span></h3>
+<ul style="list-style:none;padding:0"><li><b style="color:#D3A874">03:12</b> · Tem 3 angariações paradas</li><li><b style="color:#D3A874">07:40</b> · ★ Momento marcado</li><li><b style="color:#D3A874">10:05</b> · Objeção: agência anterior</li><li><b style="color:#D3A874">12:30</b> · Janeiro, ~400 €/mês</li></ul></div>
+<div style="display:flex;gap:8px"><span class="btn ouro" style="flex:1;justify-content:center">Guardar no CRM</span><span class="btn">Copiar mensagem</span><span class="btn">Abrir pasta</span></div>
+</div>
+</div></main></div></body></html>

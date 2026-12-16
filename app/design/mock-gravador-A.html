@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><title>Mock A — barra de gravação</title>
+<link rel="stylesheet" href="mock-gravador-base.css"><style>
+.barra{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgba(8,8,8,.96);border:1px solid #2a2a2a;border-radius:999px;padding:7px 8px 7px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.tempo{font-variant-numeric:tabular-nums;color:#fff;font-size:14px;font-weight:600}
+.sep{width:1px;height:20px;background:#262626}
+.lado{display:flex;align-items:center;gap:7px;color:#bbb;font-size:12px}
+.ic{width:32px;height:32px;border-radius:50%;border:1px solid #2a2a2a;background:#111;display:grid;place-items:center;color:#ddd;font-size:13px}
+.ic.par{background:#ff4d4d;border-color:#ff4d4d;color:#fff;width:auto;padding:0 14px;border-radius:999px;font-weight:600;font-size:12.5px}
+.nota{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:640px;background:rgba(8,8,8,.97);border:1px solid #2a2a2a;border-radius:14px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.nota .in{border:1px solid #3a3226;background:#0b0b0b;border-radius:10px;padding:9px 12px;color:#fff;display:flex;justify-content:space-between}
+.nota .in em{color:#777;font-style:normal;white-space:nowrap;margin-left:12px}
+.notas{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.notas div{display:flex;gap:10px;color:#cfcfcf;font-size:12.5px}
+.notas b{color:#D3A874;font-weight:600;font-variant-numeric:tabular-nums;width:42px;flex:none}
+.lbl{position:absolute;left:30px;bottom:30px;background:#D3A874;color:#111;font-weight:700;border-radius:8px;padding:4px 10px}
+</style></head><body>
+<div class="meet"><div class="tile"><div class="av">A</div><span class="nm">Ana Exemplo</span></div><div class="tile"><div class="av">G</div><span class="nm">Gui</span></div></div>
+<div class="meettop">Consultoria 30 min · meet.google.com/abc-defg-hij</div>
+<div class="meetbar"><i></i><i></i><i></i><i class="r"></i></div>
+
+<div class="barra">
+  <span class="rec"></span><span class="tempo">12:48</span>
+  <span class="sep"></span>
+  <span class="lado">Tu <span class="niv"><i style="height:6px"></i><i style="height:12px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:5px"></i></span></span>
+  <span class="lado">Cliente <span class="niv c"><i style="height:10px"></i><i style="height:4px"></i><i style="height:14px"></i><i style="height:8px"></i><i style="height:11px"></i></span></span>
+  <span class="sep"></span>
+  <span class="lado" style="color:#D3A874">Ana Exemplo · lead</span>
+  <span class="ic" title="Nota">✎</span><span class="ic" title="Marcar momento">★</span><span class="ic" title="Pausa">❚❚</span><span class="ic par">■ Parar</span>
+</div>
+
+<div class="nota">
+  <div class="in"><span>Quer começar em janeiro, orçamento ~400 €/mês▏</span><em>Enter guarda · <span class="kbd">Ctrl</span> <span class="kbd">Shift</span> <span class="kbd">N</span></em></div>
+  <div class="notas">
+    <div><b>03:12</b>Tem 3 angariações paradas há 2 meses</div>
+    <div><b>07:40</b>★ Momento marcado</div>
+    <div><b>10:05</b>Objeção: já trabalhou com uma agência e não resultou</div>
+  </div>
+</div>
+<span class="lbl">A · barra no topo</span>
+</body></html>

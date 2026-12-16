@@ -879,4 +879,18 @@ CREATE INDEX IF NOT EXISTS idx_reuniao_inicio ON reuniao(inicio DESC);
 CREATE INDEX IF NOT EXISTS idx_reuniao_notas ON reuniao(notas_id);
 `,
   },
+  {
+    // Agência → Chamadas → Gravar chamada: gravada na própria app (pasta com o vídeo e as pistas de som).
+    versao: 27,
+    nome: 'chamadas_gravador',
+    sql: `
+ALTER TABLE chamada ADD COLUMN origem TEXT NOT NULL DEFAULT 'gemini';
+ALTER TABLE chamada ADD COLUMN pasta TEXT;
+ALTER TABLE chamada ADD COLUMN grav_estado TEXT;
+ALTER TABLE chamada ADD COLUMN grav_progresso INTEGER;
+ALTER TABLE chamada ADD COLUMN grav_erro TEXT;
+ALTER TABLE chamada ADD COLUMN marcas TEXT;
+ALTER TABLE chamada ADD COLUMN falas TEXT;
+`,
+  },
 ]

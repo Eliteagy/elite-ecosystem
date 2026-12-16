@@ -77,6 +77,29 @@ def send(obj):
     sys.stdout.flush()
 
 
+def segments_mode(model, rid, req):
+    """Recorded calls (Agência -> Chamadas -> Gravar): one track per speaker, with timestamps and progress."""
+    segments, info = model.transcribe(
+        req["path"],
+        language=req.get("language") or "pt",
+        vad_filter=True,
+        beam_size=5,
+        # Long recordings: carrying text over makes Whisper loop on silence.
+        condition_on_previous_text=False,
+        initial_prompt=CALL_PROMPT,
+    )
+    total = float(getattr(info, "duration", 0) or 0)
+    out, last = [], -1
+    for seg in segments:
+        out.append({"s": round(seg.start, 2), "e": round(seg.end, 2), "t": seg.text.strip()})
+        if total > 0:
+            pct = int(min(99, seg.end / total * 100))
+            if pct >= last + 5:
+                last = pct
+                send({"id": rid, "progress": pct})
+    send({"id": rid, "segments": out})
+
+
 def main():
     model, name = load()
     send({"ready": True, "model": name})
@@ -89,6 +112,12 @@ def main():
         except ValueError:
             continue
         rid = req.get("id")
+        if req.get("mode") == "segments":
+            try:
+                segments_mode(model, rid, req)
+            except Exception as exc:
+                send({"id": rid, "error": str(exc)[:300]})
+            continue
         try:
             call = req.get("mode") == "call"
             segments, _info = model.transcribe(

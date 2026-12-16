@@ -1,0 +1,69 @@
+/* Barra da gravação (mock design/mock-gravador-A.png). A janela é transparente: só a pílula e o painel das notas se veem. */
+html.grav-janela,html.grav-janela body,html.grav-janela #root{background:transparent !important;overflow:hidden;margin:0}
+.grav{padding:6px 10px;font:13px/1.45 "Segoe UI",system-ui,sans-serif;color:#e8e8e8;user-select:none}
+.grav-barra{height:50px;background:rgba(8,8,8,.97);border:1px solid #2a2a2a;border-radius:999px;padding:0 8px 0 16px;display:flex;align-items:center;gap:12px;-webkit-app-region:drag}
+.grav-barra button{-webkit-app-region:no-drag}
+.grav-rec{width:9px;height:9px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 0 4px rgba(255,77,77,.18);flex:none;animation:grav-pulso 1.6s ease-in-out infinite}
+.grav-rec.pausa{background:#8a8a8a;box-shadow:none;animation:none}
+@keyframes grav-pulso{50%{opacity:.45}}
+.grav-tempo{font-variant-numeric:tabular-nums;color:#fff;font-size:14px;font-weight:600;min-width:44px}
+.grav-sep{width:1px;height:20px;background:#262626;flex:none}
+.grav-lado{display:flex;align-items:center;gap:7px;color:#bbb;font-size:12px;white-space:nowrap}
+.grav-lado em{font-style:normal;color:#e6c07a;font-size:11px}
+.grav-niv{display:flex;gap:2px;align-items:flex-end;height:16px;width:23px}
+.grav-niv i{width:3px;border-radius:2px;background:#D3A874;display:block;transition:height .15s}
+.grav-niv.c i{background:#7fb4ff}
+.grav-lead{color:#D3A874;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.grav-arrasta{flex:1}
+.grav-ic{width:32px;height:32px;border-radius:50%;border:1px solid #2a2a2a;background:#111;display:grid;place-items:center;color:#ddd;font-size:13px;cursor:pointer;flex:none}
+.grav-ic:hover{border-color:#4a4a4a}
+.grav-parar{height:32px;background:#ff4d4d;border:1px solid #ff4d4d;color:#fff;border-radius:999px;padding:0 14px;font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;flex:none;white-space:nowrap}
+.grav-parar:disabled{opacity:.6;cursor:default}
+.grav-nota{margin:8px auto 0;width:calc(100% - 20px);background:rgba(8,8,8,.97);border:1px solid #2a2a2a;border-radius:14px;padding:12px}
+.grav-in{border:1px solid #3a3226;background:#0b0b0b;border-radius:10px;padding:6px 12px;display:flex;align-items:center;gap:12px}
+.grav-in input{flex:1;background:none;border:0;outline:0;color:#fff;font:inherit;padding:3px 0}
+.grav-in em{color:#777;font-style:normal;white-space:nowrap;font-size:12px}
+.grav-notas{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.grav-notas div{display:flex;gap:10px;color:#cfcfcf;font-size:12.5px}
+.grav-notas b{color:#D3A874;font-weight:600;font-variant-numeric:tabular-nums;width:42px;flex:none}
+.grav-erro{color:#ff8a8a;margin:0 0 6px;font-size:12.5px}
+
+/* Ecrã das Chamadas: botão Gravar, escolha do ecrã e revisão (mock design/mock-gravador-revisao.png). */
+.grav-btn{background:#D3A874 !important;border-color:#D3A874 !important;color:#111 !important;font-weight:600}
+.grav-btn-on{border-color:#5a2626 !important;color:#ff8a8a !important;font-variant-numeric:tabular-nums}
+.grav-pt{width:8px;height:8px;border-radius:50%;background:#b3261e;display:inline-block;flex:none}
+.grav-btn-on .grav-pt{background:#ff4d4d;animation:grav-pulso 1.6s ease-in-out infinite}
+.grav-o{font-size:10.5px;border-radius:6px;padding:1px 6px;margin-right:6px}
+.grav-o.g{background:#2a2219;color:#D3A874}
+.grav-o.n{background:#14202e;color:#7fb4ff}
+.cham-google{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#0b0b0b;border:1px solid #1d1d1d;border-radius:12px;padding:8px 12px}
+.grav-modal{position:fixed;inset:0;background:rgb(0 0 0 / .72);display:grid;place-items:center;z-index:50}
+.grav-caixa{width:min(860px,92vw);max-height:88vh;overflow-y:auto;background:#050505;border:1px solid #262626;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.grav-cab{display:flex;justify-content:space-between;align-items:center}
+.grav-cab h3{margin:0;color:var(--fg);font-size:17px}
+.grav-fontes{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;max-height:330px;overflow-y:auto}
+.grav-fonte{background:#0b0b0b;border:1px solid #1d1d1d;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px;cursor:pointer;color:var(--fg-soft);font:inherit;font-size:12px;text-align:left}
+.grav-fonte img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#111}
+.grav-fonte span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grav-fonte.on{border-color:#D3A874;box-shadow:0 0 0 1px #D3A874}
+.grav-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grav-aviso{background:#141008;border:1px solid #4a3a26;border-radius:10px;padding:8px 12px;color:#e6d3b8;font-size:12.5px}
+.grav-acoes{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.grav-acoes > .mut{flex:1}
+.kbd{border:1px solid #333;border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px;color:#aaa;background:#0b0b0b}
+.grav-rev{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
+.grav-rev-v{display:flex;flex-direction:column;gap:6px;position:relative}
+.grav-rev-v video{width:100%;aspect-ratio:16/9;background:#0b0b0b;border-radius:12px;border:1px solid #1d1d1d}
+.grav-marcas{position:relative;height:10px;margin:0 8px}
+.grav-marcas button{position:absolute;top:0;width:4px;height:10px;margin-left:-2px;border-radius:2px;background:#D3A874;border:0;padding:0;cursor:pointer}
+.grav-rev-a{display:flex;justify-content:space-between;align-items:center}
+.grav-tr{background:#0b0b0b;border:1px solid #1d1d1d;border-radius:12px;padding:12px;max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.grav-fr{display:grid;grid-template-columns:44px 1fr;gap:10px;text-align:left;background:none;border:0;border-radius:8px;padding:5px 6px;color:#ddd;font:inherit;font-size:13px;line-height:1.5;cursor:pointer}
+.grav-fr:hover{background:#111}
+.grav-fr.on{background:#161616}
+.grav-fr time{color:#666;font-variant-numeric:tabular-nums;font-size:12px;padding-top:1px}
+.grav-fr b{font-weight:600;margin-right:4px}
+.grav-fr b.gui{color:#D3A874}
+.grav-fr b.cliente{color:#7fb4ff}
+.grav-fr.nota{background:#17120c;border:1px solid #3a2e1e;color:#e6d3b8;font-size:12.5px}
+.grav-fr.nota time{color:#D3A874}

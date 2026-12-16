@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><title>Mock B — painel lateral</title>
+<link rel="stylesheet" href="mock-gravador-base.css"><style>
+.meet{right:340px}
+.meetbar{right:340px}
+.pain{position:absolute;right:14px;top:14px;bottom:14px;width:312px;background:#050505;border:1px solid #1f1f1f;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.cab{display:flex;align-items:center;gap:10px}
+.tempo{font-variant-numeric:tabular-nums;color:#fff;font-size:22px;font-weight:600}
+.card{background:#0b0b0b;border:1px solid #1d1d1d;border-radius:12px;padding:12px}
+.linha{display:flex;justify-content:space-between;align-items:center;color:#cfcfcf;font-size:12.5px;padding:3px 0}
+.notas{flex:1;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.notas div{display:flex;gap:10px;color:#cfcfcf;font-size:12.5px}
+.notas b{color:#D3A874;font-weight:600;font-variant-numeric:tabular-nums;width:40px;flex:none}
+.in{border:1px solid #3a3226;background:#0b0b0b;border-radius:10px;padding:9px 12px;color:#777}
+.bts{display:flex;gap:8px}.bts .btn{flex:1;justify-content:center}
+.par{background:#ff4d4d;border-color:#ff4d4d;color:#fff;font-weight:600}
+.lead{display:flex;gap:10px;align-items:center}
+.lead i{width:30px;height:30px;border-radius:50%;background:#2a2219;color:#D3A874;display:grid;place-items:center;font-style:normal;font-weight:600}
+.lbl{position:absolute;left:30px;bottom:30px;background:#D3A874;color:#111;font-weight:700;border-radius:8px;padding:4px 10px}
+</style></head><body>
+<div class="meet"><div class="tile"><div class="av">A</div><span class="nm">Ana Exemplo</span></div><div class="tile"><div class="av">G</div><span class="nm">Gui</span></div></div>
+<div class="meettop">Consultoria 30 min · meet.google.com/abc-defg-hij</div>
+<div class="meetbar"><i></i><i></i><i></i><i class="r"></i></div>
+
+<aside class="pain">
+  <div class="cab"><span class="rec"></span><span class="tempo">12:48</span><span style="flex:1"></span><span class="mut">Elite · Gravador</span></div>
+  <div class="card lead"><i>A</i><div><div style="color:#fff">Ana Exemplo</div><div class="mut">Lead · Consultoria 30 min</div></div></div>
+  <div class="card">
+    <div class="linha">Tu (microfone) <span class="niv"><i style="height:6px"></i><i style="height:12px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:5px"></i><i style="height:10px"></i></span></div>
+    <div class="linha">Cliente (som do PC) <span class="niv c"><i style="height:10px"></i><i style="height:4px"></i><i style="height:14px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:6px"></i></span></div>
+    <div class="linha"><span class="mut">Ecrã: Brave · Meet</span><span class="mut">1080p · 210 MB</span></div>
+  </div>
+  <div class="etq">Notas</div>
+  <div class="notas">
+    <div><b>03:12</b>Tem 3 angariações paradas há 2 meses</div>
+    <div><b>07:40</b>★ Momento marcado</div>
+    <div><b>10:05</b>Objeção: já trabalhou com uma agência e não resultou</div>
+    <div><b>12:30</b>Quer começar em janeiro, orçamento ~400 €/mês</div>
+  </div>
+  <div class="in">Escreve uma nota… <span class="kbd">Enter</span></div>
+  <div class="bts"><span class="btn">★ Momento</span><span class="btn">❚❚ Pausa</span><span class="btn par">■ Parar</span></div>
+</aside>
+<span class="lbl">B · painel ao lado</span>
+</body></html>

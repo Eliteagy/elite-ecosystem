@@ -5,6 +5,7 @@ import type { EventoPesquisa, EventoReverse } from '../shared/pesquisa'
 import type { EventoBrowser } from '../shared/browser'
 import type { EventoEmails } from '../shared/emails'
 import type { EventoChamadas } from '../shared/chamadas'
+import type { ComandoBarra } from '../shared/gravador'
 import type { EventoReunioes } from '../shared/reunioes'
 import type { EventoPublicar } from '../shared/publicar'
 import type { EventoDownload } from '../shared/descarregar'
@@ -411,6 +412,26 @@ const api: ApiAdscale = {
       ipcRenderer.on('chamadas:evento', h)
       return () => {
         ipcRenderer.removeListener('chamadas:evento', h)
+      }
+    },
+  },
+  gravador: {
+    fontes: () => ipcRenderer.invoke('gravador:fontes'),
+    iniciar: (p) => ipcRenderer.invoke('gravador:iniciar', p),
+    atual: () => ipcRenderer.invoke('gravador:atual'),
+    pedirParar: () => ipcRenderer.invoke('gravador:pedirParar'),
+    abrirPasta: (id) => ipcRenderer.invoke('gravador:abrirPasta', id),
+    sessao: () => ipcRenderer.invoke('gravador:sessao'),
+    pedaco: (faixa, dados) => ipcRenderer.invoke('gravador:pedaco', faixa, dados),
+    marca: (m) => ipcRenderer.invoke('gravador:marca', m),
+    parar: (s) => ipcRenderer.invoke('gravador:parar', s),
+    cancelar: () => ipcRenderer.invoke('gravador:cancelar'),
+    expandir: (a) => ipcRenderer.invoke('gravador:expandir', a),
+    aoComando: (cb) => {
+      const h = (_e: unknown, c: ComandoBarra): void => cb(c)
+      ipcRenderer.on('gravador:comando', h)
+      return () => {
+        ipcRenderer.removeListener('gravador:comando', h)
       }
     },
   },

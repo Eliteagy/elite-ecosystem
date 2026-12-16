@@ -62,6 +62,9 @@ import { registarThumbnails } from './publicar/thumbnail'
 import { registarNotion } from './notion/servico'
 import { registarChamadas } from './chamadas/servico'
 import { registarReunioes } from './reunioes/servico'
+import { registarGravador } from './gravador/servico'
+import { abrirBarraReal, atalhosReais, fontesReais, ligarCapturaEcra, pastaGravacoes, remontarFfmpeg } from './gravador/janela'
+import { validarContacto } from './chamadas/servico'
 import { registarAutomacoes } from './automacoes/servico'
 import { criarCofre, registarCofre } from './cofre/servico'
 import { discoCofre } from './cofre/disco'
@@ -83,6 +86,8 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'elite-sb', privileges: { standard: true, secure: true, supportFetchAPI: true } },
   // Gravações das Reuniões: elite-reuniao://video/<id da reunião> (servidas do Drive por partes, token só no main).
   { scheme: 'elite-reuniao', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  // Chamadas gravadas na app: elite-grav://video/<id da chamada> (só o video.webm da pasta dessa chamada).
+  { scheme: 'elite-grav', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ])
 let janela: BrowserWindow | null = null
 
@@ -233,7 +238,7 @@ function criarJanela(): BrowserWindow {
         responseHeaders: {
           ...d.responseHeaders,
           'Content-Security-Policy': [
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec: elite-sb:; media-src 'self' adscale-video: elite-rev: elite-pub: elite-reuniao:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: adscale-rec: elite-sb:; media-src 'self' adscale-video: elite-rev: elite-pub: elite-reuniao: elite-grav:; frame-src 'self' about: http://localhost:4311 http://127.0.0.1:4317",
           ],
         },
       })
@@ -934,6 +939,34 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     },
   })
   app.on('before-quit', () => chamadas.parar())
+
+  // ---- Agência → Chamadas → Gravar chamada (ecrã + som do PC + microfone, Whisper no PC) ----
+  const gravador = registarGravador({
+    ipcMain,
+    db: repo.conexao,
+    pasta: pastaGravacoes(dados),
+    fontes: fontesReais,
+    abrirBarra: (aoFechar) =>
+      abrirBarraReal({ preload: join(__dirname, '../preload/index.js'), urlDev: dev ? process.env.ELECTRON_RENDERER_URL : undefined, html: join(__dirname, '../renderer/index.html') }, aoFechar),
+    atalhos: atalhosReais,
+    segmentos: (f, p) => transcritor.segmentos(f, p),
+    remontar: remontarFfmpeg(FFMPEG),
+    analisar: (id) => chamadas.analisar(id),
+    validarContacto,
+    abrirPasta: (p) => void shell.openPath(p),
+    emitir: (e) => {
+      if (janela && !janela.isDestroyed()) janela.webContents.send('chamadas:evento', e)
+    },
+    log: (m) => console.log(m),
+  })
+  ligarCapturaEcra(session.defaultSession, (id) => gravador.fontePara(id))
+  setTimeout(() => gravador.retomar(), 15_000).unref?.()
+  app.on('before-quit', () => gravador.parar())
+  protocol.handle('elite-grav', (req) => {
+    const u = new URL(req.url)
+    if (u.hostname !== 'video') return new Response('not found', { status: 404 })
+    return gravador.video(u.pathname.replace(/^\//, ''), req.headers.get('range'))
+  })
 
   // ---- Elite Ecosystem: Agência → Reuniões (gravação + transcrição + resumo de cada Meet, do Drive) ----
   const reunioes = registarReunioes({

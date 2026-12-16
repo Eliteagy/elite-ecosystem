@@ -1,5 +1,7 @@
 /** Agência → Chamadas: notas do Gemini de cada Meet, analisadas e ligadas ao contacto certo do CRM. */
 
+import type { GravacaoInfo } from './gravador'
+
 export type TipoContacto = 'cliente' | 'lead'
 
 export interface ContactoCrm {
@@ -35,6 +37,9 @@ export interface Chamada {
   /** Nome e email do convidado tirados do Calendar (mesmo sem contacto no CRM). */
   convidado: { nome: string | null; email: string | null } | null
   noCrm: boolean
+  /** gemini: Notas do Gemini do Drive; gravador: gravada na própria app (vídeo + transcrição Gui/Cliente). */
+  origem: 'gemini' | 'gravador'
+  gravacao: GravacaoInfo | null
 }
 
 export interface EstadoChamadas {
@@ -46,7 +51,10 @@ export interface EstadoChamadas {
   total: number
 }
 
-export type EventoChamadas = { tipo: 'progresso'; feitas: number; total: number } | { tipo: 'fim'; novas: number; erro?: string }
+export type EventoChamadas =
+  | { tipo: 'progresso'; feitas: number; total: number }
+  | { tipo: 'fim'; novas: number; erro?: string }
+  | { tipo: 'gravacao'; id: number }
 
 export interface ApiChamadas {
   chamadas: {

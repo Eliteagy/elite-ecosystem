@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Copy, ExternalLink, LogIn, RefreshCw, Search, Sparkles, X } from 'lucide-react'
 import type { Chamada, ContactoCrm, EstadoChamadas } from '../../shared/chamadas'
+import type { SessaoGravacao } from '../../shared/gravador'
+import { BotaoGravar, NovaGravacao, PlayerGravacao } from './GravarChamada'
 import './chamadas.css'
+import './gravador.css'
 
 /** Agência → Chamadas (mock design/mock-chamadas.png): lista à esquerda, chamada aberta à direita. */
 
@@ -35,18 +38,24 @@ export function Chamadas({ onAbrirCrm }: { onAbrirCrm: (caminho: string) => void
   const [erro, setErro] = useState<string | null>(null)
   const [aLigar, setALigar] = useState(false)
   const [progresso, setProgresso] = useState<string | null>(null)
+  const [aGravar, setAGravar] = useState<SessaoGravacao | null>(null)
+  const [nova, setNova] = useState(false)
 
   const carregar = useCallback(async () => {
-    const [e, l] = await Promise.all([window.api.chamadas.estado(), window.api.chamadas.listar()])
+    const [e, l, g] = await Promise.all([window.api.chamadas.estado(), window.api.chamadas.listar(), window.api.gravador.atual()])
     setEstado(e)
     setLista(l)
-    setSel((s) => s ?? l[0]?.id ?? null)
+    setAGravar(g)
+    setSel((s) => (s !== null && l.some((x) => x.id === s) ? s : (l[0]?.id ?? null)))
   }, [])
 
   useEffect(() => {
     carregar().catch((x) => setErro(msg(x)))
     return window.api.chamadas.aoEvento((e) => {
-      if (e.tipo === 'progresso') {
+      if (e.tipo === 'gravacao') {
+        void carregar()
+        if (e.id) setSel((s) => s ?? e.id)
+      } else if (e.tipo === 'progresso') {
         setProgresso(`A importar ${e.feitas} de ${e.total}…`)
         if (e.feitas % 5 === 0) void carregar()
       } else {
@@ -77,31 +86,33 @@ export function Chamadas({ onAbrirCrm }: { onAbrirCrm: (caminho: string) => void
   const visiveis = useMemo(() => lista.filter((c) => (filtro === 'sem' ? !c.contacto : filtro === 'semana' ? estaSemana(c.inicio) : true)), [lista, filtro])
   const aberta = lista.find((c) => c.id === sel) ?? null
 
-  if (estado && !estado.ligada) {
-    return (
-      <div className="cham">
-        <Cabecalho />
-        <div className="cham-vazio">
-          <h3>Liga a conta Google onde ficam as gravações do Meet</h3>
-          <p className="mut">Só leitura: o Drive para ler as Notas do Gemini e o Calendar para saber com quem foi cada reunião. Usa a mesma app Google do YouTube (Conta → Ligações).</p>
-          {!estado.configurada && <p className="err">Primeiro guarda o Client ID e o Client Secret da app Google em Conta → Ligações → YouTube.</p>}
-          <button type="button" className="btn pri" disabled={aLigar || !estado.configurada} onClick={ligar}>
-            {aLigar ? <span className="spin" /> : <LogIn size={14} />} {aLigar ? 'À espera do login no browser…' : 'Ligar Google'}
-          </button>
-          {erro && <p className="err">{erro}</p>}
-        </div>
-      </div>
-    )
-  }
+  const semGoogle = !!estado && !estado.ligada
+  const gravadas = lista.filter((c) => c.origem === 'gravador').length
 
   return (
     <div className="cham">
       <Cabecalho>
-        <span className="mut small">{progresso ?? `${estado?.ultimaVez ? `Atualizado ${curta(estado.ultimaVez)} ${new Date(estado.ultimaVez).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}` : 'Ainda não atualizado'} · ${lista.length} chamadas`}</span>
-        <button type="button" className="btn sm" disabled={!!progresso} onClick={atualizar}>
-          <RefreshCw size={13} /> Atualizar
-        </button>
+        <span className="mut small">
+          {progresso ??
+            `${semGoogle ? 'Google por ligar' : estado?.ultimaVez ? `Atualizado ${curta(estado.ultimaVez)} ${new Date(estado.ultimaVez).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}` : 'Ainda não atualizado'} · ${lista.length} chamadas${gravadas ? ` · ${gravadas} gravadas` : ''}`}
+        </span>
+        {!semGoogle && (
+          <button type="button" className="btn sm" disabled={!!progresso} onClick={atualizar}>
+            <RefreshCw size={13} /> Atualizar
+          </button>
+        )}
+        <BotaoGravar atual={aGravar} onNova={() => setNova(true)} />
       </Cabecalho>
+      {nova && <NovaGravacao onFechar={() => (setNova(false), void carregar())} />}
+      {semGoogle && (
+        <div className="cham-google">
+          <span className="mut small">Liga a conta Google para importar também as Notas do Gemini de cada Meet (só leitura: Drive e Calendar).</span>
+          {!estado?.configurada && <span className="err small">Primeiro guarda o Client ID e o Client Secret da app Google em Conta → Ligações → YouTube.</span>}
+          <button type="button" className="btn sm" disabled={aLigar || !estado?.configurada} onClick={ligar}>
+            {aLigar ? <span className="spin" /> : <LogIn size={13} />} {aLigar ? 'À espera do login no browser…' : 'Ligar Google'}
+          </button>
+        </div>
+      )}
       {erro && <p className="err cham-erro">{erro}</p>}
       <div className="cham-grid">
         <div className="cham-lst">
@@ -113,13 +124,20 @@ export function Chamadas({ onAbrirCrm }: { onAbrirCrm: (caminho: string) => void
             ))}
           </div>
           <div className="cham-itens">
-            {!visiveis.length && <p className="mut pad">{progresso ? 'A importar…' : 'Nenhuma chamada aqui.'}</p>}
+            {!visiveis.length && <p className="mut pad">{progresso ? 'A importar…' : 'Nenhuma chamada aqui. Carrega em "Gravar chamada" na próxima.'}</p>}
             {visiveis.map((c) => (
               <button key={c.id} type="button" className={`cham-it${c.id === sel ? ' on' : ''}`} onClick={() => setSel(c.id)}>
                 <b>{nomeDe(c)}</b>
                 <span className={`cham-sc ${corNota(c.analise?.nota)}`}>{c.analise ? c.analise.nota : '–'}</span>
                 <small>
-                  {[c.contacto?.empresa, curta(c.inicio), c.duracaoMin ? `${c.duracaoMin} min` : null].filter(Boolean).join(' · ')}
+                  <span className={`grav-o ${c.origem === 'gravador' ? 'g' : 'n'}`}>{c.origem === 'gravador' ? 'Gravada' : 'Gemini'}</span>
+                  {c.gravacao && c.gravacao.estado !== 'pronta'
+                    ? c.gravacao.estado === 'a transcrever'
+                      ? `A transcrever… ${c.gravacao.progresso ?? 0} %`
+                      : c.gravacao.estado === 'a gravar'
+                        ? 'A gravar…'
+                        : 'Falhou'
+                    : [c.contacto?.empresa, curta(c.inicio), c.duracaoMin ? `${c.duracaoMin} min` : null].filter(Boolean).join(' · ')}
                 </small>
                 {!c.contacto && <span className="cham-sem">● escolher lead</span>}
               </button>
@@ -137,7 +155,7 @@ function Cabecalho({ children }: { children?: React.ReactNode }) {
     <div className="cham-cab">
       <div>
         <h1>Chamadas</h1>
-        <p className="mut">Notas do Gemini de cada Meet, analisadas e ligadas ao lead certo.</p>
+        <p className="mut">Chamadas gravadas aqui e Notas do Gemini de cada Meet, analisadas e ligadas ao lead certo.</p>
       </div>
       <div className="cham-acts">{children}</div>
     </div>
@@ -188,8 +206,9 @@ function Detalhe({ c, onMudou, onAbrirCrm }: { c: Chamada; onMudou: (c: Chamada)
 
       <Contacto c={c} onMudou={onMudou} />
       {erro && <p className="err">{erro}</p>}
+      {c.gravacao && <PlayerGravacao c={c} />}
 
-      {!a && (
+      {!a && (!c.gravacao || c.gravacao.estado === 'pronta') && (
         <div className="cham-msg">
           {c.erroAnalise ? <span className="err">{c.erroAnalise}</span> : <span className="mut">Ainda sem análise.</span>}{' '}
           <button type="button" className="btn sm" disabled={!!aTrabalhar} onClick={() => correr('analisar', window.api.chamadas.analisar(c.id))}>
@@ -240,12 +259,12 @@ function Detalhe({ c, onMudou, onAbrirCrm }: { c: Chamada; onMudou: (c: Chamada)
         </>
       )}
 
-      <div className={`cham-gem${verNotas ? ' aberta' : ''}`}>
+      {!c.gravacao && <div className={`cham-gem${verNotas ? ' aberta' : ''}`}>
         <button type="button" className="cham-lab cham-lab-btn" onClick={() => setVerNotas((v) => !v)}>
           Notas do Gemini · {verNotas ? '▴ encolher' : '▾ ver tudo'}
         </button>
         <div className="cham-gem-txt">{c.notas}</div>
-      </div>
+      </div>}
     </div>
   )
 }

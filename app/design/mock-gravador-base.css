@@ -1,0 +1,22 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;background:#000;color:#e8e8e8;font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden;position:relative}
+/* chamada de fundo (Meet fictício) */
+.meet{position:absolute;inset:0;background:#0f1012;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:70px 60px 110px}
+.tile{border-radius:14px;background:linear-gradient(160deg,#2a2d33,#17191d);position:relative;overflow:hidden}
+.tile .av{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:120px;height:120px;border-radius:50%;background:#3a3f47;display:grid;place-items:center;font-size:44px;color:#cfd3d9}
+.tile .nm{position:absolute;left:16px;bottom:14px;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+.meetbar{position:absolute;left:0;right:0;bottom:0;height:80px;display:flex;justify-content:center;align-items:center;gap:12px;background:#0f1012}
+.meetbar i{width:46px;height:46px;border-radius:50%;background:#2a2d33;display:block}
+.meetbar i.r{background:#c5221f;width:70px;border-radius:24px}
+.meettop{position:absolute;left:60px;top:24px;color:#cfd3d9;font-size:14px}
+/* tokens Ecosystem */
+.btn{white-space:nowrap;border:1px solid #2a2a2a;background:#111;border-radius:10px;padding:7px 12px;color:#e8e8e8;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+.btn.ouro{background:#D3A874;border-color:#D3A874;color:#111;font-weight:600}
+.btn.perigo{color:#ff8a8a;border-color:#4a2626}
+.rec{width:9px;height:9px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 0 4px rgba(255,77,77,.18);flex:none}
+.mut{color:#8a8a8a;font-size:12px}
+.kbd{border:1px solid #333;border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px;color:#aaa;background:#0b0b0b}
+.niv{display:flex;gap:2px;align-items:flex-end;height:16px}
+.niv i{width:3px;border-radius:2px;background:#D3A874;display:block}
+.niv.c i{background:#7fb4ff}
+.etq{color:#9a9a9a;font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}

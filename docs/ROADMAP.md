@@ -2,6 +2,7 @@
 
 ## Feito (dezembro 2026)
 
+- IAs > Browser, Brave Elite (16/12): a Google não deixa iniciar sessão no browser embutido, por isso o Browser abre por defeito em modo Brave Elite: o Brave verdadeiro com um perfil só da Ecosystem, onde se ligam as contas (Google, Instagram, Meta). As páginas abrem na janela do Brave; a app lista os separadores e a IA lê o que está à frente. O modo Embutido continua disponível.
 - IAs > Browser (16/12): um browser real dentro da app (o Chromium do Electron). Maqueta em `design/mock-browser.png` e plano em `design/PLAN-browser.md`. Tem separadores em pílula, barra de endereço, favoritos num carril que encolhe, uma página nova com os sites recentes (miniaturas reais) e histórico (`browser/historico.json`, 200 entradas). O painel "Pergunta sobre esta página" manda ao Claude o texto visível da página (até 60 000 caracteres), marcado como dados e não como instruções. "Guardar no vault" grava em `Obecidian/Browser` e "Abrir no Brave" abre a página no Brave. Sessão `persist:browser`: só http(s), sandbox, sem preload, permissões todas negadas, User-Agent sem Electron, pop-ups abrem como separador e os downloads vão para Downloads. O ecrã fica montado depois da 1.ª visita, por isso os separadores não se perdem ao mudar de ecrã. O WhatsApp Pro saiu do menu Automações (o código fica).
 - Agência > Inbox com Libredesk, login automático, "Verificar emails" dentro da Inbox.
 - Repositório próprio `Eliteagy/elite-ecosystem` (público desde 12/12/2026).

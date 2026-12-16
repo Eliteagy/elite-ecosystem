@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, BookmarkPlus, ChevronsLeft, ChevronsRight, Clock, ExternalLink, Lock, Plus, RotateCw, Sparkles, Square, Trash2, X } from 'lucide-react'
-import { dominio, LIMITES_BROWSER, normalizarEntrada, PARTICAO_BROWSER, urlPermitida, type VisitaBrowser } from '../../shared/browser'
+import { dominio, LIMITES_BROWSER, normalizarEntrada, PARTICAO_BROWSER, urlPermitida, type AlvoBrowser, type SeparadorBrave, type VisitaBrowser } from '../../shared/browser'
 import { MarkdownSeguro as Markdown } from './MarkdownSeguro'
 import './browser.css'
 
@@ -60,7 +60,29 @@ const quando = (iso: string): string => {
   return d === 1 ? 'ontem' : `${d} dias`
 }
 
+type Modo = 'brave' | 'embutido'
+const lerModo = (): Modo => {
+  try {
+    return localStorage.getItem('br-modo') === 'embutido' ? 'embutido' : 'brave'
+  } catch {
+    return 'brave'
+  }
+}
+
 export function Browser() {
+  // Brave Elite por defeito (16/12): a Google bloqueia o login no browser embutido.
+  const [modo, setModoEstado] = useState<Modo>(lerModo)
+  const setModo = (m: Modo): void => {
+    setModoEstado(m)
+    try {
+      localStorage.setItem('br-modo', m)
+    } catch {
+      /* sem localStorage */
+    }
+  }
+  const [brave, setBrave] = useState<{ instalado: boolean; aberto: boolean } | null>(null)
+  const [seps, setSeps] = useState<SeparadorBrave[]>([])
+  const [aAbrirBrave, setAAbrirBrave] = useState(false)
   const [abas, setAbas] = useState<Aba[]>(() => [abaNova()])
   const [ativa, setAtiva] = useState<string>(() => abas[0]!.id)
   const [endereco, setEndereco] = useState('')
@@ -77,6 +99,39 @@ export function Browser() {
   const vistas = useRef(new Map<string, Webview>())
   const pedidoAtual = useRef<string | null>(null)
   const atual = abas.find((a) => a.id === ativa) ?? abas[0]!
+
+  const lerBrave = useCallback(async (): Promise<void> => {
+    try {
+      const e = await window.api.browser.braveEstado()
+      setBrave(e)
+      setSeps(e.aberto ? await window.api.browser.braveSeparadores() : [])
+    } catch {
+      setSeps([])
+    }
+  }, [])
+  // Os separadores do Brave mudam lá fora: a lista acompanha-os enquanto o modo Brave está aberto.
+  useEffect(() => {
+    if (modo !== 'brave') return
+    void lerBrave()
+    const t = setInterval(() => void lerBrave(), 2500)
+    return () => clearInterval(t)
+  }, [modo, lerBrave])
+  const abrirBrave = async (url?: string): Promise<void> => {
+    setAAbrirBrave(true)
+    try {
+      await window.api.browser.braveAbrir(url)
+      await lerBrave()
+    } catch (e) {
+      setAviso(msg(e))
+    } finally {
+      setAAbrirBrave(false)
+    }
+  }
+  const ativarBrave = (id: string): void => {
+    void window.api.browser.braveAtivar(id).then(lerBrave).catch((e) => setAviso(msg(e)))
+  }
+  /** O separador do Brave que está à frente (o Brave lista-os do mais recente para o mais antigo). */
+  const sepBrave = seps[0] ?? null
 
   const recarregarHist = useCallback(() => void window.api.browser.historico().then(setHist).catch(() => {}), [])
   useEffect(recarregarHist, [recarregarHist])
@@ -118,6 +173,12 @@ export function Browser() {
   const irPara = (texto: string): void => {
     const url = normalizarEntrada(texto)
     if (!url) return
+    if (modo === 'brave') {
+      void abrirBrave(url)
+      setEndereco('')
+      setVerHist(false)
+      return
+    }
     const v = vistas.current.get(atual.id)
     if (v && atual.inicio) void v.loadURL(url).catch(() => {})
     else mudarAba(atual.id, { url, inicio: url, titulo: dominio(url), aCarregar: true })
@@ -191,12 +252,19 @@ export function Browser() {
   }
 
   const vistaAtiva = (): Webview | null => (atual.inicio ? (vistas.current.get(atual.id) ?? null) : null)
+  /** Onde a IA lê: o separador do Brave à frente, ou a vista embutida ativa. */
+  const alvoAtual = (): AlvoBrowser | null => {
+    if (modo === 'brave') return sepBrave ? { brave: sepBrave.id } : null
+    const v = vistaAtiva()
+    return v ? v.getWebContentsId() : null
+  }
+  const ctx = modo === 'brave' ? (sepBrave ? { url: sepBrave.url, titulo: sepBrave.titulo, icone: '' } : { url: '', titulo: '', icone: '' }) : atual
 
   const perguntar = async (texto: string): Promise<void> => {
     const t = texto.trim()
-    const v = vistaAtiva()
+    const alvo = alvoAtual()
     if (!t || aResponder) return
-    if (!v) {
+    if (alvo === null) {
       setAviso('Abre uma página primeiro: a IA responde sobre a página aberta.')
       return
     }
@@ -206,7 +274,7 @@ export function Browser() {
     setAResponder(true)
     setStream('')
     try {
-      const r = await window.api.browser.perguntar(v.getWebContentsId(), t, antes)
+      const r = await window.api.browser.perguntar(alvo, t, antes)
       if (!r.ok) {
         setConversa((c) => [...c, { papel: 'ia', texto: r.erro ?? 'Não consegui responder.', erro: true }])
         setAResponder(false)
@@ -218,10 +286,10 @@ export function Browser() {
   }
 
   const guardar = async (): Promise<void> => {
-    const v = vistaAtiva()
-    if (!v) return setAviso('Abre uma página primeiro.')
+    const alvo = alvoAtual()
+    if (alvo === null) return setAviso('Abre uma página primeiro.')
     try {
-      const f = await window.api.browser.guardarNoVault(v.getWebContentsId())
+      const f = await window.api.browser.guardarNoVault(alvo)
       setAviso(`Guardado no vault: ${f.split(/[\\/]/).pop()}`)
     } catch (e) {
       setAviso(msg(e))
@@ -236,6 +304,24 @@ export function Browser() {
   return (
     <div className="br">
       <div className="br-abas">
+        <div className="br-modo" role="group" aria-label="Modo do Browser">
+          <button className={modo === 'brave' ? 'on' : ''} aria-pressed={modo === 'brave'} onClick={() => setModo('brave')}>Brave Elite</button>
+          <button className={modo === 'embutido' ? 'on' : ''} aria-pressed={modo === 'embutido'} onClick={() => setModo('embutido')}>Embutido</button>
+        </div>
+        {modo === 'brave' ? (
+          <>
+            {seps.slice(0, LIMITES_BROWSER.separadores).map((sp, i) => (
+              <div key={sp.id} className={`br-aba ${i === 0 ? 'on' : ''}`} onClick={() => ativarBrave(sp.id)} title={`${sp.titulo} (põe à frente no Brave)`}>
+                <span className="br-ico br-ico-vazio" />
+                <span className="br-aba-t">{sp.titulo}</span>
+              </div>
+            ))}
+            <button className="br-mais" aria-label="Novo separador no Brave" disabled={aAbrirBrave} onClick={() => void abrirBrave('https://www.google.com/')}><Plus size={14} /></button>
+            <span className="br-flex" />
+            <span className="br-conta">{brave?.aberto ? `${seps.length} ${seps.length === 1 ? 'separador' : 'separadores'} no Brave` : 'Brave fechado'}</span>
+          </>
+        ) : (
+        <>
         {abas.map((a) => (
           <div key={a.id} className={`br-aba ${a.id === ativa ? 'on' : ''}`} onClick={() => setAtiva(a.id)} title={a.titulo}>
             {a.aCarregar ? <span className="br-roda" /> : a.icone ? <img src={a.icone} alt="" className="br-ico" referrerPolicy="no-referrer" /> : <span className="br-ico br-ico-vazio" />}
@@ -246,18 +332,26 @@ export function Browser() {
         <button className="br-mais" aria-label="Novo separador" onClick={() => abrirSeparador()}><Plus size={14} /></button>
         <span className="br-flex" />
         <span className="br-conta">{abas.length} {abas.length === 1 ? 'separador' : 'separadores'}</span>
+        </>
+        )}
       </div>
 
       <div className="br-nav">
+        {modo === 'embutido' && <>
         <button className="br-ic" disabled={!nav.tras} onClick={() => vistaAtiva()?.goBack()} aria-label="Voltar"><ArrowLeft size={15} /></button>
         <button className="br-ic" disabled={!nav.frente} onClick={() => vistaAtiva()?.goForward()} aria-label="Avançar"><ArrowRight size={15} /></button>
         <button className="br-ic" onClick={() => (atual.aCarregar ? vistaAtiva()?.stop() : vistaAtiva()?.reload())} aria-label={atual.aCarregar ? 'Parar' : 'Recarregar'}>{atual.aCarregar ? <X size={15} /> : <RotateCw size={14} />}</button>
+        </>}
         <form className="br-url" onSubmit={enviarEndereco}>
-          {atual.url.startsWith('https://') && <Lock size={12} className="br-cad" />}
-          <input value={endereco} onChange={(e) => setEndereco(e.target.value)} onFocus={(e) => e.target.select()} placeholder="Pesquisa ou escreve um endereço" spellCheck={false} />
+          {modo === 'embutido' && atual.url.startsWith('https://') && <Lock size={12} className="br-cad" />}
+          <input value={endereco} onChange={(e) => setEndereco(e.target.value)} onFocus={(e) => e.target.select()} placeholder={modo === 'brave' ? 'Abre no Brave Elite: pesquisa ou escreve um endereço' : 'Pesquisa ou escreve um endereço'} spellCheck={false} />
         </form>
-        <button className="btn" onClick={() => void guardar()} disabled={!atual.url}><BookmarkPlus size={14} /> Guardar no vault</button>
-        <button className="btn" onClick={() => atual.url && void window.api.browser.abrirFora(atual.url).catch((e) => setAviso(msg(e)))} disabled={!atual.url}><ExternalLink size={14} /> Abrir no Brave</button>
+        <button className="btn" onClick={() => void guardar()} disabled={!ctx.url}><BookmarkPlus size={14} /> Guardar no vault</button>
+        {modo === 'embutido' ? (
+          <button className="btn" onClick={() => atual.url && void abrirBrave(atual.url)} disabled={!atual.url || aAbrirBrave}><ExternalLink size={14} /> Abrir no Brave Elite</button>
+        ) : (
+          <button className="btn" onClick={() => void abrirBrave()} disabled={aAbrirBrave || brave?.instalado === false}><ExternalLink size={14} /> {brave?.aberto ? 'Mostrar o Brave' : 'Abrir o Brave'}</button>
+        )}
         <button className={`btn ${iaAberta ? 'btn-ouro' : ''}`} onClick={() => setIaAberta((x) => !x)}><Sparkles size={14} /> IA</button>
       </div>
 
@@ -281,7 +375,7 @@ export function Browser() {
         </aside>
 
         <div className="br-palco">
-          {abas.map((a) =>
+          {modo === 'embutido' && abas.map((a) =>
             a.inicio ? (
               <webview
                 key={a.id}
@@ -294,7 +388,8 @@ export function Browser() {
               />
             ) : null,
           )}
-          {!atual.inicio && <PaginaInicial hist={hist} irPara={irPara} perguntarIA={() => setIaAberta(true)} />}
+          {modo === 'brave' && <PainelBrave estado={brave} seps={seps} aAbrir={aAbrirBrave} abrir={(u) => void abrirBrave(u)} ativar={ativarBrave} />}
+          {modo === 'embutido' && !atual.inicio && <PaginaInicial hist={hist} irPara={irPara} perguntarIA={() => setIaAberta(true)} />}
           {verHist && (
             <div className="br-hist">
               <div className="br-hist-cab">
@@ -317,8 +412,8 @@ export function Browser() {
           <aside className="br-ia">
             <h3>Pergunta sobre esta página <span>Claude</span></h3>
             <div className="br-ctx">
-              {atual.icone ? <img src={atual.icone} alt="" className="br-ico" referrerPolicy="no-referrer" /> : <span className="br-ico br-ico-vazio" />}
-              {atual.url ? <>A ler: {atual.titulo || dominio(atual.url)}</> : 'Abre uma página para perguntar sobre ela.'}
+              {ctx.icone ? <img src={ctx.icone} alt="" className="br-ico" referrerPolicy="no-referrer" /> : <span className="br-ico br-ico-vazio" />}
+              {ctx.url ? <>A ler: {ctx.titulo || dominio(ctx.url)}{modo === 'brave' && ' (Brave)'}</> : modo === 'brave' ? 'Abre uma página no Brave Elite: a IA lê o separador que estiver à frente.' : 'Abre uma página para perguntar sobre ela.'}
             </div>
             <div className="br-msgs">
               {conversa.map((m, i) => (
@@ -328,7 +423,7 @@ export function Browser() {
             </div>
             <div className="br-chips">
               {NOME_ATALHO.map((n, i) => (
-                <button key={n} onClick={() => void perguntar(ATALHOS_IA[i]!)} disabled={aResponder || !atual.url}>{n}</button>
+                <button key={n} onClick={() => void perguntar(ATALHOS_IA[i]!)} disabled={aResponder || !ctx.url}>{n}</button>
               ))}
               {conversa.length > 0 && !aResponder && <button onClick={() => setConversa([])}>Limpar conversa</button>}
             </div>
@@ -368,6 +463,53 @@ function PaginaInicial({ hist, irPara, perguntarIA }: { hist: VisitaBrowser[]; i
           <button key={h.url} className="br-site" onClick={() => irPara(h.url)} title={h.url}>
             <div className="br-th">{h.miniatura ? <img src={h.miniatura} alt="" /> : <span>{dominio(h.url).slice(0, 1).toUpperCase()}</span>}</div>
             <div className="br-nm"><span>{h.titulo || dominio(h.url)}</span><small>{quando(h.em)}</small></div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Modo Brave Elite: as páginas abrem na janela do Brave; aqui ficam o estado e os separadores que a IA pode ler. */
+function PainelBrave({ estado, seps, aAbrir, abrir, ativar }: { estado: { instalado: boolean; aberto: boolean } | null; seps: SeparadorBrave[]; aAbrir: boolean; abrir: (url?: string) => void; ativar: (id: string) => void }) {
+  if (estado && !estado.instalado) {
+    return (
+      <div className="br-nova br-brave">
+        <h2>Brave não encontrado</h2>
+        <p className="mut">Instala o Brave (brave.com) e volta aqui. Até lá, usa o modo Embutido.</p>
+      </div>
+    )
+  }
+  if (!estado?.aberto) {
+    return (
+      <div className="br-nova br-brave">
+        <h2>Brave Elite</h2>
+        <p className="mut">O Brave verdadeiro, com um perfil só da Ecosystem. Aqui a Google deixa iniciar sessão: entra uma vez no Google, Instagram e Meta e as contas ficam ligadas.</p>
+        <button className="btn btn-ouro" disabled={aAbrir || !estado} onClick={() => abrir()}>{aAbrir ? 'A abrir…' : 'Abrir o Brave Elite'}</button>
+        <div className="br-chips centro">
+          <button disabled={aAbrir || !estado} onClick={() => abrir('https://accounts.google.com/')}>Entrar no Google</button>
+          <button disabled={aAbrir || !estado} onClick={() => abrir('https://www.instagram.com/')}>Entrar no Instagram</button>
+          <button disabled={aAbrir || !estado} onClick={() => abrir('https://business.facebook.com/')}>Entrar na Meta</button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="br-nova br-brave">
+      <h2>Brave Elite aberto</h2>
+      <p className="mut">As páginas abrem na janela do Brave. A IA, aqui ao lado, lê o separador que estiver à frente. Carrega num separador para o pôr à frente.</p>
+      <div className="br-chips centro">
+        <button onClick={() => abrir('https://accounts.google.com/')}>Contas Google</button>
+        <button onClick={() => abrir('https://www.instagram.com/')}>Instagram</button>
+        <button onClick={() => abrir('https://business.facebook.com/')}>Meta Business</button>
+      </div>
+      <h4>Separadores no Brave</h4>
+      {seps.length === 0 && <p className="mut">Sem páginas abertas.</p>}
+      <div className="br-lista-brave">
+        {seps.map((sp, i) => (
+          <button key={sp.id} className={`br-hist-l ${i === 0 ? 'on' : ''}`} onClick={() => ativar(sp.id)} title={sp.url}>
+            <span className="br-hist-t">{sp.titulo}</span>
+            <span className="mut">{dominio(sp.url)}{i === 0 ? ' · à frente, a IA lê esta' : ''}</span>
           </button>
         ))}
       </div>

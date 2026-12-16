@@ -185,6 +185,10 @@ const api: ApiAdscale = {
     parar: () => ipcRenderer.invoke('browser:parar'),
     guardarNoVault: (id) => ipcRenderer.invoke('browser:guardarNoVault', id),
     abrirFora: (u) => ipcRenderer.invoke('browser:abrirFora', u),
+    braveEstado: () => ipcRenderer.invoke('browser:braveEstado'),
+    braveAbrir: (u) => ipcRenderer.invoke('browser:braveAbrir', u),
+    braveSeparadores: () => ipcRenderer.invoke('browser:braveSeparadores'),
+    braveAtivar: (id) => ipcRenderer.invoke('browser:braveAtivar', id),
     aoEvento: (cb) => {
       const h = (_e: unknown, ev: EventoBrowser): void => cb(ev)
       ipcRenderer.on('browser:evento', h)

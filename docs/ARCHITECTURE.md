@@ -39,6 +39,7 @@ e `webviewIAPermitido` só deixa abrir essas combinações.
 | Automações > n8n | n8n | pelo servidor do Agent Floor |
 | Agência > CRM | CRM Next.js `localhost:4311` | `crm-servidor.ts` |
 | IAs > Browser | qualquer site http(s), partição `persist:browser` | `main/browser/servico.ts`: `prepararSessaoBrowser` (permissões, UA, downloads) e `endurecerPaginaBrowser` (pop-ups viram separadores, só http(s)); o `will-attach-webview` só deixa passar esta partição com http(s) ou `about:blank` |
+| IAs > Browser, modo Brave Elite | Brave verdadeiro, perfil em `userData/browser/brave-elite`, porta de depuração só em 127.0.0.1 | `main/browser/brave.ts`: abre o Brave com `--remote-debugging-port=0`, lê a porta em `DevToolsActivePort`, lista/ativa/abre separadores por `/json/*` e lê o texto de um separador com um só `Runtime.evaluate` por WebSocket (8 s). Ids só hexadecimais, URLs só http(s). Existe porque a Google bloqueia o login em browsers embutidos |
 
 ## Menu
 

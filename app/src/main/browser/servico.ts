@@ -5,8 +5,9 @@ import { join } from 'node:path'
 import type { IpcMain, Session, WebContents } from 'electron'
 import {
   cortarTextoPagina, juntarVisita, LIMITES_BROWSER, PARTICAO_BROWSER, promptPagina, SISTEMA_BROWSER, urlPermitida,
-  type EventoBrowser, type VisitaBrowser,
+  type AlvoBrowser, type EventoBrowser, type VisitaBrowser,
 } from '../../shared/browser'
+import { BRAVE_EXE as BRAVE, BraveElite } from './brave'
 import type { NovoRegistoMotor } from '../../shared/tipos'
 import type { ExecutorStream } from '../copiloto/servico'
 import { alarmeCusto } from '../motor/custo'
@@ -15,7 +16,6 @@ import { VAULT } from '../agente/ferramentas'
 
 /** Quantas visitas guardam miniatura (as do ecrã "Visitados recentemente"). */
 const COM_MINIATURA = 12
-const BRAVE = 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe'
 
 /** Histórico num ficheiro JSON: pequeno, com limite, e uma linha estragada nunca parte o Browser. */
 export class HistoricoBrowser {
@@ -88,6 +88,8 @@ export interface DepsBrowser {
   podeGastar: () => { ok: boolean; gasto: number; limite: number }
   abrirPasta: (p: string) => Promise<string>
   abrirExterno: (url: string) => Promise<void>
+  /** Brave Elite (perfil próprio); nos testes, um falso. */
+  brave?: BraveElite
 }
 
 const comLimite = <T>(p: Promise<T>, ms: number, erro: string): Promise<T> =>
@@ -110,11 +112,20 @@ const conversaValida = (v: unknown): Array<{ papel: 'eu' | 'ia'; texto: string }
 export function registarBrowser(d: DepsBrowser): void {
   const hist = new HistoricoBrowser(join(d.pasta, 'historico.json'))
   let ac: AbortController | null = null
+  const brave = d.brave ?? new BraveElite(join(d.pasta, 'brave-elite'))
   const precisa = (wcId: unknown): WebContents => {
     const wc = d.pagina(wcId)
     if (!wc) throw new Error('Separador do Browser não encontrado. Recarrega a página.')
     return wc
   }
+  /** Lê a página do alvo: um separador embutido (número) ou um separador do Brave Elite ({ brave: id }). */
+  const lerAlvo = (alvo: unknown): Promise<{ url: string; titulo: string; texto: string }> =>
+    alvo && typeof alvo === 'object' && 'brave' in alvo ? brave.lerSeparador((alvo as { brave: unknown }).brave) : lerPagina(precisa(alvo as AlvoBrowser))
+
+  d.ipcMain.handle('browser:braveEstado', async () => ({ instalado: brave.instalado(), aberto: await brave.aberto() }))
+  d.ipcMain.handle('browser:braveAbrir', (_e, url: unknown) => brave.abrir(url ?? undefined))
+  d.ipcMain.handle('browser:braveSeparadores', () => brave.separadores())
+  d.ipcMain.handle('browser:braveAtivar', (_e, id: unknown) => brave.ativar(id))
 
   d.ipcMain.handle('browser:historico', () => hist.ler())
   d.ipcMain.handle('browser:limparHistorico', () => hist.limpar())
@@ -137,8 +148,8 @@ export function registarBrowser(d: DepsBrowser): void {
     if (existsSync(BRAVE)) execFile(BRAVE, [url], { windowsHide: true }).unref()
     else await d.abrirExterno(url)
   })
-  d.ipcMain.handle('browser:guardarNoVault', async (_e, wcId: unknown) => {
-    const p = await lerPagina(precisa(wcId))
+  d.ipcMain.handle('browser:guardarNoVault', async (_e, alvo: unknown) => {
+    const p = await lerAlvo(alvo)
     if (!p.texto.trim()) throw new Error('Esta página não tem texto para guardar.')
     const agora = new Date().toISOString()
     const dir = join(VAULT, 'Browser')
@@ -152,7 +163,7 @@ export function registarBrowser(d: DepsBrowser): void {
     ac?.abort()
     return !!ac
   })
-  d.ipcMain.handle('browser:perguntar', async (_e, wcId: unknown, perg: unknown, conv: unknown) => {
+  d.ipcMain.handle('browser:perguntar', async (_e, alvo: unknown, perg: unknown, conv: unknown) => {
     const pergunta = typeof perg === 'string' ? perg.trim().slice(0, LIMITES_BROWSER.pergunta) : ''
     if (pergunta.length < 2) return { ok: false, erro: 'Escreve uma pergunta.' }
     if (ac) return { ok: false, erro: 'Ainda estou a responder à pergunta anterior.' }
@@ -162,7 +173,7 @@ export function registarBrowser(d: DepsBrowser): void {
     if (!lim.ok) return { ok: false, erro: `Limite diário de custos atingido (${lim.gasto.toFixed(2)} de ${lim.limite.toFixed(2)} USD). Muda-o em Custos.` }
     let pagina: { url: string; titulo: string; texto: string }
     try {
-      pagina = await lerPagina(precisa(wcId))
+      pagina = await lerAlvo(alvo)
     } catch (e) {
       return { ok: false, erro: e instanceof Error ? e.message : String(e) }
     }

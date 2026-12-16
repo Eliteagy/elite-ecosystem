@@ -95,3 +95,15 @@
 .br-env:disabled{opacity:.4;cursor:default}
 .br-host{height:100%;min-height:0}
 .br-host[hidden]{display:none}
+/* Brave Elite (16/12) */
+.br-modo{display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);margin-right:8px;flex-shrink:0}
+.br-modo button{border:0;background:none;color:rgba(255,255,255,.6);font-size:12px;padding:4px 10px;border-radius:999px;cursor:pointer}
+.br-modo button.on{background:#D3A874;color:#000;font-weight:500}
+.br-brave{justify-content:flex-start;gap:14px;text-align:center}
+.br-brave h2{margin:0;font-size:22px;font-weight:500}
+.br-brave>p{max-width:520px;margin:0 auto;line-height:1.5}
+.br-lista-brave{display:flex;flex-direction:column;gap:4px;width:min(560px,100%);margin:0 auto;text-align:left}
+.br-lista-brave .br-hist-l{background:#0e0e0e;border:1px solid #1d1d1d;padding:9px 12px}
+.br-lista-brave .br-hist-l.on{border-color:rgba(211,168,116,.5)}
+.br-brave h4{width:min(560px,100%);margin:18px auto 0;text-align:left}
+.br-brave>.btn{align-self:center}

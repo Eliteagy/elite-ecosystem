@@ -96,6 +96,37 @@ export const SISTEMA_BROWSER = [
   'Formato: Markdown simples (listas curtas, negrito nos pontos-chave). Sem introduções.',
 ].join('\n')
 
+/**
+ * Brave Elite (16/12): o Brave verdadeiro com um perfil só da Ecosystem, para o login da Google funcionar
+ * (a Google bloqueia browsers embutidos). A app fala com ele pela porta de depuração local (127.0.0.1).
+ */
+export interface SeparadorBrave {
+  /** Id do alvo na porta de depuração. */
+  id: string
+  url: string
+  titulo: string
+}
+
+/** Onde a IA lê: um separador do Browser embutido (id do webContents) ou um separador do Brave Elite. */
+export type AlvoBrowser = number | { brave: string }
+
+export const idBraveValido = (x: unknown): x is string => typeof x === 'string' && /^[A-F0-9]{16,64}$/i.test(x)
+
+/** Porta escrita pelo Brave no ficheiro DevToolsActivePort (primeira linha). */
+export function portaDevTools(conteudo: string): number | null {
+  const n = Number(conteudo.split(/\r?\n/)[0]?.trim())
+  return Number.isInteger(n) && n > 0 && n < 65536 ? n : null
+}
+
+/** Separadores de páginas (http/https) da lista /json/list, pela ordem do Brave (o mais recente primeiro). */
+export function separadoresBrave(lista: unknown): SeparadorBrave[] {
+  if (!Array.isArray(lista)) return []
+  return lista
+    .filter((x): x is { id: string; url: string; title?: unknown; type?: unknown } => !!x && typeof x === 'object' && (x as { type?: unknown }).type === 'page' && idBraveValido((x as { id?: unknown }).id) && urlPermitida((x as { url?: unknown }).url))
+    .map((x) => ({ id: x.id, url: x.url, titulo: (typeof x.title === 'string' && x.title ? x.title : dominio(x.url)).slice(0, LIMITES_BROWSER.titulo) }))
+    .slice(0, 50)
+}
+
 export type EventoBrowser =
   | { tipo: 'texto'; pedido: string; texto: string }
   | { tipo: 'fim'; pedido: string; texto: string; erro?: string }
@@ -108,10 +139,17 @@ export interface ApiBrowser {
     /** Regista a página que acabou de abrir (URL, título e miniatura lidos no main). */
     visitou(wcId: number): Promise<void>
     limparHistorico(): Promise<void>
-    perguntar(wcId: number, pergunta: string, conversa: Array<{ papel: 'eu' | 'ia'; texto: string }>): Promise<{ ok: boolean; pedido?: string; erro?: string }>
+    perguntar(alvo: AlvoBrowser, pergunta: string, conversa: Array<{ papel: 'eu' | 'ia'; texto: string }>): Promise<{ ok: boolean; pedido?: string; erro?: string }>
     parar(): Promise<boolean>
-    guardarNoVault(wcId: number): Promise<string>
+    guardarNoVault(alvo: AlvoBrowser): Promise<string>
     abrirFora(url: string): Promise<void>
+    /** Brave Elite: instalado e aberto (com a porta local a responder). */
+    braveEstado(): Promise<{ instalado: boolean; aberto: boolean }>
+    /** Abre o Brave Elite (ou traz para a frente) e, com URL, abre-o num separador novo. */
+    braveAbrir(url?: string): Promise<void>
+    braveSeparadores(): Promise<SeparadorBrave[]>
+    /** Põe este separador à frente no Brave. */
+    braveAtivar(id: string): Promise<void>
     aoEvento(cb: (e: EventoBrowser) => void): () => void
   }
 }

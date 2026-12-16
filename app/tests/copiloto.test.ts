@@ -144,6 +144,14 @@ describe('config do claude -p', () => {
     expect(permitidas.filter((p) => !p.startsWith(`mcp__${SERVIDOR_MCP}__`)).sort()).toEqual(['WebFetch', 'WebSearch'])
     expect(a.join(' ')).not.toMatch(/api[-_]?key/i)
   })
+  it('com Obscura: entra o servidor e so as ferramentas de leitura do browser', () => {
+    const ob = { command: 'C:/x/obscura.exe', args: ['mcp'], env: {} }
+    expect(Object.keys(configMcp('n', 's', 'u', 't', ob).mcpServers).sort()).toEqual([SERVIDOR_MCP, 'obscura'].sort())
+    const perm = argsCopiloto('mcp.json', 'sp', 'sonnet', true)
+    const lista = perm[perm.indexOf('--allowedTools') + 1]!.split(',')
+    expect(lista).toContain('mcp__obscura__browser_navigate')
+    expect(lista.filter((p) => /browser_(fill|type|evaluate|set_cookie|get_cookies|storage_state)/.test(p))).toEqual([])
+  })
 })
 
 describe('leitor do stream-json', () => {

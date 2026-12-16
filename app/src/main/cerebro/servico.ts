@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { IpcMain } from 'electron'
 import type { ConfigCerebro, EstadoCerebroUI, MapaCerebro, MensagemCerebro, OrigemCerebro } from '../../shared/cerebro'
+import { SERVIDORES, type ServidorMcp } from '../agente/ferramentas'
 import { lerMapa } from './mapa'
 import { apagarInstinto, blocoMemoria, contarUso, gravarEstado, juntarInstinto, lerEstado, limitarTeto, registarMensagem, sessaoDoDia, usoHoje, type EstadoCerebro } from './memoria'
 import { argsCerebro, correrReal, lerResposta, MAX_PERGUNTA, separarMemorias, sistemaCerebro, type CorrerProcesso } from './motor'
@@ -26,6 +27,8 @@ export interface OpcoesCerebro {
   ponte: PonteWhatsapp
   agora?: () => number
   intervaloWhatsappMs?: number
+  /** Browser Obscura para ler a web (por defeito o instalado; null = sem Obscura). */
+  obscura?: ServidorMcp | null
 }
 
 export interface Cerebro {
@@ -47,9 +50,15 @@ export function criarCerebro(o: OpcoesCerebro): Cerebro {
   const trabalho = join(o.pasta, 'trabalho')
   const ficheiroMcp = join(o.pasta, 'mcp.json')
   mkdirSync(trabalho, { recursive: true })
+  const obscura = o.obscura === undefined ? SERVIDORES.obscura() : o.obscura
   writeFileSync(
     ficheiroMcp,
-    JSON.stringify({ mcpServers: { 'elite-ecosystem': { command: 'node', args: [join(o.pastaApp, 'node_modules', 'tsx', 'dist', 'cli.mjs'), join(o.pastaApp, 'mcp', 'server.ts')] } } }),
+    JSON.stringify({
+      mcpServers: {
+        'elite-ecosystem': { command: 'node', args: [join(o.pastaApp, 'node_modules', 'tsx', 'dist', 'cli.mjs'), join(o.pastaApp, 'mcp', 'server.ts')] },
+        ...(obscura ? { obscura } : {}),
+      },
+    }),
   )
   const agora = o.agora ?? Date.now
   const correr = o.correr ?? correrReal
@@ -86,7 +95,7 @@ export function criarCerebro(o: OpcoesCerebro): Cerebro {
     contarUso(e, t0)
     let sessao = sessaoDoDia(e, t0)
     const pedido = (s: string | null): string[] =>
-      argsCerebro({ ficheiroMcp, sistema: sistemaCerebro(blocoMemoria(e), new Date(t0), origem), modelo: e.config.modelo, sessao: s, pastasLeitura: o.pastasLeitura })
+      argsCerebro({ ficheiroMcp, sistema: sistemaCerebro(blocoMemoria(e), new Date(t0), origem, !!obscura), modelo: e.config.modelo, sessao: s, pastasLeitura: o.pastasLeitura, obscura: !!obscura })
     let r = await correr(bin, pedido(sessao), { cwd: trabalho, input: texto, timeoutMs: TIMEOUT_MS })
     let lido = lerResposta(r.stdout, r.stderr)
     // A sessão do dia pode ter sido apagada pelo Claude Code: recomeça sem ela, uma vez.

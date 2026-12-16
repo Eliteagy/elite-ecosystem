@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import type { Cartao, ContextoCopiloto, EventoCopiloto, MensagemCopiloto, ModoCopiloto } from '../../shared/copiloto'
 import { ehModo } from '../../shared/copiloto'
 import type { NovoRegistoMotor } from '../../shared/tipos'
+import { SERVIDORES, type ServidorMcp } from '../agente/ferramentas'
 import { classificarErroTexto } from '../motor/claude'
 import { alarmeCusto } from '../motor/custo'
 import type { Resolver } from '../motor/resolver'
@@ -66,6 +67,8 @@ export interface DepsServico {
   executor: ExecutorStream
   pasta: string
   scriptMcp: string
+  /** Browser Obscura para ler a web (por defeito o instalado; null = sem Obscura). */
+  obscura?: ServidorMcp | null
   node: string
   emitir: (e: EventoCopiloto) => void
   /** O contexto do pedido em curso; o nucleo le-o daqui. */
@@ -153,7 +156,8 @@ export class ServicoCopiloto {
       const ponte = await this.garantirPonte()
       mkdirSync(this.d.pasta, { recursive: true })
       const mcp = join(this.d.pasta, 'mcp.json')
-      writeFileSync(mcp, JSON.stringify(configMcp(this.d.node, this.d.scriptMcp, ponte.url, ponte.token)))
+      const obscura = this.d.obscura === undefined ? SERVIDORES.obscura() : this.d.obscura
+      writeFileSync(mcp, JSON.stringify(configMcp(this.d.node, this.d.scriptMcp, ponte.url, ponte.token, obscura)))
       const leitor = new LeitorStream()
       const tratar = (evs: ReturnType<LeitorStream['push']>): void => {
         for (const e of evs) {
@@ -168,7 +172,7 @@ export class ServicoCopiloto {
           }
         }
       }
-      const r = await this.d.executor(bin, argsCopiloto(mcp, systemPromptCopiloto(this.modo())), {
+      const r = await this.d.executor(bin, argsCopiloto(mcp, systemPromptCopiloto(this.modo(), !!obscura), undefined, !!obscura), {
         cwd: this.d.pasta,
         input: promptComContexto(ctx, texto, this.d.fichaTexto?.(ctx.espacoId)),
         signal: ac.signal,

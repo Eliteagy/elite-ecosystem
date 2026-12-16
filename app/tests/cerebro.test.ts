@@ -69,6 +69,15 @@ describe('cérebro: motor', () => {
     expect(a[a.indexOf('--settings') + 1]).toContain('disableAllHooks')
     expect(a.slice(a.indexOf('--resume'), a.indexOf('--resume') + 2)).toEqual(['--resume', 'abc'])
     expect(MCP_PERMITIDAS.join(',')).not.toContain('inbox_responder')
+    expect(a[a.indexOf('--allowedTools') + 1]).not.toContain('obscura')
+  })
+
+  it('com Obscura: só as ferramentas de leitura do browser, nunca preencher formulários nem cookies', () => {
+    const a = argsCerebro({ ficheiroMcp: 'm.json', sistema: 's', modelo: 'sonnet', sessao: null, pastasLeitura: [], obscura: true })
+    const perm = a[a.indexOf('--allowedTools') + 1] ?? ''
+    expect(perm).toContain('mcp__obscura__browser_navigate')
+    expect(perm).toContain('mcp__obscura__browser_markdown')
+    expect(perm).not.toMatch(/browser_(fill|type|evaluate|set_cookie|get_cookies|set_storage_state|storage_state)/)
   })
 
   it('lê a resposta, a sessão e os erros sem inventar texto', () => {
@@ -237,5 +246,13 @@ describe('Cérebro 3D — paleta da cor da página', () => {
     const l = (hex: string): number => { const o = { h: 0, s: 0, l: 0 }; new THREE.Color(hex).getHSL(o); return o.l }
     expect(l(paletaDe('10, 10, 20').meio)).toBeGreaterThanOrEqual(0.49)
     expect(paletaDe('lixo').meio).toBe(paletaDe('#ff7a1a').meio)
+  })
+})
+
+describe('obscura: versão', () => {
+  it('usa a versão mais recente que existe e cai para a anterior', async () => {
+    const { escolherObscura } = await import('../src/main/agente/ferramentas')
+    expect(escolherObscura('C:/o', () => true)).toMatch(/v0\.2\.9[\\/]obscura\.exe$/)
+    expect(escolherObscura('C:/o', (p) => p.includes('v0.2.8'))).toMatch(/v0\.2\.8[\\/]obscura\.exe$/)
   })
 })

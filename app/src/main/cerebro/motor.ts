@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import type { ModeloCerebro } from '../../shared/cerebro'
 import { classificarErroTexto } from '../motor/claude'
+import { nomesMcp, OBSCURA_LEITURA } from '../agente/ferramentas'
 
 /**
  * Motor do Cérebro: `claude -p` com a subscrição Max. Carrega as skills do utilizador
@@ -20,6 +21,8 @@ export interface PedidoCerebro {
   modelo: ModeloCerebro
   sessao: string | null
   pastasLeitura: string[]
+  /** Obscura instalado: o Cérebro lê páginas com ele (só ferramentas de leitura). */
+  obscura?: boolean
 }
 
 export function argsCerebro(p: PedidoCerebro): string[] {
@@ -31,7 +34,7 @@ export function argsCerebro(p: PedidoCerebro): string[] {
     '--setting-sources', 'user',
     '--settings', JSON.stringify({ disableAllHooks: true }),
     '--tools', NATIVAS.join(','),
-    '--allowedTools', [...NATIVAS, ...MCP_PERMITIDAS].join(','),
+    '--allowedTools', [...NATIVAS, ...MCP_PERMITIDAS, ...(p.obscura ? nomesMcp('obscura', OBSCURA_LEITURA) : [])].join(','),
     '--max-turns', '15',
     '--model', p.modelo,
     '--append-system-prompt', p.sistema,
@@ -84,12 +87,15 @@ export function separarMemorias(texto: string): { resposta: string; memorias: st
   return { resposta: linhas.join('\n').trim(), memorias }
 }
 
-export function sistemaCerebro(memoria: string, agora: Date, origem: 'app' | 'whatsapp'): string {
+export function sistemaCerebro(memoria: string, agora: Date, origem: 'app' | 'whatsapp', obscura = false): string {
   return [
     'És o Cérebro da Elite Agency: o assistente pessoal do Gui (dono da agência de marketing para consultores imobiliários em Portugal).',
     `Agora: ${agora.toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' })}. A mensagem chegou pela ${origem === 'whatsapp' ? 'conversa do WhatsApp (responde curto, sem tabelas nem markdown pesado)' : 'app Elite Ecosystem'}.`,
     'Responde em português de Portugal, direto, sem rodeios.',
     'Tens as skills instaladas e o MCP elite-ecosystem: CRM (só leitura), Inbox (só leitura), downloads de vídeos. Usa-os em vez de adivinhar.',
+    ...(obscura
+      ? ['Para a web: procura com WebSearch e lê as páginas com o browser Obscura (mcp__obscura__browser_navigate e depois browser_markdown ou browser_snapshot), sobretudo sites com JavaScript, redes sociais e a Biblioteca de Anúncios da Meta. Nunca faças login nem preenchas formulários.']
+      : []),
     'Não podes enviar mensagens a clientes, apagar nem alterar ficheiros. Se o Gui pedir, explica que tem de o fazer na Ecosystem.',
     'Nunca escrevas passwords, chaves ou tokens.',
     'Quando aprenderes algo que vale a pena lembrar noutros dias (preferência, decisão, facto do negócio), acrescenta no fim uma linha por facto: "MEMÓRIA: <facto curto>". No máximo 3. Nada de segredos nem dados de clientes sensíveis.',

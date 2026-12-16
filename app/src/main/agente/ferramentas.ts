@@ -15,8 +15,16 @@ export interface ServidorMcp {
   env: Record<string, string>
 }
 
-/** Obscura: browser headless para agentes (v0.2.8, zip oficial com sha256 verificado). Bloqueia IPs privados por defeito. */
-export const OBSCURA_EXE = process.env.OBSCURA_EXE ?? join(RECURSOS, 'AI Tools', 'obscura', 'v0.2.8', 'obscura.exe')
+/**
+ * Obscura: browser headless para agentes (zips oficiais com sha256 verificado). Bloqueia IPs privados por defeito.
+ * Usa a versão mais recente instalada; as antigas ficam como reserva.
+ */
+export const OBSCURA_VERSOES = ['v0.2.9', 'v0.2.8']
+export function escolherObscura(pasta: string, existe: (p: string) => boolean = existsSync): string {
+  const exes = OBSCURA_VERSOES.map((v) => join(pasta, v, 'obscura.exe'))
+  return exes.find(existe) ?? exes[0]!
+}
+export const OBSCURA_EXE = process.env.OBSCURA_EXE ?? escolherObscura(join(RECURSOS, 'AI Tools', 'obscura'))
 
 /** REA (rea-agents, npm global) com Ghidra e JDK 21 em ~/tools. */
 const REA_SCRIPT = process.env.REA_SCRIPT ?? join(process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), 'npm', 'node_modules', 'rea-agents', 'scripts', 'rea.mjs')

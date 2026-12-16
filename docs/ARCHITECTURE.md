@@ -38,6 +38,7 @@ e `webviewIAPermitido` só deixa abrir essas combinações.
 | (fora do menu desde 16/12) WhatsApp Pro | WA-AKG | pelo servidor do Agent Floor; ecrã `iaWhatsapp` fica no código para se poder repor |
 | Automações > n8n | n8n | pelo servidor do Agent Floor |
 | Agência > CRM | CRM Next.js `localhost:4311` | `crm-servidor.ts` |
+| IAs > Browser | qualquer site http(s), partição `persist:browser` | `main/browser/servico.ts`: `prepararSessaoBrowser` (permissões, UA, downloads) e `endurecerPaginaBrowser` (pop-ups viram separadores, só http(s)); o `will-attach-webview` só deixa passar esta partição com http(s) ou `about:blank` |
 
 ## Menu
 

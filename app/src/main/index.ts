@@ -51,6 +51,8 @@ import { importarDoAgentFloor } from './whatsapp/estado'
 import { registarSkills } from './elite/skills'
 import { dataUriDe, registarConteudo } from './conteudo/servico'
 import { registarPesquisa } from './pesquisa/servico'
+import { endurecerPaginaBrowser, PARTICAO_BROWSER, prepararSessaoBrowser, registarBrowser } from './browser/servico'
+import { urlPermitida } from '../shared/browser'
 import { registarReverse, RepoReverse } from './reverse/servico'
 import { registarStoryboard } from './storyboard/servico'
 import { registarEstudo } from './estudo/servico'
@@ -130,6 +132,11 @@ function endurecerSpy(win: BrowserWindow): void {
     prefs.webSecurity = true
     // Spy: só https na partição dele. Área IA: WhatsApp Pro e Automações, cada um só na sua origem loopback.
     if (webviewIAPermitido(params.partition, params.src)) return
+    // Browser: sessão própria, só http(s) ou a página em branco do separador novo.
+    if (params.partition === PARTICAO_BROWSER) {
+      if (!(urlPermitida(params.src) || params.src === 'about:blank')) e.preventDefault()
+      return
+    }
     if (params.partition !== PARTICAO_SPY || !/^https:\/\//i.test(params.src ?? '')) e.preventDefault()
   })
   win.webContents.on('did-attach-webview', (_e, wc) => {
@@ -146,6 +153,10 @@ function endurecerSpy(win: BrowserWindow): void {
       wc.on('will-navigate', (ev, url) => {
         if (!url.startsWith(`${origemIA}/`)) ev.preventDefault()
       })
+      return
+    }
+    if (wc.session === session.fromPartition(PARTICAO_BROWSER)) {
+      endurecerPaginaBrowser(wc, (ev) => win.webContents.send('browser:evento', ev))
       return
     }
     // zoom 70%: a Biblioteca ve uma janela mais larga (layout de computador, cabecalho curto) e o anuncio inteiro cabe na vista para a captura
@@ -673,7 +684,8 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     pastaApp: app.getAppPath(),
     pastasLeitura: [pastaProjetos, join(app.getPath('home'), 'Obsidian', 'Agencia')],
     emitir: () => janela?.webContents.send('cerebro:evento', { tipo: 'estado' }),
-    ficheiroMapa: join(pastaProjetos, 'Elite Agency', 'Apps', 'Apollo Super IA', 'memoria', 'cerebro.json'),
+    // Elite (Apollo) desinstalada a 16/12/2026: o mapa vive agora em app/scripts/cerebro (gerar com gerar_cerebro.py).
+    ficheiroMapa: join(pastaProjetos, 'adscaleai', 'app', 'scripts', 'cerebro', 'cerebro.json'),
     ponte: criarPonteWhatsapp(whatsapp),
   })
   registarCerebro(ipcMain, cerebroIA)
@@ -699,6 +711,23 @@ ${lerOpc(raiz, 'VALIDACAO.md') || '(not found)'}`,
     registarMotor: (r) => void repo.registarMotor(r),
     podeGastar,
     abrirPasta: (p) => shell.openPath(p),
+  })
+  prepararSessaoBrowser(session.fromPartition(PARTICAO_BROWSER), app.getPath('downloads'))
+  registarBrowser({
+    ipcMain,
+    pagina: (wcId) => {
+      const wc = typeof wcId === 'number' && Number.isInteger(wcId) ? webContents.fromId(wcId) : undefined
+      // só as páginas do Browser (a partição dele) se leem ou capturam
+      return wc && !wc.isDestroyed() && wc.session === session.fromPartition(PARTICAO_BROWSER) ? wc : null
+    },
+    pasta: join(dados, 'browser'),
+    claudeBin,
+    executor: executorReal,
+    emitir: (e) => janela?.webContents.send('browser:evento', e),
+    registarMotor: (r) => void repo.registarMotor(r),
+    podeGastar,
+    abrirPasta: (p) => shell.openPath(p),
+    abrirExterno: (u) => shell.openExternal(u),
   })
   const reverse = registarReverse({
     ipcMain,

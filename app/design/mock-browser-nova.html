@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><title>Mock — Browser</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;background:#000;color:#e8e8e8;font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+.tela{width:1440px;height:900px;display:flex;padding:10px;gap:10px}
+/* menu da app (igual às outras telas) */
+.side{width:226px;background:#050505;border:1px solid #1f1f1f;border-radius:16px;padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex:none}
+.logo{font-weight:600;padding:6px 8px 12px}
+.esp{border:1px solid #262626;border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.esp b{background:#fff;color:#000;border-radius:5px;width:18px;height:18px;display:grid;place-items:center;font-size:11px}
+.mi{padding:7px 10px;border-radius:9px;color:#cfcfcf}
+.mi.on{background:#1a1a1a}
+.sub{padding:6px 10px 6px 26px;border-radius:9px;color:#bdbdbd}
+.sub.on{background:#4a3a26;border:1px solid #8a6c45;color:#fff}
+main{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+/* ref 30: separadores em pílula */
+.abas{height:44px;display:flex;align-items:center;gap:6px;background:#0a0a0a;border:1px solid #1d1d1d;border-radius:14px;padding:0 6px}
+.aba{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;color:#9a9a9a;font-size:12.5px;max-width:200px;white-space:nowrap;overflow:hidden}
+.aba i{width:16px;height:16px;border-radius:5px;flex:none}
+.aba.on{background:#1a1a1a;color:#fff;box-shadow:inset 0 0 0 1px #2a2a2a}
+.aba.on::after{content:"";width:6px;height:6px;border-radius:50%;background:#3ccf7a;margin-left:2px}
+.aba .x{color:#666;margin-left:4px}
+.mais{width:32px;height:32px;border-radius:999px;display:grid;place-items:center;color:#9a9a9a;border:1px dashed #2a2a2a}
+/* barra de endereço */
+.nav{height:42px;display:flex;align-items:center;gap:6px}
+.ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#bdbdbd;background:#0b0b0b;border:1px solid #1d1d1d;font-size:14px}
+.url{flex:1;height:34px;border-radius:999px;background:#0b0b0b;border:1px solid #262626;display:flex;align-items:center;gap:8px;padding:0 14px;color:#d8d8d8;font-size:12.5px}
+.url .cad{color:#3ccf7a}
+.url .dom{color:#fff}.url .rest{color:#777}
+.btn{white-space:nowrap;border:1px solid #2a2a2a;background:#111;border-radius:10px;padding:7px 12px;color:#e8e8e8;font-size:12.5px;height:34px;display:flex;align-items:center;gap:6px}
+.btn.ouro{background:#D3A874;border-color:#D3A874;color:#111;font-weight:600}
+.corpo{flex:1;display:flex;gap:8px;min-height:0}
+/* ref 24: carril que encolhe (favoritos + histórico) */
+.carril{width:52px;background:#0a0a0a;border:1px solid #1d1d1d;border-radius:14px;display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:8px}
+.carril .f{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.carril .sep{width:22px;height:1px;background:#222;margin:4px 0}
+.carril .h{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#8a8a8a;border:1px solid #1d1d1d}
+/* a página (webview) */
+.pag{flex:1;background:#fff;border-radius:14px;overflow:hidden;position:relative;border:1px solid #1d1d1d;color:#1c1e21}
+.pag .topo{height:56px;border-bottom:1px solid #e4e6eb;display:flex;align-items:center;padding:0 22px;gap:14px}
+.pag .topo b{font-size:17px}
+.pag .filtros{display:flex;gap:8px;padding:14px 22px}
+.pag .filtros span{border:1px solid #ccd0d5;border-radius:6px;padding:6px 12px;font-size:12.5px}
+.pag .grelha{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:4px 22px}
+.anu{border:1px solid #e4e6eb;border-radius:10px;overflow:hidden}
+.anu .cab{padding:10px 12px;font-size:12px;display:flex;gap:8px;align-items:center}
+.anu .cab i{width:26px;height:26px;border-radius:50%;background:#d8dadf}
+.anu .img{height:190px}
+.anu .txt{padding:10px 12px;font-size:12px;color:#444}
+.anu .txt div{height:8px;background:#e9ebee;border-radius:4px;margin-bottom:6px}
+/* ref 15: painel da IA, vidro escuro (dourado em vez de roxo) */
+.ia{width:360px;border-radius:14px;border:1px solid #2a2418;background:radial-gradient(120% 60% at 80% 0%,rgba(211,168,116,.16),transparent 60%),radial-gradient(90% 50% at 0% 100%,rgba(211,168,116,.08),transparent 60%),#0b0a08;display:flex;flex-direction:column;padding:14px;gap:10px}
+.ia h3{font-size:12px;font-weight:600;color:#9a9a9a;text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between}
+.ia h3 span{color:#D3A874;text-transform:none;letter-spacing:0;font-weight:500}
+.ctx{border:1px solid #2a2418;background:rgba(255,255,255,.03);border-radius:10px;padding:8px 10px;font-size:12px;color:#bdbdbd;display:flex;gap:8px;align-items:center}
+.ctx i{width:14px;height:14px;border-radius:4px;background:#1877f2}
+.msg{border-radius:12px;padding:10px 12px;font-size:12.8px;line-height:1.5}
+.msg.eu{align-self:flex-end;background:#1a1a1a;border:1px solid #262626;max-width:85%}
+.msg.ela{background:rgba(255,255,255,.035);border:1px solid #2a2418;color:#e2e2e2}
+.msg.ela b{color:#fff}
+.msg.ela ol{padding-left:18px;margin-top:6px}
+.msg.ela li{margin-bottom:5px}
+.fontes{display:flex;gap:6px;flex-wrap:wrap}
+.fontes span{font-size:11.5px;border:1px solid #2a2418;border-radius:999px;padding:3px 9px;color:#D3A874}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.chips span{font-size:11.5px;border:1px solid #262626;border-radius:999px;padding:5px 10px;color:#bdbdbd;background:#0b0b0b}
+.perg{border:1px solid #3a3020;background:#080706;border-radius:12px;padding:10px 12px;color:#777;display:flex;justify-content:space-between;align-items:center}
+.perg b{background:#D3A874;color:#111;border-radius:8px;width:28px;height:28px;display:grid;place-items:center}
+/* ref 12: página nova com grelha de sites */
+.nova{flex:1;border-radius:14px;border:1px solid #1d1d1d;background:radial-gradient(60% 40% at 50% 0%,rgba(211,168,116,.10),transparent 70%),#050505;padding:40px 60px;display:flex;flex-direction:column;gap:22px}
+.nova .busca{margin:20px auto 0;width:640px;height:48px;border-radius:999px;border:1px solid #2a2a2a;background:#0b0b0b;display:flex;align-items:center;padding:0 20px;color:#777;gap:10px;font-size:14px}
+.nova h4{font-size:12px;font-weight:600;color:#9a9a9a;text-transform:uppercase;letter-spacing:.06em}
+.sites{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.site{border:1px solid #1d1d1d;border-radius:12px;overflow:hidden;background:#0b0b0b}
+.site .th{height:120px}
+.site .nm{padding:9px 12px;display:flex;gap:8px;align-items:center;font-size:12.5px}
+.site .nm i{width:16px;height:16px;border-radius:5px}
+.site .nm small{color:#777;margin-left:auto}
+.lado{display:flex;gap:10px}
+.lab{position:absolute;top:14px;right:14px;background:#D3A874;color:#111;font-weight:700;border-radius:8px;padding:4px 10px;font-size:13px;z-index:5}
+</style></head><body>
+<div class="tela" id="A">
+  <aside class="side">
+    <div class="logo">Elite Ecosystem</div>
+    <div class="esp"><b>E</b>Elite Agency</div>
+    <div class="mi">Conteúdo</div><div class="mi">Engenharia reversa</div><div class="mi">Agência</div><div class="mi">Anúncios</div>
+    <div class="mi on">IAs</div>
+    <div class="sub">Cérebro</div><div class="sub on">Browser</div><div class="sub">Comando</div><div class="sub">3 IAs</div><div class="sub">Guia</div><div class="sub">Fluxo IA</div><div class="sub">Skills</div><div class="sub">Prédio</div>
+    <div class="mi">Automações</div><div class="mi" style="margin-top:auto">Conta</div>
+  </aside>
+  <main>
+    <div class="abas">
+      <div class="aba"><i style="background:#1877f2"></i>Biblioteca de Anúncios<span class="x">×</span></div>
+      <div class="aba"><i style="background:linear-gradient(45deg,#f9a43a,#d6249f,#5b4fe9)"></i>Instagram · Reels<span class="x">×</span></div>
+      <div class="aba"><i style="background:#ff0033"></i>YouTube<span class="x">×</span></div>
+      <div class="aba"><i style="background:#D3A874"></i>eliteagency.digital<span class="x">×</span></div>
+      <div class="aba on"><i style="background:#333"></i>Novo separador<span class="x">×</span></div><div class="mais">+</div>
+      <div style="flex:1"></div>
+      <div class="aba" style="color:#777">4 separadores</div>
+    </div>
+    <div class="nav">
+      <div class="ic">←</div><div class="ic">→</div><div class="ic">↻</div>
+      <div class="url"><span class="rest">Pesquisa ou escreve um endereço</span></div><div class="btn">Guardar no vault</div><div class="btn">Abrir no Brave</div><div class="btn ouro">✦ IA</div>
+    </div>
+    <div class="corpo"><div class="carril"><div class="f" style="background:#1877f2">f</div><div class="f" style="background:linear-gradient(45deg,#f9a43a,#d6249f,#5b4fe9)">ig</div><div class="f" style="background:#ff0033">▶</div><div class="f" style="background:#111;border:1px solid #333">tt</div><div class="f" style="background:#D3A874;color:#111">E</div><div class="sep"></div><div class="h">🕘</div><div class="h">⬇</div><div class="h" style="margin-top:auto">»</div></div>
+<div class="nova"><div class="busca">⌕ Pesquisa no Google ou escreve um endereço</div><div class="lado"><span class="chips" style="margin:0 auto"><span>✦ Pergunta à IA em vez de pesquisar</span><span>Abrir a última sessão (4 separadores)</span></span></div>
+<h4>Visitados recentemente</h4><div class="sites"><div class="site"><div class="th" style="background:linear-gradient(135deg,#1b2a44,#0d1522)"></div><div class="nm"><i style="background:#1877f2"></i>Biblioteca de Anúncios<small>há 5 min</small></div></div><div class="site"><div class="th" style="background:linear-gradient(135deg,#3a1a2e,#1a0f1c)"></div><div class="nm"><i style="background:linear-gradient(45deg,#f9a43a,#d6249f,#5b4fe9)"></i>Instagram<small>há 1 h</small></div></div><div class="site"><div class="th" style="background:linear-gradient(135deg,#3a1414,#160909)"></div><div class="nm"><i style="background:#ff0033"></i>YouTube Studio<small>ontem</small></div></div><div class="site"><div class="th" style="background:linear-gradient(135deg,#3a2f20,#14110c)"></div><div class="nm"><i style="background:#D3A874"></i>eliteagency.digital<small>ontem</small></div></div><div class="site"><div class="th" style="background:linear-gradient(135deg,#132a3f,#0a1520)"></div><div class="nm"><i style="background:#0a66c2"></i>LinkedIn<small>2 dias</small></div></div><div class="site"><div class="th" style="background:linear-gradient(135deg,#1f1f1f,#0a0a0a)"></div><div class="nm"><i style="background:#111"></i>TikTok Creative<small>3 dias</small></div></div><div class="site"><div class="th" style="background:linear-gradient(135deg,#16301e,#0a150d)"></div><div class="nm"><i style="background:#34a853"></i>Google Trends<small>3 dias</small></div></div><div class="site"><div class="th" style="background:linear-gradient(135deg,#251f3d,#100d1b)"></div><div class="nm"><i style="background:#6e56cf"></i>Calendly<small>4 dias</small></div></div></div></div></div>
+</main>
+</div>
+</body></html>

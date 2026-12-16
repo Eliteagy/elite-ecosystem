@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ApiAdscale, EventoOperario } from '../shared/tipos'
 import type { EventoCopiloto } from '../shared/copiloto'
 import type { EventoPesquisa, EventoReverse } from '../shared/pesquisa'
+import type { EventoBrowser } from '../shared/browser'
 import type { EventoEmails } from '../shared/emails'
 import type { EventoChamadas } from '../shared/chamadas'
 import type { EventoReunioes } from '../shared/reunioes'
@@ -175,6 +176,22 @@ const api: ApiAdscale = {
     exportar: (id) => ipcRenderer.invoke('carrosseis:exportar', id),
     abrirPasta: (id) => ipcRenderer.invoke('carrosseis:abrirPasta', id),
     apagar: (id) => ipcRenderer.invoke('carrosseis:apagar', id),
+  },
+  browser: {
+    historico: () => ipcRenderer.invoke('browser:historico'),
+    visitou: (id) => ipcRenderer.invoke('browser:visitou', id),
+    limparHistorico: () => ipcRenderer.invoke('browser:limparHistorico'),
+    perguntar: (id, p, c) => ipcRenderer.invoke('browser:perguntar', id, p, c),
+    parar: () => ipcRenderer.invoke('browser:parar'),
+    guardarNoVault: (id) => ipcRenderer.invoke('browser:guardarNoVault', id),
+    abrirFora: (u) => ipcRenderer.invoke('browser:abrirFora', u),
+    aoEvento: (cb) => {
+      const h = (_e: unknown, ev: EventoBrowser): void => cb(ev)
+      ipcRenderer.on('browser:evento', h)
+      return () => {
+        ipcRenderer.removeListener('browser:evento', h)
+      }
+    },
   },
   pesquisa: {
     conversas: () => ipcRenderer.invoke('pesquisa:conversas'),

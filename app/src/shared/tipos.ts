@@ -5,6 +5,7 @@ import type { ApiCerebro } from './cerebro'
 import type { Ficha } from './ficha'
 import type { ApiConteudo } from './conteudo'
 import type { ApiPesquisa } from './pesquisa'
+import type { ApiBrowser } from './browser'
 import type { ApiEmails } from './emails'
 import type { ApiChamadas } from './chamadas'
 import type { ApiReunioes } from './reunioes'
@@ -284,7 +285,7 @@ export interface AnexoRec {
   caminho?: string
 }
 
-export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiEmails, ApiChamadas, ApiReunioes, ApiAutomacoes, ApiCofre, ApiPublicar, ApiDescarregar, ApiNotion, ApiStoryboard, ApiEstudo, ApiWhatsapp {
+export interface ApiAdscale extends ApiConteudo, ApiPesquisa, ApiBrowser, ApiEmails, ApiChamadas, ApiReunioes, ApiAutomacoes, ApiCofre, ApiPublicar, ApiDescarregar, ApiNotion, ApiStoryboard, ApiEstudo, ApiWhatsapp {
   /** Área IA: Comando, 4 IAs, Guia e agentes ativos do Agent Floor (via main). */
   ia: ApiIA
   skills: ApiSkills

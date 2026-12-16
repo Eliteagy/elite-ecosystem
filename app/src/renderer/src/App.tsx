@@ -21,6 +21,7 @@ import { Hooks } from './Hooks'
 import { Estrategias } from './Estrategias'
 import { Carrosseis } from './Carrosseis'
 import { Pesquisa } from './Pesquisa'
+import { Browser } from './Browser'
 import { EngenhariaReversa } from './EngenhariaReversa'
 import { BibliotecaReverse } from './BibliotecaReverse'
 import { Estudo } from './Estudo'
@@ -44,7 +45,7 @@ import { Chamadas } from './Chamadas'
 import { Reunioes } from './Reunioes'
 import type { Tendencia } from '../../shared/elite'
 
-type Tela = 'review' | 'campaigns' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'hooks' | 'strategies' | 'carousels' | 'research' | 'reverse' | 'reverseLib' | 'storyboard' | 'study' | 'emails' | 'crm' | 'agents' | 'clientContent' | 'publish' | 'igAuto' | 'vault' | 'download' | 'week' | 'iaComando' | 'iaTres' | 'iaGuia' | 'iaFluxo' | 'iaWhatsapp' | 'iaAutomacoes' | 'iaRotinas' | 'iaPredio' | 'iaSkills' | 'inbox' | 'iaCerebro' | 'calls' | 'meetings'
+type Tela = 'review' | 'campaigns' | 'ads' | 'performance' | 'create' | 'scripts' | 'templates' | 'winners' | 'spy' | 'brand' | 'costs' | 'links' | 'settings' | 'trends' | 'viral' | 'hooks' | 'strategies' | 'carousels' | 'research' | 'reverse' | 'reverseLib' | 'storyboard' | 'study' | 'emails' | 'crm' | 'agents' | 'clientContent' | 'publish' | 'igAuto' | 'vault' | 'download' | 'week' | 'iaComando' | 'iaTres' | 'iaGuia' | 'iaFluxo' | 'iaWhatsapp' | 'iaAutomacoes' | 'iaRotinas' | 'iaPredio' | 'iaSkills' | 'inbox' | 'iaCerebro' | 'calls' | 'meetings' | 'browser'
 type EspacoComMarcas = Espaco & { marcas: Marca[] }
 
 const LOGOS: Record<string, string> = { 'Elite Agency': golfista }
@@ -53,12 +54,12 @@ const ICO: Record<string, ReactNode> = {
   review: <ClipboardCheck />, campaigns: <Megaphone />, ads: <LayoutGrid />, performance: <ChartColumn />, create: <Plus />, scripts: <FileText />,
   templates: <PanelsTopLeft />, winners: <Trophy />, spy: <Search />, brand: <Clock />, costs: <Wallet />, links: <Link2 />, settings: <SettingsIcon />,
   trends: <Flame />, viral: <PenLine />, hooks: <Zap />, strategies: <CalendarDays />, carousels: <GalleryHorizontal />, research: <Globe />, reverse: <ScanSearch />, reverseLib: <Library />, storyboard: <Film />, study: <GraduationCap />, emails: <MailCheck />, crm: <Users />, agents: <Bot />, clientContent: <Clapperboard />, publish: <Upload />, igAuto: <Workflow />, vault: <KeyRound />, download: <DownloadIco />, week: <ListChecks />,
-  iaComando: <Bot />, iaTres: <Columns3 />, iaGuia: <Compass />, iaFluxo: <MessageCircle />, iaWhatsapp: <MessageCircle />, iaAutomacoes: <Zap />, iaRotinas: <Clock />, iaPredio: <Box />, inbox: <Inbox2 />, calls: <PhoneCall />, meetings: <Video />, iaSkills: <Puzzle />, iaCerebro: <Brain />,
+  iaComando: <Bot />, iaTres: <Columns3 />, iaGuia: <Compass />, iaFluxo: <MessageCircle />, iaWhatsapp: <MessageCircle />, iaAutomacoes: <Zap />, iaRotinas: <Clock />, iaPredio: <Box />, inbox: <Inbox2 />, calls: <PhoneCall />, meetings: <Video />, iaSkills: <Puzzle />, iaCerebro: <Brain />, browser: <Globe />,
 }
 const NAME_KEY: Record<Tela, string> = {
   review: 'nav.review', campaigns: 'nav.campaigns', ads: 'nav.ads', performance: 'nav.performance', create: 'nav.create', scripts: 'nav.scripts', templates: 'nav.templates', winners: 'nav.winners', spy: 'nav.spy', brand: 'nav.brand', costs: 'nav.costs', links: 'nav.links', settings: 'nav.settings',
   trends: 'nav.trends', viral: 'nav.viral', hooks: 'nav.hooks', strategies: 'nav.strategies', carousels: 'nav.carousels', research: 'nav.research', reverse: 'nav.reverse', reverseLib: 'nav.reverseLib', storyboard: 'nav.storyboard', study: 'nav.study', emails: 'nav.emails', crm: 'nav.crm', agents: 'nav.agents', clientContent: 'nav.clientContent', publish: 'nav.publish', igAuto: 'nav.igAuto', vault: 'nav.vault', download: 'nav.download', week: 'nav.week',
-  inbox: 'nav.inbox', calls: 'nav.calls', meetings: 'nav.meetings', iaComando: 'nav.iaComando', iaTres: 'nav.iaTres', iaGuia: 'nav.iaGuia', iaFluxo: 'nav.iaFluxo', iaWhatsapp: 'nav.iaWhatsapp', iaAutomacoes: 'nav.iaAutomacoes', iaRotinas: 'nav.iaRotinas', iaPredio: 'nav.iaPredio', iaSkills: 'nav.iaSkills', iaCerebro: 'nav.iaCerebro',
+  inbox: 'nav.inbox', calls: 'nav.calls', meetings: 'nav.meetings', iaComando: 'nav.iaComando', iaTres: 'nav.iaTres', iaGuia: 'nav.iaGuia', iaFluxo: 'nav.iaFluxo', iaWhatsapp: 'nav.iaWhatsapp', iaAutomacoes: 'nav.iaAutomacoes', iaRotinas: 'nav.iaRotinas', iaPredio: 'nav.iaPredio', iaSkills: 'nav.iaSkills', iaCerebro: 'nav.iaCerebro', browser: 'nav.browser',
 }
 // Navegação em dois níveis (opção D, 24/11): o menu principal mostra as 4 áreas com nome; o menu ao lado só as telas da área escolhida.
 type Area = 'conteudo' | 'reverse' | 'agencia' | 'anuncios' | 'ias' | 'automacoes' | 'conta'
@@ -70,7 +71,7 @@ const AREAS: { id: Area; label: string; ico: ReactNode; telas: Tela[]; bloco: Bl
   { id: 'agencia', label: 'sec.agency', ico: <Building2 />, telas: ['week', 'inbox', 'crm', 'calls', 'meetings', 'agents'], bloco: 'agencia' },
   { id: 'anuncios', label: 'sec.ads', ico: <Megaphone />, telas: ['campaigns', 'ads', 'review', 'performance', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs'], bloco: 'agencia' },
   // 10/12/2026: as ferramentas de IA do Agent Floor (o servidor dele continua em fundo, na bandeja).
-  { id: 'ias', label: 'sec.ias', ico: <Cpu />, telas: ['iaCerebro', 'iaComando', 'iaTres', 'iaGuia', 'iaFluxo', 'iaSkills', 'iaPredio'], bloco: 'ia' },
+  { id: 'ias', label: 'sec.ias', ico: <Cpu />, telas: ['iaCerebro', 'browser', 'iaComando', 'iaTres', 'iaGuia', 'iaFluxo', 'iaSkills', 'iaPredio'], bloco: 'ia' },
   { id: 'automacoes', label: 'sec.automacoes', ico: <Zap />, telas: ['iaAutomacoes', 'iaRotinas'], bloco: 'ia' },
   { id: 'conta', label: 'sec.account', ico: <CircleUserRound />, telas: ['links', 'vault', 'settings'], bloco: 'conta' },
 ]
@@ -226,6 +227,10 @@ function Shell() {
   }
   const area = areaDe(tela)
   // Última tela de cada área: carregar no ícone da área volta para onde estava.
+  const [browserAberto, setBrowserAberto] = useState(false)
+  useEffect(() => {
+    if (tela === 'browser') setBrowserAberto(true)
+  }, [tela])
   const [ultima, setUltima] = useState<Record<Area, Tela>>({ conteudo: 'trends', reverse: 'reverse', agencia: 'crm', anuncios: 'campaigns', ias: 'iaComando', automacoes: 'iaAutomacoes', conta: 'links' })
   useEffect(() => setUltima((u) => (u[areaDe(tela)] === tela ? u : { ...u, [areaDe(tela)]: tela })), [tela])
   // Um hook ou uma ideia da área Conteúdo vira tema em Guiões virais (o mesmo caminho das Tendências).
@@ -431,7 +436,7 @@ function Shell() {
 
       {/* O painel de vidro com o ecrã. */}
       <main className="main cr-box">
-        <div className={`view ${tela === 'review' || tela === 'create' || tela === 'crm' || tela === 'agents' || tela === 'storyboard' || tela === 'igAuto' || (tela.startsWith('ia') && tela !== 'iaGuia' && tela !== 'iaRotinas' && tela !== 'iaSkills') ? 'flush' : ''}`}>
+        <div className={`view ${tela === 'review' || tela === 'create' || tela === 'crm' || tela === 'agents' || tela === 'storyboard' || tela === 'igAuto' || tela === 'browser' || (tela.startsWith('ia') && tela !== 'iaGuia' && tela !== 'iaRotinas' && tela !== 'iaSkills') ? 'flush' : ''}`}>
           {erro && <p className="err pad" role="alert">{erro}</p>}
           {espaco && tela === 'review' && <Review espacoId={espaco.id} espacoNome={nome} selId={selId} onMudou={recarregar} onCriar={() => criar()} onAtual={setAtualReview} />}
           {espaco && tela === 'ads' && <Ads espacoId={espaco.id} espacoNome={nome} criativos={criativos} estados={estados} camp={camp} picked={picked} setPicked={setPicked} msg={lote} onAbrir={abrirAd} onCriar={() => criar()} onCamp={(n) => ir('ads', n)} onTodos={() => ir('ads')} onVoltar={() => ir('campaigns')} />}
@@ -448,6 +453,8 @@ function Shell() {
           {tela === 'igAuto' && <AutomacoesIg />}
           {tela === 'vault' && <Cofre />}
           {tela === 'download' && <Descarregar />}
+          {/* O Browser fica montado depois da 1.ª visita: os separadores e os logins não se perdem ao mudar de ecrã. */}
+          {browserAberto && <div className="br-host" hidden={tela !== 'browser'}><Browser /></div>}
           {tela === 'research' && <Pesquisa onMandarHooks={(x) => { setTendencia({ id: `pq-${Date.now()}`, fonte: 'web', titulo: x.slice(0, 400), meta: 'Pesquisa', geo: 'PT' }); ir('viral') }} />}
           {tela === 'reverse' && <EngenhariaReversa onBiblioteca={() => ir('reverseLib')} onStoryboard={(id) => { setSbAnalise(id); ir('storyboard') }} />}
           {tela === 'storyboard' && <Storyboard analiseInicial={sbAnalise} onConsumido={sbConsumido} onRelatorio={() => ir('reverse')} onGuiao={(tema, contexto) => { setTendencia({ id: `sb-${Date.now()}`, fonte: 'web', titulo: tema, meta: contexto, geo: 'PT' }); ir('viral') }} />}

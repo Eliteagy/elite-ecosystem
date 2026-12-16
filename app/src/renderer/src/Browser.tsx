@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, BookmarkPlus, ChevronsLeft, ChevronsRight, Clock, ExternalLink, Lock, Plus, RotateCw, Sparkles, Square, Trash2, X } from 'lucide-react'
-import { dominio, LIMITES_BROWSER, normalizarEntrada, PARTICAO_BROWSER, urlPermitida, type AlvoBrowser, type SeparadorBrave, type VisitaBrowser } from '../../shared/browser'
+import { dominio, LIMITES_BROWSER, normalizarEntrada, PARTICAO_BROWSER, urlPermitida, type AlvoBrowser, type EstadoBrave, type SeparadorBrave, type VisitaBrowser } from '../../shared/browser'
 import { MarkdownSeguro as Markdown } from './MarkdownSeguro'
 import './browser.css'
 
@@ -80,7 +80,7 @@ export function Browser() {
       /* sem localStorage */
     }
   }
-  const [brave, setBrave] = useState<{ instalado: boolean; aberto: boolean } | null>(null)
+  const [brave, setBrave] = useState<EstadoBrave | null>(null)
   const [seps, setSeps] = useState<SeparadorBrave[]>([])
   const [aAbrirBrave, setAAbrirBrave] = useState(false)
   const [abas, setAbas] = useState<Aba[]>(() => [abaNova()])
@@ -120,6 +120,18 @@ export function Browser() {
     setAAbrirBrave(true)
     try {
       await window.api.browser.braveAbrir(url)
+      await lerBrave()
+    } catch (e) {
+      setAviso(msg(e))
+    } finally {
+      setAAbrirBrave(false)
+    }
+  }
+  /** Modo login e "Pronto": correm no main; aqui só se mostra o estado. */
+  const loginBrave = async (acao: () => Promise<void>): Promise<void> => {
+    setAAbrirBrave(true)
+    try {
+      await acao()
       await lerBrave()
     } catch (e) {
       setAviso(msg(e))
@@ -318,7 +330,7 @@ export function Browser() {
             ))}
             <button className="br-mais" aria-label="Novo separador no Brave" disabled={aAbrirBrave} onClick={() => void abrirBrave('https://www.google.com/')}><Plus size={14} /></button>
             <span className="br-flex" />
-            <span className="br-conta">{brave?.aberto ? `${seps.length} ${seps.length === 1 ? 'separador' : 'separadores'} no Brave` : 'Brave fechado'}</span>
+            <span className="br-conta">{brave?.emLogin ? 'Brave aberto para os logins' : brave?.aberto ? `${seps.length} ${seps.length === 1 ? 'separador' : 'separadores'} no Brave` : 'Brave fechado'}</span>
           </>
         ) : (
         <>
@@ -350,7 +362,7 @@ export function Browser() {
         {modo === 'embutido' ? (
           <button className="btn" onClick={() => atual.url && void abrirBrave(atual.url)} disabled={!atual.url || aAbrirBrave}><ExternalLink size={14} /> Abrir no Brave Elite</button>
         ) : (
-          <button className="btn" onClick={() => void abrirBrave()} disabled={aAbrirBrave || brave?.instalado === false}><ExternalLink size={14} /> {brave?.aberto ? 'Mostrar o Brave' : 'Abrir o Brave'}</button>
+          <button className="btn" onClick={() => void abrirBrave()} disabled={aAbrirBrave || brave?.instalado === false || !!brave?.emLogin}><ExternalLink size={14} /> {brave?.aberto ? 'Mostrar o Brave' : 'Abrir o Brave'}</button>
         )}
         <button className={`btn ${iaAberta ? 'btn-ouro' : ''}`} onClick={() => setIaAberta((x) => !x)}><Sparkles size={14} /> IA</button>
       </div>
@@ -388,7 +400,8 @@ export function Browser() {
               />
             ) : null,
           )}
-          {modo === 'brave' && <PainelBrave estado={brave} seps={seps} aAbrir={aAbrirBrave} abrir={(u) => void abrirBrave(u)} ativar={ativarBrave} />}
+          {modo === 'brave' && <PainelBrave estado={brave} seps={seps} aAbrir={aAbrirBrave} abrir={(u) => void abrirBrave(u)} ativar={ativarBrave}
+            login={(u) => void loginBrave(() => window.api.browser.braveLogin(u))} pronto={() => void loginBrave(() => window.api.browser.braveLoginPronto())} />}
           {modo === 'embutido' && !atual.inicio && <PaginaInicial hist={hist} irPara={irPara} perguntarIA={() => setIaAberta(true)} />}
           {verHist && (
             <div className="br-hist">
@@ -471,7 +484,25 @@ function PaginaInicial({ hist, irPara, perguntarIA }: { hist: VisitaBrowser[]; i
 }
 
 /** Modo Brave Elite: as páginas abrem na janela do Brave; aqui ficam o estado e os separadores que a IA pode ler. */
-function PainelBrave({ estado, seps, aAbrir, abrir, ativar }: { estado: { instalado: boolean; aberto: boolean } | null; seps: SeparadorBrave[]; aAbrir: boolean; abrir: (url?: string) => void; ativar: (id: string) => void }) {
+const CONTAS = [
+  { nome: 'Google', url: 'https://accounts.google.com/' },
+  { nome: 'Instagram', url: 'https://www.instagram.com/accounts/login/' },
+  { nome: 'Meta Business', url: 'https://business.facebook.com/' },
+]
+
+function PainelBrave({ estado, seps, aAbrir, abrir, ativar, login, pronto }: { estado: EstadoBrave | null; seps: SeparadorBrave[]; aAbrir: boolean; abrir: (url?: string) => void; ativar: (id: string) => void; login: (url?: string) => void; pronto: () => void }) {
+  if (estado?.emLogin) {
+    return (
+      <div className="br-nova br-brave">
+        <h2>Iniciar sessão nas contas</h2>
+        <p className="mut">O Brave Elite está aberto só para os logins (sem a ligação da IA, para a Google aceitar). Entra em cada conta na janela do Brave: a password e o código do telemóvel és tu que pões. No fim, carrega em Pronto.</p>
+        <div className="br-chips centro">
+          {CONTAS.map((c) => <button key={c.url} disabled={aAbrir} onClick={() => login(c.url)}>Abrir {c.nome}</button>)}
+        </div>
+        <button className="btn btn-ouro" disabled={aAbrir} onClick={pronto}>{aAbrir ? 'A reabrir o Brave…' : 'Pronto, já entrei'}</button>
+      </div>
+    )
+  }
   if (estado && !estado.instalado) {
     return (
       <div className="br-nova br-brave">
@@ -485,12 +516,9 @@ function PainelBrave({ estado, seps, aAbrir, abrir, ativar }: { estado: { instal
       <div className="br-nova br-brave">
         <h2>Brave Elite</h2>
         <p className="mut">O Brave verdadeiro, com um perfil só da Ecosystem. Aqui a Google deixa iniciar sessão: entra uma vez no Google, Instagram e Meta e as contas ficam ligadas.</p>
-        <button className="btn btn-ouro" disabled={aAbrir || !estado} onClick={() => abrir()}>{aAbrir ? 'A abrir…' : 'Abrir o Brave Elite'}</button>
-        <div className="br-chips centro">
-          <button disabled={aAbrir || !estado} onClick={() => abrir('https://accounts.google.com/')}>Entrar no Google</button>
-          <button disabled={aAbrir || !estado} onClick={() => abrir('https://www.instagram.com/')}>Entrar no Instagram</button>
-          <button disabled={aAbrir || !estado} onClick={() => abrir('https://business.facebook.com/')}>Entrar na Meta</button>
-        </div>
+        <button className="btn btn-ouro" disabled={aAbrir || !estado} onClick={() => login()}>Iniciar sessão nas contas</button>
+        <button className="btn" disabled={aAbrir || !estado} onClick={() => abrir()}>{aAbrir ? 'A abrir…' : 'Abrir o Brave Elite'}</button>
+        <p className="mut br-nota">Primeira vez? Começa por "Iniciar sessão nas contas": entras no Google, Instagram e Meta e as sessões ficam guardadas neste perfil.</p>
       </div>
     )
   }
@@ -499,7 +527,8 @@ function PainelBrave({ estado, seps, aAbrir, abrir, ativar }: { estado: { instal
       <h2>Brave Elite aberto</h2>
       <p className="mut">As páginas abrem na janela do Brave. A IA, aqui ao lado, lê o separador que estiver à frente. Carrega num separador para o pôr à frente.</p>
       <div className="br-chips centro">
-        <button onClick={() => abrir('https://accounts.google.com/')}>Contas Google</button>
+        <button disabled={aAbrir} onClick={() => login()}>Iniciar sessão nas contas</button>
+        <button onClick={() => abrir('https://mail.google.com/')}>Gmail</button>
         <button onClick={() => abrir('https://www.instagram.com/')}>Instagram</button>
         <button onClick={() => abrir('https://business.facebook.com/')}>Meta Business</button>
       </div>

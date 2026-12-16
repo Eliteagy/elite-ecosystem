@@ -122,7 +122,9 @@ export function registarBrowser(d: DepsBrowser): void {
   const lerAlvo = (alvo: unknown): Promise<{ url: string; titulo: string; texto: string }> =>
     alvo && typeof alvo === 'object' && 'brave' in alvo ? brave.lerSeparador((alvo as { brave: unknown }).brave) : lerPagina(precisa(alvo as AlvoBrowser))
 
-  d.ipcMain.handle('browser:braveEstado', async () => ({ instalado: brave.instalado(), aberto: await brave.aberto() }))
+  d.ipcMain.handle('browser:braveEstado', async () => ({ instalado: brave.instalado(), aberto: await brave.aberto(), emLogin: brave.emLogin() }))
+  d.ipcMain.handle('browser:braveLogin', (_e, url: unknown) => brave.abrirParaLogin(url ?? undefined))
+  d.ipcMain.handle('browser:braveLoginPronto', () => brave.terminarLogin())
   d.ipcMain.handle('browser:braveAbrir', (_e, url: unknown) => brave.abrir(url ?? undefined))
   d.ipcMain.handle('browser:braveSeparadores', () => brave.separadores())
   d.ipcMain.handle('browser:braveAtivar', (_e, id: unknown) => brave.ativar(id))

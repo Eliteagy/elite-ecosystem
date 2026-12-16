@@ -85,6 +85,20 @@ describe('Brave Elite: talking to the debugging port', () => {
     await expect(fechado.ativar(ID_A)).rejects.toThrow('não está aberto')
   })
 
+  it('login mode: refuses bad URLs, and "Pronto" with no login window just brings Brave Elite back', async () => {
+    const { perfil, pedidos } = await falso()
+    const b = new BraveElite(perfil, process.execPath)
+    expect(b.emLogin()).toBe(false)
+    await expect(b.abrirParaLogin('file:///C:/Windows/win.ini')).rejects.toThrow('http ou https')
+    await b.terminarLogin()
+    expect(pedidos).toContain(`GET /json/activate/${ID_A}`)
+  })
+
+  it('login mode needs Brave installed', async () => {
+    const b = new BraveElite(mkdtempSync(join(tmpdir(), 'brave-elite-')), join(tmpdir(), 'nao-existe', 'brave.exe'))
+    await expect(b.abrirParaLogin()).rejects.toThrow('não está instalado')
+  })
+
   it('says so when Brave is not installed', async () => {
     const b = new BraveElite(mkdtempSync(join(tmpdir(), 'brave-elite-')), join(tmpdir(), 'nao-existe', 'brave.exe'))
     expect(b.instalado()).toBe(false)

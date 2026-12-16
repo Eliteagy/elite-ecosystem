@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { idBraveValido, LIMITES_BROWSER, portaDevTools, separadoresBrave, urlPermitida, type SeparadorBrave } from '../../shared/browser'
@@ -13,6 +13,9 @@ const dorme = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
  * que o Brave abre só em 127.0.0.1. A app liga-se só quando a IA lê uma página: nunca durante o login.
  */
 export class BraveElite {
+  /** Brave aberto sem porta, só para os logins (a Google às vezes recusa o login com a porta de depuração aberta). */
+  private login: ChildProcess | null = null
+
   constructor(
     private readonly perfil: string,
     private readonly exe: string = BRAVE_EXE,
@@ -36,6 +39,10 @@ export class BraveElite {
     const r = await fetch(`http://127.0.0.1:${p}${caminho}`, { method: metodo, signal: AbortSignal.timeout(3_000) })
     if (!r.ok) throw new Error(`O Brave Elite respondeu ${r.status}.`)
     return r
+  }
+
+  emLogin(): boolean {
+    return !!this.login && this.login.exitCode === null
   }
 
   async aberto(): Promise<boolean> {
@@ -65,6 +72,7 @@ export class BraveElite {
   async abrir(url?: unknown): Promise<void> {
     if (url !== undefined && !urlPermitida(url)) throw new Error('Só se abrem endereços http ou https.')
     if (!this.instalado()) throw new Error('O Brave não está instalado neste PC.')
+    if (this.emLogin()) throw new Error('O Brave está aberto para os logins: carrega em "Pronto" quando acabares.')
     if (await this.aberto()) {
       if (typeof url === 'string') await this.pedir(`/json/new?${encodeURIComponent(url)}`, 'PUT')
       else {
@@ -85,6 +93,58 @@ export class BraveElite {
     throw new Error('O Brave Elite não arrancou a tempo. Tenta outra vez.')
   }
 
+  /** Fecha o Brave Elite com calma (Browser.close), para gravar cookies e sessões. */
+  private async fechar(): Promise<void> {
+    if (!(await this.aberto())) return
+    const v = (await (await this.pedir('/json/version')).json()) as { webSocketDebuggerUrl?: unknown }
+    const p = this.porta()
+    if (typeof v.webSocketDebuggerUrl !== 'string' || !v.webSocketDebuggerUrl.startsWith(`ws://127.0.0.1:${p}/devtools/browser/`)) throw new Error('Não consegui fechar o Brave Elite. Fecha-o à mão.')
+    await enviar(v.webSocketDebuggerUrl, 'Browser.close', true)
+    for (let i = 0; i < 40 && (await this.aberto()); i++) await dorme(250)
+    await dorme(1_000)
+  }
+
+  /**
+   * Modo login: fecha o Brave Elite e abre-o SEM porta de depuração na página de login da Google.
+   * O Gui entra nas contas à mão (a app nunca vê nem escreve passwords) e depois carrega em "Pronto".
+   */
+  async abrirParaLogin(url: unknown = 'https://accounts.google.com/'): Promise<void> {
+    if (!urlPermitida(url)) throw new Error('Só se abrem endereços http ou https.')
+    if (!this.instalado()) throw new Error('O Brave não está instalado neste PC.')
+    if (this.emLogin()) {
+      // o Brave já aberto recebe o URL e abre-o num separador; este processo sai logo
+      spawn(this.exe, [`--user-data-dir=${this.perfil}`, url], { detached: true, stdio: 'ignore' }).unref()
+      return
+    }
+    await this.fechar()
+    mkdirSync(this.perfil, { recursive: true })
+    rmSync(join(this.perfil, 'DevToolsActivePort'), { force: true })
+    const filho = spawn(this.exe, [`--user-data-dir=${this.perfil}`, '--no-first-run', '--no-default-browser-check', url], { stdio: 'ignore', windowsHide: false })
+    filho.on('exit', () => {
+      if (this.login === filho) this.login = null
+    })
+    filho.on('error', () => {
+      if (this.login === filho) this.login = null
+    })
+    this.login = filho
+  }
+
+  /** "Pronto": fecha a janela de login com calma (como clicar no X) e reabre o Brave Elite normal, com as sessões guardadas. */
+  async terminarLogin(): Promise<void> {
+    const filho = this.login
+    if (filho && filho.exitCode === null && filho.pid) {
+      // fecho normal (como clicar no X de cada janela): o Brave grava os cookies antes de sair; nunca à força
+      for (let i = 0; i < 60 && filho.exitCode === null; i++) {
+        if (i % 8 === 0) fecharJanelas(filho.pid)
+        await dorme(250)
+      }
+      if (filho.exitCode === null) throw new Error('O Brave não fechou. Fecha a janela dele e carrega outra vez em "Pronto".')
+      await dorme(1_000)
+    }
+    this.login = null
+    await this.abrir()
+  }
+
   /** Texto visível de um separador (só leitura: um Runtime.evaluate, com tempo e tamanho limitados). */
   async lerSeparador(id: unknown): Promise<{ url: string; titulo: string; texto: string }> {
     if (!idBraveValido(id)) throw new Error('Separador inválido.')
@@ -96,6 +156,48 @@ export class BraveElite {
     const texto = await avaliar(ws, 'document.body ? document.body.innerText : ""')
     return { url: sep.url, titulo: sep.titulo, texto: typeof texto === 'string' ? texto.slice(0, LIMITES_BROWSER.textoPagina * 2) : '' }
   }
+}
+
+/** Pede a cada janela do processo que feche (WM_CLOSE). O pid é um número nosso, nunca texto de fora. */
+function fecharJanelas(pid: number): void {
+  if (!Number.isInteger(pid) || pid <= 0) return
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$p = Get-Process -Id ${pid} -ErrorAction SilentlyContinue; if ($p) { [void]$p.CloseMainWindow() }`], { windowsHide: true, timeout: 5_000 }, () => {})
+}
+
+/** Um só comando por WebSocket, com limite; se `semResposta`, basta ter enviado (ex.: Browser.close fecha a ligação). */
+function enviar(url: string, metodo: string, semResposta = false): Promise<void> {
+  return new Promise((ok, falha) => {
+    const ws = new WebSocket(url)
+    const t = setTimeout(() => {
+      try {
+        ws.close()
+      } catch {
+        // já fechada
+      }
+      falha(new Error('O Brave Elite não respondeu a tempo.'))
+    }, 5_000)
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ id: 1, method: metodo }))
+      if (semResposta) {
+        clearTimeout(t)
+        ok()
+      }
+    }
+    ws.onerror = () => {
+      clearTimeout(t)
+      if (semResposta) ok()
+      else falha(new Error('Não consegui ligar ao Brave Elite.'))
+    }
+    ws.onmessage = () => {
+      clearTimeout(t)
+      try {
+        ws.close()
+      } catch {
+        // já fechada
+      }
+      ok()
+    }
+  })
 }
 
 /** Uma só avaliação por WebSocket, com limite de 8 s; fecha sempre a ligação. */

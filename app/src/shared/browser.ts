@@ -107,6 +107,14 @@ export interface SeparadorBrave {
   titulo: string
 }
 
+export interface EstadoBrave {
+  instalado: boolean
+  /** Aberto com a porta local (a IA consegue ler). */
+  aberto: boolean
+  /** Aberto só para os logins, sem porta. */
+  emLogin: boolean
+}
+
 /** Onde a IA lê: um separador do Browser embutido (id do webContents) ou um separador do Brave Elite. */
 export type AlvoBrowser = number | { brave: string }
 
@@ -144,12 +152,16 @@ export interface ApiBrowser {
     guardarNoVault(alvo: AlvoBrowser): Promise<string>
     abrirFora(url: string): Promise<void>
     /** Brave Elite: instalado e aberto (com a porta local a responder). */
-    braveEstado(): Promise<{ instalado: boolean; aberto: boolean }>
+    braveEstado(): Promise<EstadoBrave>
     /** Abre o Brave Elite (ou traz para a frente) e, com URL, abre-o num separador novo. */
     braveAbrir(url?: string): Promise<void>
     braveSeparadores(): Promise<SeparadorBrave[]>
     /** Põe este separador à frente no Brave. */
     braveAtivar(id: string): Promise<void>
+    /** Modo login: Brave Elite sem porta de depuração, para a Google aceitar o login. */
+    braveLogin(url?: string): Promise<void>
+    /** Fecha a janela de login e reabre o Brave Elite normal. */
+    braveLoginPronto(): Promise<void>
     aoEvento(cb: (e: EventoBrowser) => void): () => void
   }
 }

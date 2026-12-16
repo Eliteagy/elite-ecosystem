@@ -35,7 +35,7 @@ e `webviewIAPermitido` só deixa abrir essas combinações.
 | Ecrã | Serviço | Arranque |
 |---|---|---|
 | Agência > Inbox | Libredesk (Docker) `127.0.0.1:9000` | `docker compose up -d` em `Elite Agency\Apps\libredesk`; login automático como `System` |
-| Automações > WhatsApp Pro | WA-AKG | pelo servidor do Agent Floor |
+| (fora do menu desde 16/12) WhatsApp Pro | WA-AKG | pelo servidor do Agent Floor; ecrã `iaWhatsapp` fica no código para se poder repor |
 | Automações > n8n | n8n | pelo servidor do Agent Floor |
 | Agência > CRM | CRM Next.js `localhost:4311` | `crm-servidor.ts` |
 

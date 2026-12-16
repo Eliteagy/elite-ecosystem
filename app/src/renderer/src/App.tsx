@@ -71,7 +71,7 @@ const AREAS: { id: Area; label: string; ico: ReactNode; telas: Tela[]; bloco: Bl
   { id: 'anuncios', label: 'sec.ads', ico: <Megaphone />, telas: ['campaigns', 'ads', 'review', 'performance', 'create', 'scripts', 'templates', 'winners', 'spy', 'brand', 'costs'], bloco: 'agencia' },
   // 10/12/2026: as ferramentas de IA do Agent Floor (o servidor dele continua em fundo, na bandeja).
   { id: 'ias', label: 'sec.ias', ico: <Cpu />, telas: ['iaCerebro', 'iaComando', 'iaTres', 'iaGuia', 'iaFluxo', 'iaSkills', 'iaPredio'], bloco: 'ia' },
-  { id: 'automacoes', label: 'sec.automacoes', ico: <Zap />, telas: ['iaWhatsapp', 'iaAutomacoes', 'iaRotinas'], bloco: 'ia' },
+  { id: 'automacoes', label: 'sec.automacoes', ico: <Zap />, telas: ['iaAutomacoes', 'iaRotinas'], bloco: 'ia' },
   { id: 'conta', label: 'sec.account', ico: <CircleUserRound />, telas: ['links', 'vault', 'settings'], bloco: 'conta' },
 ]
 const areaDe = (x: Tela): Area => AREAS.find((a) => a.telas.includes(x))?.id ?? 'anuncios'
@@ -226,7 +226,7 @@ function Shell() {
   }
   const area = areaDe(tela)
   // Última tela de cada área: carregar no ícone da área volta para onde estava.
-  const [ultima, setUltima] = useState<Record<Area, Tela>>({ conteudo: 'trends', reverse: 'reverse', agencia: 'crm', anuncios: 'campaigns', ias: 'iaComando', automacoes: 'iaWhatsapp', conta: 'links' })
+  const [ultima, setUltima] = useState<Record<Area, Tela>>({ conteudo: 'trends', reverse: 'reverse', agencia: 'crm', anuncios: 'campaigns', ias: 'iaComando', automacoes: 'iaAutomacoes', conta: 'links' })
   useEffect(() => setUltima((u) => (u[areaDe(tela)] === tela ? u : { ...u, [areaDe(tela)]: tela })), [tela])
   // Um hook ou uma ideia da área Conteúdo vira tema em Guiões virais (o mesmo caminho das Tendências).
   const usarEmGuiao = (texto: string): void => {
@@ -465,6 +465,7 @@ function Shell() {
           {tela === 'iaGuia' && <ComAgentFloor><IAGuia /></ComAgentFloor>}
           {tela === 'iaFluxo' && <WhatsappFluxo />}
           {tela === 'inbox' && <InboxAgencia />}
+          {/* 16/12: WhatsApp Pro saiu do menu a pedido do Gui; o código fica para se poder repor. */}
           {tela === 'iaWhatsapp' && <FerramentaIA ferramenta="whatsapp" />}
           {tela === 'iaAutomacoes' && <FerramentaIA ferramenta="automacoes" />}
           {tela === 'iaCerebro' && <IACerebro />}

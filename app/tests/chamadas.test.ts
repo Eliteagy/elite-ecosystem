@@ -37,6 +37,8 @@ describe('chamadas: leitura das notas', () => {
     expect(u.searchParams.get('scope')).toContain('calendar.readonly')
     expect(u.searchParams.get('scope')).not.toMatch(/drive(\s|$)|drive\.file|calendar(\s|$)/)
     expect(u.searchParams.get('code_challenge_method')).toBe('S256')
+    // Para "Trocar conta": o Google tem de mostrar a escolha de conta, não reusar a da sessão.
+    expect(u.searchParams.get('prompt')).toContain('select_account')
   })
 })
 

@@ -19,7 +19,7 @@ export function urlLoginChamadas(app: AppCred, p: Pkce, redirect: string): strin
   u.searchParams.set('response_type', 'code')
   u.searchParams.set('scope', ESCOPOS_CHAMADAS)
   u.searchParams.set('access_type', 'offline')
-  u.searchParams.set('prompt', 'consent')
+  u.searchParams.set('prompt', 'consent select_account')
   u.searchParams.set('state', p.state)
   u.searchParams.set('code_challenge', desafio('youtube', p.verifier))
   u.searchParams.set('code_challenge_method', 'S256')

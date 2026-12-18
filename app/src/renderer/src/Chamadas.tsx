@@ -80,6 +80,17 @@ export function Chamadas({ onAbrirCrm }: { onAbrirCrm: (caminho: string) => void
       .catch((x) => setErro(msg(x)))
       .finally(() => setALigar(false))
   }
+  // Trocar de conta Google: as chamadas já importadas ficam; a seguir importa as da conta nova.
+  const trocarConta = (): void => {
+    setErro(null)
+    setALigar(true)
+    window.api.chamadas
+      .desligar()
+      .then(() => window.api.chamadas.ligar())
+      .then((e) => (setEstado(e), setProgresso('A importar as chamadas…')))
+      .catch((x) => (setErro(msg(x)), void window.api.chamadas.estado().then(setEstado)))
+      .finally(() => setALigar(false))
+  }
   const trocar = (c: Chamada): void => setLista((l) => l.map((x) => (x.id === c.id ? c : x)))
 
   const semLead = lista.filter((c) => !c.contacto).length
@@ -96,6 +107,12 @@ export function Chamadas({ onAbrirCrm }: { onAbrirCrm: (caminho: string) => void
           {progresso ??
             `${semGoogle ? 'Google por ligar' : estado?.ultimaVez ? `Atualizado ${curta(estado.ultimaVez)} ${new Date(estado.ultimaVez).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}` : 'Ainda não atualizado'} · ${lista.length} chamadas${gravadas ? ` · ${gravadas} gravadas` : ''}`}
         </span>
+        {!semGoogle && estado?.conta && <span className="mut small" title="Conta Google de onde vêm as Notas do Gemini">{estado.conta}</span>}
+        {!semGoogle && (
+          <button type="button" className="btn sm" disabled={!!progresso || aLigar} onClick={trocarConta}>
+            {aLigar ? <span className="spin" /> : <LogIn size={13} />} {aLigar ? 'À espera do login…' : 'Trocar conta'}
+          </button>
+        )}
         {!semGoogle && (
           <button type="button" className="btn sm" disabled={!!progresso} onClick={atualizar}>
             <RefreshCw size={13} /> Atualizar

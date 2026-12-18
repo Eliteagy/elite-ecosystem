@@ -81,6 +81,15 @@ describe('chamadas: análise', () => {
     expect(new Set(modelos).size).toBe(3)
   })
 
+  it('se a reserva não existe, o erro guardado é o da sobrecarga (para voltar a tentar)', async () => {
+    await expect(
+      analisar('k', { notas: 'n', titulo: 't', inicio: 'i', contacto: null }, async (p) => {
+        if (p.modelo.includes('lite')) throw new ErroGemini('This model is no longer available to new users.', 404)
+        throw new ErroGemini('This model is currently experiencing high demand.', 503)
+      }),
+    ).rejects.toThrow('high demand')
+  })
+
   it('com tempo esgotado tenta o modelo seguinte, com mais tempo para notas longas', async () => {
     const pedidos: { modelo: string; timeoutMs?: number }[] = []
     const longas = 'x'.repeat(6_000)

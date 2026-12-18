@@ -56,16 +56,20 @@ export async function analisar(chave: string, o: { notas: string; titulo: string
   // Notas longas (reuniões de 1 h) levam mais tempo: 90 s base + 10 s por cada 2 000 caracteres, até 180 s.
   const timeoutMs = Math.min(180_000, 90_000 + Math.ceil(o.notas.length / 2_000) * 10_000)
   let ultimo: unknown
+  // O primeiro erro passageiro (sobrecarga, tempo) ganha a um "modelo não existe" da reserva:
+  // é ele que fica guardado e faz a chamada voltar a ser tentada na ronda seguinte.
+  let passageiro: unknown = null
   for (const modelo of [CADEIA_GUIOES[1]!, MODELO_RAPIDO, MODELO_RESERVA]) {
     try {
       const t = await gerar({ chave, modelo, prompt, sistema: SISTEMA, schema: SCHEMA, temperatura: 0.3, timeoutMs })
       return normalizar(extrairJson(t))
     } catch (e) {
       ultimo = e
+      if (!passageiro && e instanceof ErroGemini && (e.estado === 503 || e.estado === 504 || e.estado === 429)) passageiro = e
       // Um modelo preview lento não deve impedir o modelo rápido de tentar: o tempo esgotado também passa ao seguinte.
       const seguinte = e instanceof ErroGemini && (e.passarAoSeguinte || e.estado === 504)
       if (!seguinte) break
     }
   }
-  throw new Error(`A análise falhou: ${(ultimo as Error)?.message ?? 'erro desconhecido'}`)
+  throw new Error(`A análise falhou: ${((passageiro ?? ultimo) as Error)?.message ?? 'erro desconhecido'}`)
 }

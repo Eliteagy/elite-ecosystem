@@ -221,9 +221,9 @@ export function registarChamadas(d: DepsChamadas): ServicoChamadas {
     }
     // A análise vem depois de tudo importado: a lista aparece logo, as notas vão chegando.
     for (const id of ids) await analisarUma(id)
-    // Erros passageiros do Gemini (sobrecarga, tempo, rede) voltam a ser tentados em cada ronda, 10 de cada vez.
+    // Erros passageiros do Gemini (sobrecarga, tempo, rede) voltam a ser tentados em cada ronda, até 40 de cada vez.
     const repetir = d.db
-      .prepare(`SELECT id FROM chamada WHERE analise IS NULL AND (erro_analise LIKE '%high demand%' OR erro_analise LIKE '%demorou demasiado%' OR erro_analise LIKE '%sobrecarregado%' OR erro_analise LIKE '%fetch failed%' OR erro_analise LIKE '%Falha de rede%') ORDER BY inicio DESC LIMIT 10`)
+      .prepare(`SELECT id FROM chamada WHERE analise IS NULL AND (erro_analise LIKE '%high demand%' OR erro_analise LIKE '%demorou demasiado%' OR erro_analise LIKE '%sobrecarregado%' OR erro_analise LIKE '%fetch failed%' OR erro_analise LIKE '%Falha de rede%') ORDER BY inicio DESC LIMIT 40`)
       .all() as Array<{ id: number }>
     for (const r of repetir) if (!ids.includes(r.id)) await analisarUma(r.id)
     d.gravarConfig(CHAVE_ULTIMA, new Date(agora()).toISOString())
@@ -288,6 +288,9 @@ export function registarChamadas(d: DepsChamadas): ServicoChamadas {
     void lerToken().then((t) => (t ? atualizar().catch(() => {}) : undefined))
   }, 10 * 60_000)
   relogio.unref?.()
+  // Primeira ronda pouco depois de abrir: notas novas e análises que falharam entram sem esperar 10 minutos.
+  const arranque = setTimeout(() => void lerToken().then((t) => (t ? atualizar().catch(() => {}) : undefined)), 30_000)
+  arranque.unref?.()
 
   return {
     atualizar,
@@ -298,6 +301,6 @@ export function registarChamadas(d: DepsChamadas): ServicoChamadas {
       const t = await lerToken()
       return { ligada: !!t, conta: t?.conta ?? null }
     },
-    parar: () => clearInterval(relogio),
+    parar: () => (clearInterval(relogio), clearTimeout(arranque)),
   }
 }

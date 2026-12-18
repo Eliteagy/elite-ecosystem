@@ -4,6 +4,8 @@
  */
 
 export const MODELO_RAPIDO = 'gemini-2.5-flash'
+/** Reserva quando os outros estão sobrecarregados (503 "high demand"): mais leve e com menos procura. */
+export const MODELO_RESERVA = 'gemini-2.5-flash-lite'
 /** Melhor primeiro (muito melhor em PT-PT). A chave grátis não tem quota do Pro: 429/404 passa ao seguinte. */
 export const CADEIA_GUIOES = ['gemini-3.1-pro-preview', 'gemini-3-flash-preview', MODELO_RAPIDO]
 

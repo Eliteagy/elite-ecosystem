@@ -1,4 +1,4 @@
-import { CADEIA_GUIOES, ErroGemini, extrairJson, gerarGemini, MODELO_RAPIDO, type SchemaGemini } from '../elite/gemini'
+import { CADEIA_GUIOES, ErroGemini, extrairJson, gerarGemini, MODELO_RAPIDO, MODELO_RESERVA, type SchemaGemini } from '../elite/gemini'
 import type { AnaliseChamada } from '../../shared/chamadas'
 
 /** Análise de uma chamada de vendas a partir das Notas do Gemini. Mesmas regras do copiloto de chamadas. */
@@ -56,7 +56,7 @@ export async function analisar(chave: string, o: { notas: string; titulo: string
   // Notas longas (reuniões de 1 h) levam mais tempo: 90 s base + 10 s por cada 2 000 caracteres, até 180 s.
   const timeoutMs = Math.min(180_000, 90_000 + Math.ceil(o.notas.length / 2_000) * 10_000)
   let ultimo: unknown
-  for (const modelo of [CADEIA_GUIOES[1]!, MODELO_RAPIDO]) {
+  for (const modelo of [CADEIA_GUIOES[1]!, MODELO_RAPIDO, MODELO_RESERVA]) {
     try {
       const t = await gerar({ chave, modelo, prompt, sistema: SISTEMA, schema: SCHEMA, temperatura: 0.3, timeoutMs })
       return normalizar(extrairJson(t))

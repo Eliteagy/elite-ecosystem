@@ -62,6 +62,20 @@ describe('chamadas: análise', () => {
     await expect(analisar('k', { notas: 'n', titulo: 't', inicio: 'i', contacto: null }, async () => { throw new ErroGemini('chave inválida', 400) })).rejects.toThrow('A análise falhou: chave inválida')
   })
 
+  it('com tempo esgotado tenta o modelo seguinte, com mais tempo para notas longas', async () => {
+    const pedidos: { modelo: string; timeoutMs?: number }[] = []
+    const longas = 'x'.repeat(6_000)
+    const a = await analisar('k', { notas: longas, titulo: 't', inicio: 'i', contacto: null }, async (p) => {
+      pedidos.push({ modelo: p.modelo, timeoutMs: p.timeoutMs })
+      if (pedidos.length === 1) throw new ErroGemini('O Gemini demorou demasiado a responder', 504)
+      return JSON.stringify(ANALISE)
+    })
+    expect(a.nota).toBe(8)
+    expect(pedidos).toHaveLength(2)
+    expect(pedidos[1]!.modelo).not.toBe(pedidos[0]!.modelo)
+    expect(pedidos[0]!.timeoutMs).toBeGreaterThan(60_000)
+  })
+
   it('linha para as notas do cliente', () => {
     expect(linhaNotas('2026-12-09T12:49:00Z', normalizar(ANALISE))).toMatch(/^\n09\/12\/2026: Chamada \(nota 8\/10\)\. .*Próximo passo: Seg às 17h$/)
   })

@@ -893,4 +893,12 @@ ALTER TABLE chamada ADD COLUMN marcas TEXT;
 ALTER TABLE chamada ADD COLUMN falas TEXT;
 `,
   },
+  {
+    // Agência → Chamadas: estado do negócio de cada chamada (o Gui marca à mão).
+    versao: 28,
+    nome: 'chamadas_fecho',
+    sql: `
+ALTER TABLE chamada ADD COLUMN fecho TEXT NOT NULL DEFAULT 'por_fechar' CHECK (fecho IN ('fechado', 'nao_fechado', 'por_fechar'));
+`,
+  },
 ]

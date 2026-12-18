@@ -406,6 +406,7 @@ const api: ApiAdscale = {
     analisar: (id) => ipcRenderer.invoke('chamadas:analisar', id),
     procurarContactos: (t) => ipcRenderer.invoke('chamadas:procurarContactos', t),
     definirContacto: (id, c) => ipcRenderer.invoke('chamadas:definirContacto', id, c),
+    definirFecho: (id, f) => ipcRenderer.invoke('chamadas:definirFecho', id, f),
     guardarNoCrm: (id) => ipcRenderer.invoke('chamadas:guardarNoCrm', id),
     aoEvento: (cb) => {
       const h = (_e: unknown, ev: EventoChamadas): void => cb(ev)

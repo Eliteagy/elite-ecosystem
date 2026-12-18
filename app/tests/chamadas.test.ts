@@ -12,6 +12,12 @@ const ID = '716b6c20-8550-4867-be45-43e5cdb66a5e'
 const ANALISE = { resumo: 'Quer vídeos de marketing na zona.', objecoes: ['Tempo'], sinais: ['Pediu proposta'], melhorar: [], nota: 8, proximoPasso: 'Seg às 17h', proximoPassoEm: '2026-12-14T17:00:00', mensagem: 'Obrigado pela call!' }
 
 describe('chamadas: leitura das notas', () => {
+  it('migração 28 só acrescenta a coluna do estado do negócio', () => {
+    const m = MIGRACOES.find((x) => x.versao === 28)!
+    expect(m.nome).toBe('chamadas_fecho')
+    expect(m.sql).not.toMatch(/DROP|DELETE|UPDATE/i)
+  })
+
   it('migração 25 só cria a tabela', () => {
     const m = MIGRACOES.find((x) => x.versao === 25)!
     expect(m.nome).toBe('chamadas')
@@ -84,7 +90,7 @@ describe('chamadas: análise', () => {
 })
 
 describe('chamadas: serviço', () => {
-  const montar = (o: { crm?: Partial<CrmChamadas> } = {}) => {
+  const montar = (o: { crm?: Partial<CrmChamadas>; gerar?: () => Promise<string> } = {}) => {
     const repo = new SqliteRepo(':memory:')
     repo.migrar()
     const cfg = new Map<string, string>()
@@ -122,10 +128,10 @@ describe('chamadas: serviço', () => {
       chaveGemini: async () => 'chave',
       crm,
       emitir: (e) => void eventos.push(e),
-      gerar: async () => JSON.stringify(ANALISE),
+      gerar: o.gerar ?? (async () => JSON.stringify(ANALISE)),
     })
     const chamar = (c: string, ...a: unknown[]) => handlers.get(c)!({}, ...a)
-    return { s, chamar, guardados, pedidos, eventos, cfg }
+    return { s, chamar, guardados, pedidos, eventos, cfg, repo }
   }
 
   it('importa, liga ao contacto pelo email do Calendar, analisa e não repete', async () => {
@@ -164,6 +170,45 @@ describe('chamadas: serviço', () => {
     expect(((await u.chamar('chamadas:listar')) as Chamada[]).every((c) => c.contacto === null)).toBe(true)
     t.s.parar()
     u.s.parar()
+  })
+
+  it('estado do negócio: começa por fechar, muda e recusa valores inválidos', async () => {
+    const t = montar()
+    await t.s.atualizar()
+    const [a] = (await t.chamar('chamadas:listar')) as Chamada[]
+    expect(a!.fecho).toBe('por_fechar')
+    expect(((await t.chamar('chamadas:definirFecho', a!.id, 'fechado')) as Chamada).fecho).toBe('fechado')
+    expect(((await t.chamar('chamadas:definirFecho', a!.id, 'nao_fechado')) as Chamada).fecho).toBe('nao_fechado')
+    await expect(t.chamar('chamadas:definirFecho', a!.id, "x' or 1=1")).rejects.toThrow('Estado inválido')
+    t.s.parar()
+  })
+
+  it('volta a analisar sozinha as que falharam por o Gemini estar sobrecarregado', async () => {
+    let cheio = true
+    const t = montar({
+      gerar: async () => {
+        if (cheio) throw new ErroGemini('This model is currently experiencing high demand.', 503)
+        return JSON.stringify(ANALISE)
+      },
+    })
+    await t.s.atualizar()
+    const erros = () => (t.repo.conexao.prepare('SELECT count(*) c FROM chamada WHERE erro_analise IS NOT NULL').get() as { c: number }).c
+    expect(erros()).toBe(2)
+    cheio = false
+    expect(await t.s.atualizar()).toEqual({ novas: 0 })
+    expect(erros()).toBe(0)
+    expect((t.repo.conexao.prepare('SELECT count(*) c FROM chamada WHERE analise IS NOT NULL').get() as { c: number }).c).toBe(2)
+    t.s.parar()
+  })
+
+  it('não volta a tentar sozinha um erro que não é passageiro', async () => {
+    let n = 0
+    const t = montar({ gerar: async () => (n++, Promise.reject(new ErroGemini('chave inválida', 400))) })
+    await t.s.atualizar()
+    const antes = n
+    await t.s.atualizar()
+    expect(n).toBe(antes)
+    t.s.parar()
   })
 
   it('valida o contacto vindo do ecrã', () => {

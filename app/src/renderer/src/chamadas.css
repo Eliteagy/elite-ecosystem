@@ -7,7 +7,7 @@
 .cham-erro{margin:0}
 .cham-grid{display:grid;grid-template-columns:330px 1fr;gap:14px;flex:1;min-height:560px}
 .cham-lst{background:#000;border:1px solid var(--line-2);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
-.cham-fil{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
+.cham-fil{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
 .cham-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line-2);background:none;color:var(--fg-soft);font:inherit;font-size:12px;cursor:pointer}
 .cham-chip.on{border-color:#D3A874;color:var(--fg);background:rgb(211 168 116 / .14)}
 .cham-itens{overflow-y:auto;flex:1}
@@ -54,3 +54,17 @@
 .cham-res button:hover{background:#111}
 .cham-vazio{max-width:560px;display:flex;flex-direction:column;gap:12px;align-items:flex-start;margin-top:30px}
 .cham-vazio h3{margin:0;color:var(--fg)}
+
+/* Estado do negócio: Fechado (verde), Não fechado (vermelho), Por fechar (dourado). */
+.cham-fe{font-size:11px;justify-self:start}
+.cham-fe.f-fechado,.cham-chip.f-fechado.on{color:#7fd19b}
+.cham-fe.f-nao_fechado,.cham-chip.f-nao_fechado.on{color:#e88a8a}
+.cham-fe.f-por_fechar{color:#e6c07a}
+.cham-chip.f-fechado.on{border-color:#2c5a3a;background:rgb(127 209 155 / .1)}
+.cham-chip.f-nao_fechado.on{border-color:#5a2c2c;background:rgb(232 138 138 / .1)}
+.cham-fecho{display:inline-flex;border:1px solid var(--line-2);border-radius:999px;padding:2px;gap:2px}
+.cham-fecho button{background:none;border:0;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;color:var(--fg-soft);cursor:pointer}
+.cham-fecho button:disabled{cursor:default}
+.cham-fecho button.on.f-fechado{background:rgb(127 209 155 / .16);color:#7fd19b}
+.cham-fecho button.on.f-nao_fechado{background:rgb(232 138 138 / .16);color:#e88a8a}
+.cham-fecho button.on.f-por_fechar{background:rgb(211 168 116 / .16);color:#D3A874}

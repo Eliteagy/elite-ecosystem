@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Copy, ExternalLink, LogIn, RefreshCw, Search, Sparkles, X } from 'lucide-react'
-import type { Chamada, ContactoCrm, EstadoChamadas } from '../../shared/chamadas'
+import type { Chamada, ContactoCrm, EstadoChamadas, FechoChamada } from '../../shared/chamadas'
 import type { SessaoGravacao } from '../../shared/gravador'
 import { BotaoGravar, NovaGravacao, PlayerGravacao } from './GravarChamada'
 import './chamadas.css'
@@ -28,7 +28,10 @@ const estaSemana = (iso: string): boolean => {
   return new Date(iso) >= seg
 }
 
-type Filtro = 'todas' | 'sem' | 'semana'
+type Filtro = 'todas' | 'sem' | 'semana' | FechoChamada
+
+const NOME_FECHO: Record<FechoChamada, string> = { fechado: 'Fechado', nao_fechado: 'Não fechado', por_fechar: 'Por fechar' }
+const ORDEM_FECHO: FechoChamada[] = ['por_fechar', 'fechado', 'nao_fechado']
 
 export function Chamadas({ onAbrirCrm }: { onAbrirCrm: (caminho: string) => void }) {
   const [estado, setEstado] = useState<EstadoChamadas | null>(null)
@@ -94,7 +97,11 @@ export function Chamadas({ onAbrirCrm }: { onAbrirCrm: (caminho: string) => void
   const trocar = (c: Chamada): void => setLista((l) => l.map((x) => (x.id === c.id ? c : x)))
 
   const semLead = lista.filter((c) => !c.contacto).length
-  const visiveis = useMemo(() => lista.filter((c) => (filtro === 'sem' ? !c.contacto : filtro === 'semana' ? estaSemana(c.inicio) : true)), [lista, filtro])
+  const visiveis = useMemo(
+    () => lista.filter((c) => (filtro === 'sem' ? !c.contacto : filtro === 'semana' ? estaSemana(c.inicio) : filtro === 'todas' ? true : c.fecho === filtro)),
+    [lista, filtro],
+  )
+  const contaFecho = (f: FechoChamada): number => lista.filter((c) => c.fecho === f).length
   const aberta = lista.find((c) => c.id === sel) ?? null
 
   const semGoogle = !!estado && !estado.ligada
@@ -139,6 +146,11 @@ export function Chamadas({ onAbrirCrm }: { onAbrirCrm: (caminho: string) => void
                 {f === 'todas' ? 'Todas' : f === 'sem' ? `Sem lead · ${semLead}` : 'Esta semana'}
               </button>
             ))}
+            {ORDEM_FECHO.map((f) => (
+              <button key={f} type="button" className={`cham-chip f-${f}${filtro === f ? ' on' : ''}`} onClick={() => setFiltro(f)}>
+                {NOME_FECHO[f]} · {contaFecho(f)}
+              </button>
+            ))}
           </div>
           <div className="cham-itens">
             {!visiveis.length && <p className="mut pad">{progresso ? 'A importar…' : 'Nenhuma chamada aqui. Carrega em "Gravar chamada" na próxima.'}</p>}
@@ -157,6 +169,7 @@ export function Chamadas({ onAbrirCrm }: { onAbrirCrm: (caminho: string) => void
                     : [c.contacto?.empresa, curta(c.inicio), c.duracaoMin ? `${c.duracaoMin} min` : null].filter(Boolean).join(' · ')}
                 </small>
                 {!c.contacto && <span className="cham-sem">● escolher lead</span>}
+                <span className={`cham-fe f-${c.fecho}`}>{NOME_FECHO[c.fecho]}</span>
               </button>
             ))}
           </div>
@@ -212,6 +225,13 @@ function Detalhe({ c, onMudou, onAbrirCrm }: { c: Chamada; onMudou: (c: Chamada)
           </div>
         </div>
         <div className="cham-dh-a">
+          <div className="cham-fecho" role="group" aria-label="Estado do negócio">
+            {ORDEM_FECHO.map((f) => (
+              <button key={f} type="button" className={`f-${f}${c.fecho === f ? ' on' : ''}`} aria-pressed={c.fecho === f} disabled={!!aTrabalhar} onClick={() => c.fecho !== f && correr('fecho', window.api.chamadas.definirFecho(c.id, f))}>
+                {NOME_FECHO[f]}
+              </button>
+            ))}
+          </div>
           {caminhoCrm && (
             <button type="button" className="btn sm" onClick={() => onAbrirCrm(caminhoCrm)}>
               <ExternalLink size={13} /> Abrir no CRM

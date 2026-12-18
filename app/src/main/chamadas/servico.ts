@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import type { IpcMain } from 'electron'
-import type { AnaliseChamada, Chamada, ContactoCrm, EstadoChamadas, EventoChamadas } from '../../shared/chamadas'
+import { FECHOS, type AnaliseChamada, type Chamada, type ContactoCrm, type EstadoChamadas, type EventoChamadas, type FechoChamada } from '../../shared/chamadas'
 import type { EstadoGravacao, MarcaGravacao, SegmentoFala } from '../../shared/gravador'
 import { esperarCodigo, PORTA_PUBLICAR } from '../publicar/loopback'
 import { gerarPkce, renovar, trocarCodigo, type AppCred, type Fetcher } from '../publicar/oauth'
@@ -36,6 +36,7 @@ type Linha = {
   // migração 27 (gravador); opcionais para as linhas dos testes antigos
   origem?: string; pasta?: string | null; grav_estado?: string | null; grav_progresso?: number | null; grav_erro?: string | null
   marcas?: string | null; falas?: string | null
+  fecho?: string // migração 28
 }
 
 const CHAVE_TOKEN = 'cham_google'
@@ -62,6 +63,7 @@ export const deLinha = (l: Linha): Chamada => ({
   contacto: json<ContactoCrm>(l.contacto),
   convidado: json<{ nome: string | null; email: string | null }>(l.convidado),
   noCrm: !!l.no_crm,
+  fecho: FECHOS.includes(l.fecho as FechoChamada) ? (l.fecho as FechoChamada) : 'por_fechar',
   origem: l.origem === 'gravador' ? 'gravador' : 'gemini',
   gravacao:
     l.origem === 'gravador'
@@ -219,6 +221,11 @@ export function registarChamadas(d: DepsChamadas): ServicoChamadas {
     }
     // A análise vem depois de tudo importado: a lista aparece logo, as notas vão chegando.
     for (const id of ids) await analisarUma(id)
+    // Erros passageiros do Gemini (sobrecarga, tempo, rede) voltam a ser tentados em cada ronda, 10 de cada vez.
+    const repetir = d.db
+      .prepare(`SELECT id FROM chamada WHERE analise IS NULL AND (erro_analise LIKE '%high demand%' OR erro_analise LIKE '%demorou demasiado%' OR erro_analise LIKE '%sobrecarregado%' OR erro_analise LIKE '%fetch failed%' OR erro_analise LIKE '%Falha de rede%') ORDER BY inicio DESC LIMIT 10`)
+      .all() as Array<{ id: number }>
+    for (const r of repetir) if (!ids.includes(r.id)) await analisarUma(r.id)
     d.gravarConfig(CHAVE_ULTIMA, new Date(agora()).toISOString())
     return { novas: ids.length }
   }
@@ -249,6 +256,12 @@ export function registarChamadas(d: DepsChamadas): ServicoChamadas {
   })
   d.ipcMain.handle('chamadas:atualizar', () => atualizar())
   d.ipcMain.handle('chamadas:listar', () => (d.db.prepare('SELECT * FROM chamada ORDER BY inicio DESC LIMIT 500').all() as Linha[]).map(deLinha))
+  d.ipcMain.handle('chamadas:definirFecho', async (_e, v: unknown, f: unknown) => {
+    const n = id(v)
+    if (typeof f !== 'string' || !FECHOS.includes(f as FechoChamada)) throw new Error('Estado inválido: usa Fechado, Não fechado ou Por fechar.')
+    d.db.prepare('UPDATE chamada SET fecho = ? WHERE id = ?').run(f, n)
+    return uma(n)
+  })
   d.ipcMain.handle('chamadas:analisar', async (_e, v: unknown) => analisarUma(id(v)))
   d.ipcMain.handle('chamadas:procurarContactos', async (_e, t: unknown) => {
     if (typeof t !== 'string' || t.trim().length < 2) return []

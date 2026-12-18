@@ -23,6 +23,10 @@ export interface AnaliseChamada {
   mensagem: string
 }
 
+/** Estado do negócio depois da chamada. */
+export type FechoChamada = 'fechado' | 'nao_fechado' | 'por_fechar'
+export const FECHOS: readonly FechoChamada[] = ['fechado', 'nao_fechado', 'por_fechar']
+
 export interface Chamada {
   id: number
   docId: string
@@ -37,6 +41,7 @@ export interface Chamada {
   /** Nome e email do convidado tirados do Calendar (mesmo sem contacto no CRM). */
   convidado: { nome: string | null; email: string | null } | null
   noCrm: boolean
+  fecho: FechoChamada
   /** gemini: Notas do Gemini do Drive; gravador: gravada na própria app (vídeo + transcrição Gui/Cliente). */
   origem: 'gemini' | 'gravador'
   gravacao: GravacaoInfo | null
@@ -67,6 +72,7 @@ export interface ApiChamadas {
     procurarContactos(texto: string): Promise<ContactoCrm[]>
     definirContacto(id: number, contacto: ContactoCrm | null): Promise<Chamada>
     guardarNoCrm(id: number): Promise<Chamada>
+    definirFecho(id: number, fecho: FechoChamada): Promise<Chamada>
     aoEvento(cb: (e: EventoChamadas) => void): () => void
   }
 }
